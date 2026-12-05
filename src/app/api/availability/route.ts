@@ -15,7 +15,7 @@ export const GET = route(async (req: NextRequest) => {
   if (!isISO(ci) || !isISO(co) || co <= ci || nightsBetween(ci, co) > 60 || guests < 1 || guests > 60) return fail(400, "INVALID_QUERY");
 
   const sb = createServiceClient();
-  await runDeadlines();
-  const [{ types, units, seasons, depositPct }, occ] = await Promise.all([loadPricing(sb), loadOccupancy(sb, ci, addDays(co, -1))]);
+  // Los plazos vencidos solo pasan reservas pendientes (que no ocupan) a vencidas: corren a la par, sin hacer esperar.
+  const [, { types, units, seasons, depositPct }, occ] = await Promise.all([runDeadlines(), loadPricing(sb), loadOccupancy(sb, ci, addDays(co, -1))]);
   return json(availability(occ, types, units, ci, co, guests, seasons, depositPct));
 });
