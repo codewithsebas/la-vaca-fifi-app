@@ -128,7 +128,7 @@ Las rutas `src/app/api/*` implementan el contrato que usa el front (`src/lib/cli
 
 **Pagos.** No hay pasarela en línea: el huésped paga por transferencia (o en recepción) y el equipo registra cada pago en la ficha de la reserva.
 
-1. Una reserva nace `pending_deposit` con las fechas retenidas hasta `deposit_due_at` (en la web, 24 horas; en el panel, el plazo que elija el equipo, como máximo hasta el día de llegada). Si no se registra el abono a tiempo, `run_payment_deadlines` (pg_cron cada minuto y la API antes de leer) la pasa a `expired` y las fechas se liberan.
+1. Una reserva de la web nace `pending_deposit` con las fechas retenidas hasta `deposit_due_at`. Si no se registra el abono a tiempo, `run_payment_deadlines` (pg_cron cada minuto y la API antes de leer) la pasa a `expired` y las fechas se liberan. Una reserva creada en el panel nace `confirmed`: aparta las fechas de una vez y sus pagos se registran cuando llegan (migración `20261205010000_reservas_del_panel_confirmadas`).
 2. `register_manual_payment` (Postgres, solo administradores) registra el abono, el pago total o el saldo en `payments`, confirma la reserva y encola el correo de confirmación, todo en una transacción. Aprobar un comprobante de transferencia hace lo mismo.
 3. El check-out exige el saldo pagado (lo impide la base de datos).
 

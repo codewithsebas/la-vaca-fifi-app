@@ -3,6 +3,7 @@ import {
   arrivalReminderEmail,
   balancePaidEmail,
   previewEmailTheme,
+  reservationConfirmedEmail,
   reservationEndedEmail,
   reservationReceivedEmail,
   reservationRescheduledEmail,
@@ -36,6 +37,18 @@ describe("correos automáticos de la reserva", () => {
     expect(e.html).toContain("$150.000");
     expect(e.html).toContain("Ver mi reserva");
     expect(e.text).toContain("$150.000");
+  });
+
+  it("confirmada sin pago (reserva del panel): no dice que recibió el abono y muestra todo por pagar", () => {
+    const base = { ...stay, mascota: false, total: 500000, miReservaUrl: "", comoLlegarUrl: "https://x/mapa", whatsappUrl: "https://wa.me/1" };
+    const unpaid = reservationConfirmedEmail(c, { ...base, pagado: 0 });
+    expect(unpaid.html).not.toContain("Recibimos tu abono");
+    expect(unpaid.html).toContain("Por pagar");
+    expect(unpaid.text).toContain("Por pagar: $500.000");
+    expect(unpaid.preheader).toContain("$500.000");
+    const deposit = reservationConfirmedEmail(c, { ...base, pagado: 150000 });
+    expect(deposit.html).toContain("Recibimos tu abono");
+    expect(deposit.text).toContain("Saldo pendiente: $350.000");
   });
 
   it("sin el sitio público (solo panel) no enlaza «Mi reserva» ni «Reservar»", () => {

@@ -69,8 +69,11 @@ otros tipos, con su capacidad. Se elige una y se guarda. Las fechas no cambian y
   se registra el pago después, como cualquier pago.
 - La noche de Booking queda **enlazada** a la reserva: columna nueva `channel_stays.reservation_code`. Una noche
   enlazada deja de ocupar por su cuenta, porque ocupa la reserva. No se cuenta dos veces ni salta el aviso de sobreventa.
-- Si Booking cancela (la noche deja de venir en el iCal) y estaba enlazada, la reserva **no** se cancela sola. El equipo
-  recibe el aviso «Booking canceló la reserva de la Cabaña N del X al Y (VF-XXXXX): revísala y cancélala en el panel».
+- Si Booking cancela (la noche deja de venir en el iCal) y estaba enlazada, la reserva **se cancela sola** cuando no hay
+  dudas (`src/lib/channel-cancel.ts`): canal Booking.com, sin pagos, fuera de un grupo, sin haber llegado, el mismo UID
+  no reaparece con otras fechas, Booking no trajo fechas nuevas en esa cabaña en la misma lectura y no quitó más de 2 de
+  golpe. Queda una nota en la reserva y el aviso «Booking canceló la reserva · VF-XXXXX». Si hay dudas, solo avisa, con
+  el motivo, y lo decide el equipo.
 - Si el equipo cambia las fechas o la cabaña de una reserva enlazada, o la cancela, se rompe el enlace. La noche de
   Booking vuelve a ocupar hasta que se cambie también en el extranet, y el panel lo recuerda con un aviso. Así el panel
   nunca vende una noche que Booking sigue teniendo.

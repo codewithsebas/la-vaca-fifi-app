@@ -1,8 +1,8 @@
 "use client";
 
-// Nueva reserva tomada por el equipo (WhatsApp, teléfono, en persona). Retiene la cabaña con las mismas reglas que la web
-// hasta el plazo elegido para recibir el abono; si no se registra a tiempo, las fechas se liberan solas. Si el huésped ya
-// pagó, se registra de una vez: son las mismas dos operaciones de siempre, crear y registrar el pago, una tras otra.
+// Nueva reserva tomada por el equipo (WhatsApp, teléfono, en persona). Toma la cabaña con las mismas reglas que la web y
+// queda confirmada de una vez: aparta las fechas aunque el huésped aún no haya pagado. Si ya pagó, se registra de una vez:
+// son dos operaciones, crear y registrar el pago, una tras otra (el correo de confirmación espera al pago).
 // Varias cabañas («Agregar otra cabaña»): mismas fechas y huésped, un solo pago y un solo correo (lib/groups).
 import { useState } from "react";
 import { CalendarIcon, CheckIcon, CloseIcon, HomeIcon, PlusIcon, UsersIcon, WalletIcon, WarningIcon } from "@/components/ui/icons";
@@ -17,14 +17,16 @@ import {
   rateFrom,
   splitTotal,
   unitFree,
+  validateCompanions,
   unitLabel,
   withTotal,
   type Occupancy,
 } from "@/lib/booking";
 import { addDays, cop, fmtDate, nightsBetween, plural } from "@/lib/format";
+import { CompanionFields } from "@/components/admin/companions";
 import { depositPctOf } from "@/lib/payments";
 import { groupMoney } from "@/lib/groups";
-import type { DocType, ManualReservationInput, ManualReservationResult, PayMethod, Quote, Reservation } from "@/lib/types";
+import type { Companion, DocType, ManualReservationInput, ManualReservationResult, PayMethod, Quote, Reservation } from "@/lib/types";
 import { Combobox } from "@/components/ui/combobox";
 import { typeMarks, unitMarks } from "@/lib/admin-metrics";
 import { useAdmin } from "@/components/admin/context";
@@ -51,6 +53,7 @@ type Form = {
   docType: DocType;
   docNumber: string;
   city: string;
+  companions: Companion[]; // los demás huéspedes
   notes: string;
   special: boolean;
   total: number;
@@ -104,6 +107,7 @@ export function NewReservationDialog({ draft, onClose }: { draft: NewReservation
     docType: "CC",
     docNumber: "",
     city: "",
+    companions: [],
     notes: "",
     special: false,
     total: 0,
@@ -194,6 +198,9 @@ export function NewReservationDialog({ draft, onClose }: { draft: NewReservation
   if (!/^\+\d{8,15}$/.test(normalizePhone(f.phone))) errs["guest.phone"] = "Escribe el celular con WhatsApp.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) errs["guest.email"] = "Escribe un correo válido: ahí le llega la confirmación.";
   if (!/^[A-Za-z0-9]{5,15}$/.test(f.docNumber.trim())) errs["guest.docNumber"] = "Escribe el número de documento (sin puntos).";
+  // Todas las personas de la reserva (todas las cabañas): el titular y hasta ese total menos uno acompañantes.
+  const people = all.reduce((s, c) => s + c.adults + c.children, 0);
+  Object.assign(errs, validateCompanions(f.companions, people));
   if (f.special && (!f.total || f.total < 10_000)) errs.total = "Escribe el precio acordado.";
   if (f.payNow && payAmountError) errs.payAmount = payAmountError;
   if (f.payNow && !f.payMethod) errs.payMethod = "Elige si pagó en efectivo o por transferencia.";
@@ -205,7 +212,8 @@ export function NewReservationDialog({ draft, onClose }: { draft: NewReservation
     try {
       const r = await api.admin.action({
         code,
-        action: "confirm",
+        // Ya nace confirmada: el pago entra como cualquier pago de una reserva confirmada.
+        action: "balance",
         method: f.payMethod!,
         note: f.payNote.trim(),
         ...(payChoice === "full" ? { full: true } : { amount: payAmount }),
@@ -233,9 +241,11 @@ export function NewReservationDialog({ draft, onClose }: { draft: NewReservation
       children: f.children,
       pet: { hasPet: f.pet, smallBreedConfirmed: f.pet },
       guest: { fullName: f.fullName.trim(), docType: f.docType, docNumber: f.docNumber.trim(), email: f.email.trim(), phone: f.phone, city: f.city.trim() },
+      ...(f.companions.length > 0 && { companions: f.companions }),
       estimatedArrival: "",
       specialRequests: f.notes.trim(),
       total: f.special && f.total ? f.total : null,
+      ...(f.payNow && { paymentFollows: true }),
       ...(extra.length > 0 && {
         more: extra.map((c) => ({ cabinTypeId: c.type, unit: c.unit ? Number(c.unit) : null, adults: c.adults, children: c.children })),
       }),
@@ -340,7 +350,7 @@ export function NewReservationDialog({ draft, onClose }: { draft: NewReservation
               Nueva reserva
             </h2>
             <p className="text-[13.5px] text-ink-muted">
-              Si ya pagó, registra el pago aquí mismo. Si no, la reserva queda sin confirmar y no aparta las fechas hasta que llegue el abono.
+              La reserva queda confirmada al crearla y aparta las fechas. Si el huésped ya pagó, registra el pago aquí mismo.
             </p>
           </div>
           <IconButton label="Cerrar" onClick={onClose} className="flex-none">
@@ -461,10 +471,10 @@ export function NewReservationDialog({ draft, onClose }: { draft: NewReservation
           <section aria-labelledby="nr-guest" className="flex min-w-0 flex-col gap-3 border-t border-line pt-4 pb-3 lg:border-t-0 lg:border-l lg:px-6 lg:pt-0">
             <h3 id="nr-guest" className="flex items-center gap-2 text-[12px] font-bold tracking-[.06em] text-ink-muted uppercase">
               <UsersIcon size={14} />
-              Huésped
+              Huéspedes
             </h3>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Nombre completo" className="col-span-2" error={err("guest.fullName")}>
+              <Field label="Nombre completo del titular" className="col-span-2" error={err("guest.fullName")}>
                 {(p) => (
                   <input
                     {...p}
@@ -537,6 +547,7 @@ export function NewReservationDialog({ draft, onClose }: { draft: NewReservation
                   />
                 )}
               </Field>
+              <CompanionFields list={f.companions} onChange={(companions) => set({ companions })} people={people} err={err} />
               <Field label="Notas (opcional)" className="col-span-2" error={err("specialRequests")}>
                 {(p) => (
                   <textarea
@@ -577,7 +588,7 @@ export function NewReservationDialog({ draft, onClose }: { draft: NewReservation
               checked={f.payNow}
               onChange={(v) => set({ payNow: v })}
               label="El huésped ya pagó"
-              description="Registra el pago completo, el abono u otro valor. La reserva queda confirmada al crearla."
+              description="Registra el pago completo, el abono u otro valor."
             />
             {f.payNow ? (
               <PaymentFields
@@ -594,9 +605,8 @@ export function NewReservationDialog({ draft, onClose }: { draft: NewReservation
                 tried={tried}
               />
             ) : (
-              <p className="rounded-[14px] bg-warning-soft px-3 py-2.5 text-[12.5px] leading-relaxed text-warning">
-                Sin pago, la reserva queda <strong>sin confirmar</strong>: no aparta las fechas. Si otra reserva las paga primero, se corre a las próximas
-                libres con el mismo valor y le avisamos al huésped. Si no paga, vence al terminar su día de llegada.
+              <p className="rounded-[14px] bg-paper/60 px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-muted">
+                La reserva queda <strong>confirmada</strong> y aparta las fechas. El pago se registra en su ficha cuando llegue.
               </p>
             )}
             {quote && quotes && range && alloc.every(Boolean) && (
@@ -622,12 +632,12 @@ export function NewReservationDialog({ draft, onClose }: { draft: NewReservation
                 )}
                 <span className="mt-1 block">
                   Total <strong>{cop(quote.total)}</strong>
-                  {quote.adjustment ? ` (${quote.adjustment < 0 ? "descuento" : "recargo"} de ${cop(Math.abs(quote.adjustment))})` : ""} · abono para confirmar{" "}
+                  {quote.adjustment ? ` (${quote.adjustment < 0 ? "descuento" : "recargo"} de ${cop(Math.abs(quote.adjustment))})` : ""} · abono sugerido{" "}
                   <strong>{cop(quote.deposit)}</strong>
                 </span>
                 {f.payNow && payAmount > 0 && !payAmountError && (
                   <span className="mt-1 block">
-                    {`Se registra un pago de ${cop(payAmount)}: la reserva queda confirmada`}
+                    {`Se registra un pago de ${cop(payAmount)}`}
                     {payAmount < quote.total ? ` y con un saldo de ${cop(quote.total - payAmount)} por cobrar.` : " y pagada por completo."}
                   </span>
                 )}
@@ -637,7 +647,7 @@ export function NewReservationDialog({ draft, onClose }: { draft: NewReservation
           </section>
         </div>
       </div>
-      <div className="flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-canvas/70 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:px-6">
+      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:px-6">
         <Button onClick={onClose}>Cancelar</Button>
         <Button
           variant="primary"
@@ -653,7 +663,7 @@ export function NewReservationDialog({ draft, onClose }: { draft: NewReservation
   );
 }
 
-// Reserva creada: confirmada si se registró un pago; si no, sin confirmar (no aparta fechas) hasta que llegue el abono.
+// Reserva creada: siempre confirmada. Muestra lo pagado si se registró un pago, o lo que queda por cobrar.
 function Created({ result, payFailed, onClose, onOpen }: { result: ManualReservationResult; payFailed: boolean; onClose: () => void; onOpen: () => void }) {
   const { data, cabinLabel } = useAdmin();
   // La reserva puede actualizarse en vivo (p. ej. otro miembro del equipo registró el abono): se muestra la versión más reciente.
@@ -661,7 +671,7 @@ function Created({ result, payFailed, onClose, onOpen }: { result: ManualReserva
   // Varias cabañas: el estado es el de la principal y los valores, los del grupo.
   const group = (result.group ?? [result.reservation]).map((g) => data.reservations.find((x) => x.code === g.code) ?? g);
   const r = groupMoney(group.length ? group : [lead]);
-  const paid = r.status !== "pending_deposit";
+  const paid = r.paid > 0;
   return (
     <Modal onClose={onClose} labelledBy="nr-done" className="m-auto w-[calc(100%-32px)] max-w-[600px] rounded-[26px] p-0">
       <div className="flex flex-col gap-4 p-5 sm:p-6">
@@ -686,21 +696,18 @@ function Created({ result, payFailed, onClose, onOpen }: { result: ManualReserva
         )}
         {paid ? (
           <Callout tone="success">
-            {r.status === "confirmed"
-              ? r.paid >= r.quote.total
-                ? `Confirmada y pagada por completo (${cop(r.paid)}).`
-                : `Confirmada. Pago de ${cop(r.paid)} registrado; queda un saldo de ${cop(r.quote.total - r.paid)}.`
-              : "La reserva ya no está pendiente de pago."}
+            {r.paid >= r.quote.total
+              ? `Confirmada y pagada por completo (${cop(r.paid)}).`
+              : `Confirmada. Pago de ${cop(r.paid)} registrado; queda un saldo de ${cop(r.quote.total - r.paid)}.`}
           </Callout>
         ) : (
           <p className="text-[14px] text-ink">
-            Queda <strong>sin confirmar</strong> hasta que pague el abono de <strong>{cop(r.quote.deposit)}</strong> (o el total de{" "}
-            <strong>{cop(r.quote.total)}</strong>). Mientras tanto no aparta las fechas: si otra reserva las paga primero, se corre a las próximas libres.
-            Cuando el huésped pague, regístralo en la reserva: se confirma y le llega el correo.
+            Queda <strong>confirmada</strong> y aparta las fechas, con <strong>{cop(r.quote.total)}</strong> por cobrar. Cuando el huésped pague, regístralo en
+            la reserva.
           </p>
         )}
       </div>
-      <div className="flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-canvas/70 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:px-6">
+      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:px-6">
         <Button onClick={onClose}>Cerrar</Button>
         <Button variant="secondary" onClick={onOpen}>
           Ver la reserva

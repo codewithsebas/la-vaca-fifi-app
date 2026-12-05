@@ -1,5 +1,5 @@
 import { after, type NextRequest } from "next/server";
-import { computeQuote, normalizePhone, splitTotal, validateExtraCabins, validateManualReservation, withTotal } from "@/lib/booking";
+import { cleanCompanions, computeQuote, normalizePhone, splitTotal, validateExtraCabins, validateManualReservation, withTotal } from "@/lib/booking";
 import { unpaidUntil } from "@/lib/payments";
 import { loadPricing, runDeadlines, toReservation } from "@/lib/server/db";
 import { fail, json, operationDay, readJson, requireStaff, syncRoute } from "@/lib/server/http";
@@ -12,8 +12,10 @@ import type { ManualReservationInput, ManualReservationResult } from "@/lib/type
 const validation = (fields: Record<string, string>) => fail(422, "VALIDATION_ERROR", { fields });
 
 // POST /api/admin/reservations → 201 { reservation }. Reserva tomada por el equipo (WhatsApp, teléfono, en persona):
-// retiene la cabaña con las mismas reglas de disponibilidad que la web y queda pendiente de abono hasta el plazo elegido.
-// El equipo registra el abono cuando lo recibe; si no llega a tiempo, las fechas se liberan solas.
+// toma la cabaña con las mismas reglas de disponibilidad que la web y queda confirmada de una vez (aparta las fechas
+// aunque aún no haya pagado). El equipo registra los pagos cuando los recibe.
+// paymentFollows: el panel registra un pago justo después; la confirmación por correo espera a ese pago para salir con
+// lo pagado (si el pago no llega, la envía el cron de correos pendientes).
 export const POST = syncRoute(async (req: NextRequest) => {
   const { me, error } = await requireStaff();
   if (error) return error;
@@ -51,6 +53,7 @@ export const POST = syncRoute(async (req: NextRequest) => {
   const g = input.guest;
   const base = {
     source: "panel",
+    status: "confirmed" as const,
     cabin_type_id: type.id,
     check_in: input.checkIn,
     check_out: input.checkOut,
@@ -65,11 +68,12 @@ export const POST = syncRoute(async (req: NextRequest) => {
     guest_email: g.email.trim(),
     guest_phone: g.phone,
     guest_city: (g.city ?? "").trim(),
+    companions: cleanCompanions(input.companions),
     special_requests: (input.specialRequests ?? "").trim(),
     // Reserva tomada por el equipo: el huésped no pasó por los consentimientos de la web.
     consents: { policies: false, dataProcessing: false, marketing: false },
     quote: finalQuote,
-    deposit_due_at: unpaidUntil(input.checkIn), // sin plazo: hasta su día de llegada
+    deposit_due_at: unpaidUntil(input.checkIn), // ya confirmada: el plazo no aplica (se guarda el día de llegada)
   };
 
   if (cabins.length > 1) {
@@ -86,7 +90,7 @@ export const POST = syncRoute(async (req: NextRequest) => {
       { units: units as Record<string, number>, code: input.code },
     );
     if (!("rows" in group)) return fail(409, group.error === "ID_TAKEN" ? "ID_TAKEN" : "DATES_UNAVAILABLE");
-    after(() => processOutbox(siteUrl(originOf(req))));
+    if (!input.paymentFollows) after(() => processOutbox(siteUrl(originOf(req))));
     const result: ManualReservationResult = { reservation: toReservation(group.rows[0]), group: group.rows.map((r) => toReservation(r)) };
     return json(result, 201);
   }
@@ -94,8 +98,8 @@ export const POST = syncRoute(async (req: NextRequest) => {
   const held = await holdReservation(sb, base, { units: units[type.id] ?? 0, unit: input.unit, code: input.code });
   if (!("row" in held)) return fail(409, held.error === "ID_TAKEN" ? "ID_TAKEN" : "DATES_UNAVAILABLE");
 
-  // La base de datos encoló la «Reserva recibida» para el huésped y el aviso al negocio: salen después de responder.
-  after(() => processOutbox(siteUrl(originOf(req))));
+  // La base de datos encoló la confirmación para el huésped: sale después de responder (o después del pago que sigue).
+  if (!input.paymentFollows) after(() => processOutbox(siteUrl(originOf(req))));
   const result: ManualReservationResult = { reservation: toReservation(held.row) };
   return json(result, 201);
 });

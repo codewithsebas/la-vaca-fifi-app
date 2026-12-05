@@ -12,6 +12,7 @@ import {
   importDocNumber,
   invalidDayRates,
   invalidImportRow,
+  cleanCompanions,
   newReservationCode,
   normalizePhone,
   slugify,
@@ -19,6 +20,7 @@ import {
   unavailableDates,
   validateExtraCabins,
   unitFree,
+  validateCompanions,
   validateGuest,
   validateManualReservation,
   validateReservation,
@@ -38,6 +40,7 @@ import type {
   ActivityEntry,
   ActivityPage,
   AdminNotification,
+  Companion,
   ApiResult,
   Block,
   BlockInput,
@@ -914,11 +917,12 @@ async function handle(method: string, path: string, opts: MockRequest): Promise<
         email: b.guest.email.trim(),
         city: (b.guest.city ?? "").trim(),
       },
+      companions: cleanCompanions(b.companions),
       specialRequests: (b.specialRequests ?? "").trim(),
       consents: { policies: false, dataProcessing: false, marketing: false },
       code: newReservationCode(),
       unit,
-      status: "pending_deposit",
+      status: "confirmed", // las reservas del panel nacen confirmadas
       quote: quotes[0] ?? quote,
       depositDueAt: unpaidUntil(b.checkIn),
       createdAt: new Date().toISOString(),
@@ -1037,9 +1041,14 @@ async function handle(method: string, path: string, opts: MockRequest): Promise<
         balancePaidAt: r.balancePaidAt && b.total > r.paid ? null : r.balancePaidAt,
       });
     } else if (body.action === "guest") {
-      const g = (opts.body as { guest: Reservation["guest"] }).guest;
-      const fields = validateGuest(g);
-      if (Object.keys(fields).length) return invalid(Object.fromEntries(Object.entries(fields).map(([k, v]) => [`guest.${k}`, v])));
+      const { guest: g, companions } = opts.body as { guest: Reservation["guest"]; companions?: Companion[] };
+      const people = group.filter((x) => x.status !== "cancelled").reduce((sum, x) => sum + x.adults + x.children, 0);
+      const fields = {
+        ...Object.fromEntries(Object.entries(validateGuest(g)).map(([k, v]) => [`guest.${k}`, v])),
+        ...validateCompanions(companions, people),
+      };
+      if (Object.keys(fields).length) return invalid(fields);
+      if (companions) r.companions = cleanCompanions(companions);
       const phone = normalizePhone(g.phone);
       r.guest = {
         ...g,
@@ -1050,7 +1059,7 @@ async function handle(method: string, path: string, opts: MockRequest): Promise<
       };
       r.clientKey = keyOf(r);
       // En un grupo el huésped es el mismo para todas las cabañas.
-      group.forEach((x) => Object.assign(x, { guest: r.guest, clientKey: r.clientKey }));
+      group.forEach((x) => Object.assign(x, { guest: r.guest, clientKey: r.clientKey, companions: r.companions }));
     } else if (body.action === "note") r.notes.push({ at: now, text: body.text });
     else {
       r.status = map[body.action] || r.status;
@@ -1347,7 +1356,7 @@ async function handle(method: string, path: string, opts: MockRequest): Promise<
         ),
       stays: [],
     });
-    const result = (id: string) => ({ calendarId: id, ok: true, events: 0, added: 0, removed: 0, conflicts: [] });
+    const result = (id: string) => ({ calendarId: id, ok: true, events: 0, added: 0, removed: 0, conflicts: [], cancelled: [] });
     if (method === "GET") return ok(list());
     if (method === "PATCH") {
       const b = (opts.body ?? {}) as { id?: string; importUrl?: string | null };

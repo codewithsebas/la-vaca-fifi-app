@@ -293,7 +293,7 @@ export function EmailComposer({ clientKey, name, email, reservations, onClose }:
         </section>
       </div>
 
-      <div className="flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-canvas/70 px-5 py-3.5 sm:flex-row sm:justify-end">
+      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end">
         <Button onClick={onClose}>Cancelar</Button>
         <Button variant="primary" loading={busy} onClick={send} icon={<MailIcon size={15} />}>
           {busy ? "Enviando…" : error ? "Reintentar envío" : "Enviar correo"}

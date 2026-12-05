@@ -14,8 +14,8 @@ export const GET = route(async (req: NextRequest) => {
   if (!isISO(from) || !isISO(to) || to < from || nightsBetween(from, to) > 100) return fail(400, "INVALID_QUERY");
 
   const sb = createServiceClient();
-  await runDeadlines();
-  const [{ units }, occ] = await Promise.all([loadCabinTypes(sb, { activeOnly: true }), loadOccupancy(sb, from, to, typeId)]);
+  // Los plazos vencidos solo pasan reservas pendientes (que no ocupan) a vencidas: corren a la par, sin hacer esperar.
+  const [, { units }, occ] = await Promise.all([runDeadlines(), loadCabinTypes(sb, { activeOnly: true }), loadOccupancy(sb, from, to, typeId)]);
   if (!(typeId in units)) return fail(400, "INVALID_CABIN_TYPE");
   return json({ unavailableDates: unavailableDates(occ, units[typeId] ?? 0, typeId, from, to) });
 });

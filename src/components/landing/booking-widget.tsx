@@ -143,52 +143,83 @@ export function BookingWidget() {
   const { s, cabins, cabinOf, set, selectCabin } = useBooking();
   const { c } = useSite();
   const ref = useRef<HTMLDivElement>(null);
-  const [quote, setQuote] = useState<{ key: string; avail: Availability | null } | null>(null);
-  // Contadores que fuerzan una nueva consulta cuando llega un aviso de disponibilidad en tiempo real.
-  const [quoteRev, setQuoteRev] = useState(0);
-  const [marksRev, setMarksRev] = useState(0);
-  const [marks, setMarks] = useState<{ key: string; days: Record<string, boolean> } | null>(null);
+  const calRef = useRef<HTMLDivElement>(null);
+  // Lo ya consultado queda guardado: las cotizaciones por fechas y huéspedes (traen todas las cabañas) y las noches sin
+  // cupo por cabaña y mes. Volver a una combinación ya vista es instantáneo; el tiempo real borra lo que cambió.
+  const [quotes, setQuotes] = useState<Record<string, Availability | null>>({});
+  const [marks, setMarks] = useState<Record<string, Record<string, boolean>>>({});
+  const asked = useRef(new Set<string>());
+  // Las noches sin cupo se piden apenas la tarjeta se ve (no en cada visita), para que el calendario abra ya marcado y
+  // al elegir la salida se sepa al instante si hay cupo.
+  const [seen, setSeen] = useState(false);
 
   const cab = cabinOf(s.type);
   const nights = s.checkIn && s.checkOut ? nightsBetween(s.checkIn, s.checkOut) : 0;
   const quoteKey = s.checkIn && s.checkOut ? `${s.checkIn}|${s.checkOut}|${s.guests}` : null;
 
   useEffect(() => {
-    if (!quoteKey || !s.checkIn || !s.checkOut) return;
-    let live = true;
+    const el = ref.current;
+    if (!el || seen) return;
+    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setSeen(true), { rootMargin: "300px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [seen]);
+
+  useEffect(() => {
+    if (!quoteKey || !s.checkIn || !s.checkOut || quoteKey in quotes || asked.current.has(quoteKey)) return;
+    asked.current.add(quoteKey);
     api
       .availability({ checkIn: s.checkIn, checkOut: s.checkOut, adults: s.guests, children: 0 })
-      .then((r) => live && setQuote({ key: quoteKey, avail: r.status === 200 ? r.data : null }))
-      .catch(() => live && setQuote({ key: quoteKey, avail: null }));
-    return () => {
-      live = false;
-    };
-  }, [quoteKey, s.checkIn, s.checkOut, s.guests, quoteRev]);
+      .then((r) => (r.status === 200 ? r.data : null))
+      .catch(() => null)
+      .then((avail) => {
+        asked.current.delete(quoteKey);
+        setQuotes((p) => ({ ...p, [quoteKey]: avail }));
+      });
+  }, [quoteKey, quotes, s.checkIn, s.checkOut, s.guests]);
 
-  // Noches sin cupo de la cabaña elegida en el mes visible del calendario (al abrirlo, al cambiar de mes o de cabaña).
+  // Meses que se piden de la cabaña elegida: el visible en el calendario, el siguiente y los de la estadía elegida.
   const monthEnd = (v: string) => addDays(monthStart(addDays(v, 32)), -1);
-  const marksKey = s.open === "dates" && s.view ? `${s.type}|${s.view}` : null;
+  const nextMonth = (m: string) => monthStart(addDays(m, 32));
+  const viewMonth = s.view ?? monthStart(s.checkIn ?? todayISO());
+  const months = new Set([viewMonth, nextMonth(viewMonth)]);
+  if (s.checkIn) months.add(monthStart(s.checkIn));
+  if (s.checkOut) months.add(monthStart(addDays(s.checkOut, -1)));
+  const marksWanted = seen || s.open === "dates" || !!s.checkIn ? [...months].map((m) => `${s.type}|${m}`).join(",") : "";
   useEffect(() => {
-    if (!marksKey || !s.view) return;
-    let live = true;
-    api
-      .calendar({ cabinTypeId: s.type, from: s.view, to: monthEnd(s.view) })
-      .then(
-        (r) => live && setMarks({ key: marksKey, days: Object.fromEntries((r.status === 200 ? (r.data?.unavailableDates ?? []) : []).map((d) => [d, true])) }),
-      )
-      .catch(() => live && setMarks({ key: marksKey, days: {} }));
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [marksKey, marksRev]);
-  const unavailable = marks && marks.key === marksKey ? marks.days : null;
+    for (const k of marksWanted ? marksWanted.split(",") : []) {
+      if (k in marks || asked.current.has(k)) continue;
+      asked.current.add(k);
+      const [type, from] = k.split("|");
+      api
+        .calendar({ cabinTypeId: type, from, to: monthEnd(from) })
+        .then((r) => (r.status === 200 ? (r.data?.unavailableDates ?? []) : []))
+        .catch(() => [] as string[])
+        .then((dates) => {
+          asked.current.delete(k);
+          setMarks((p) => ({ ...p, [k]: Object.fromEntries(dates.map((d) => [d, true])) }));
+        });
+    }
+  }, [marksWanted, marks]);
+  const monthMarks = (iso: string) => marks[`${s.type}|${monthStart(iso)}`];
+  const busy = (iso: string) => !!monthMarks(iso)?.[iso];
+  const unavailable = { ...marks[`${s.type}|${nextMonth(viewMonth)}`], ...marks[`${s.type}|${viewMonth}`] };
+  const marksLoading = !marks[`${s.type}|${viewMonth}`];
 
   // Tiempo real: solo mientras el visitante elige fechas o ya las eligió (así no se abre una conexión por cada visita).
+  // Se olvida lo que cambió y se vuelve a pedir.
   useAvailabilitySync(
     (changes) => {
-      if (marksKey && s.view && touches(changes, s.view, monthEnd(s.view), s.type)) setMarksRev((n) => n + 1);
-      if (s.checkIn && s.checkOut && touches(changes, s.checkIn, addDays(s.checkOut, -1))) setQuoteRev((n) => n + 1);
+      const staleMarks = Object.keys(marks).filter((k) => {
+        const [type, m] = k.split("|");
+        return touches(changes, m, monthEnd(m), type);
+      });
+      if (staleMarks.length) setMarks((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !staleMarks.includes(k))));
+      const staleQuotes = Object.keys(quotes).filter((k) => {
+        const [ci, co] = k.split("|");
+        return touches(changes, ci, addDays(co, -1));
+      });
+      if (staleQuotes.length) setQuotes((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !staleQuotes.includes(k))));
     },
     s.open === "dates" || !!(s.checkIn && s.checkOut),
   );
@@ -246,6 +277,14 @@ export function BookingWidget() {
     });
   }, [s.checkIn, s.checkOut, s.guests, cab]);
 
+  // Al abrir el calendario, que quede entero a la vista: en el celular la barra fija de abajo (scroll-mb) y el botón de
+  // WhatsApp no deben taparlo.
+  useEffect(() => {
+    if (s.open !== "dates") return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    calRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  }, [s.open]);
+
   if (!cab) return null; // sin cabañas activas no hay nada que cotizar
 
   const today = todayISO();
@@ -253,35 +292,52 @@ export function BookingWidget() {
   // No se puede elegir un rango con noches sin cupo para la cabaña elegida (el servidor lo vuelve a validar al reservar).
   const pickDate = (iso: string) => {
     if (s.pick === "in" || !s.checkIn || iso <= s.checkIn) {
-      if (unavailable?.[iso]) return;
+      if (busy(iso)) return;
       set({ checkIn: iso, checkOut: null, pick: "out", error: "" });
       return;
     }
     for (let x = s.checkIn; x < iso; x = addDays(x, 1))
-      if (unavailable?.[x]) {
+      if (busy(x)) {
         set({ error: `La noche del ${fmtDate(x)} no tiene cupo en el ${cab.full}. Elige otra fecha de salida o cambia de cabaña.` });
         return;
       }
     set({ checkOut: iso, open: null, error: "" });
   };
 
-  // Mientras la cotización no corresponda a las fechas actuales, está en curso.
-  const live = quote && quote.key === quoteKey ? quote : null;
+  // Mientras no haya cotización de las fechas actuales, está en curso.
+  const live = quoteKey && quoteKey in quotes ? { avail: quotes[quoteKey] } : null;
   const qOpt = nights && live?.avail ? live.avail.options.find((o) => o.cabinTypeId === s.type) : undefined;
   const qq = qOpt?.available ? qOpt.quote : null;
   const nightsTxt = nights ? plural(nights, "noche", "noches") : "";
   const guestsTxt = `${s.guests} huésped${s.guests > 1 ? "es" : ""}`;
 
+  // Disponibilidad al instante: con las noches sin cupo ya cargadas se sabe sin esperar la cotización, que luego la
+  // confirma y trae el precio y las otras cabañas con cupo.
+  const stay = s.checkIn && nights ? Array.from({ length: nights }, (_, i) => addDays(s.checkIn!, i)) : [];
+  const status: "none" | "checking" | "available" | "full" | "error" = !nights
+    ? "none"
+    : live
+      ? qq
+        ? "available"
+        : qOpt
+          ? "full"
+          : "error"
+      : stay.some(busy)
+        ? "full"
+        : stay.every((d) => monthMarks(d))
+          ? "available"
+          : "checking";
+  const others = (live?.avail?.options ?? []).filter((o) => o.available && o.cabinTypeId !== s.type && cabins.some((x) => x.id === o.cabinTypeId));
+  const retry = () => quoteKey && setQuotes((p) => Object.fromEntries(Object.entries(p).filter(([k]) => k !== quoteKey)));
+
   const totalLabel = !nights ? "—" : !live ? "Calculando…" : qq ? cop(qq.total) : qOpt ? "Sin cupo" : "—";
   const summary = !nights
     ? "Elige llegada y salida para calcular el total."
     : !live
-      ? "Consultando disponibilidad…"
+      ? "Calculando el total…"
       : qq
         ? `${cab.full} · ${guestsTxt} · ${nightsTxt}: ${cop(qq.base)}${qq.extraGuests ? ` + ${plural(qq.extraGuests, "persona adicional", "personas adicionales")} (${cop(qq.extraAmount)})` : ""}`
-        : qOpt
-          ? "Sin disponibilidad en estas fechas para esta cabaña. Prueba otra cabaña o cambia las fechas."
-          : "No pudimos calcular el total en este momento.";
+        : "No pudimos calcular el total en este momento.";
 
   const rq = new URLSearchParams();
   if (s.checkIn) rq.set("checkIn", s.checkIn);
@@ -330,20 +386,35 @@ export function BookingWidget() {
         </p>
 
         <div className="grid grid-cols-2 rounded-xl border border-on-dark/35">
-          <div data-popover-root="dates" className="relative flex rounded-tl-xl border-r border-on-dark/35">
-            <PillField
-              label="Llegada"
-              value={s.checkIn ? fmtDate(s.checkIn) : "Elegir fecha"}
-              focused={datesFocused && s.pick === "in"}
-              filled={!!s.checkIn}
-              popup="dialog"
-              onClick={() => (datesFocused && s.pick === "in" ? set({ open: null }) : openDates("in"))}
-            />
+          {/* Llegada y salida comparten el calendario: se abre debajo de las dos, con todo su ancho (hasta 400 px), así en
+              el celular no queda apretado dentro de la mitad de la tarjeta. */}
+          <div data-popover-root="dates" className="relative col-span-2 grid grid-cols-2">
+            <div className="flex rounded-tl-xl border-r border-on-dark/35">
+              <PillField
+                label="Llegada"
+                value={s.checkIn ? fmtDate(s.checkIn) : "Elegir fecha"}
+                focused={datesFocused && s.pick === "in"}
+                filled={!!s.checkIn}
+                popup="dialog"
+                onClick={() => (datesFocused && s.pick === "in" ? set({ open: null }) : openDates("in"))}
+              />
+            </div>
+            <div className="flex rounded-tr-xl">
+              <PillField
+                label="Salida"
+                value={s.checkOut ? fmtDate(s.checkOut) : "Elegir fecha"}
+                focused={datesFocused && s.pick === "out"}
+                filled={!!s.checkOut}
+                popup="dialog"
+                onClick={() => (datesFocused && s.pick === "out" ? set({ open: null }) : openDates(s.checkIn ? "out" : "in"))}
+              />
+            </div>
             {datesFocused && s.view && (
               <div
+                ref={calRef}
                 role="dialog"
                 aria-label="Elegir fechas"
-                className={`${popover} flex w-[316px] max-w-[calc(100cqi-32px)] flex-col gap-2 p-3.5 max-sm:right-0 max-sm:w-auto`}
+                className={`${popover} flex w-full max-w-[400px] scroll-mt-24 scroll-mb-24 flex-col gap-2 p-3.5 sm:p-4 lg:scroll-mb-4`}
               >
                 <RangeCalendar
                   view={s.view}
@@ -351,8 +422,8 @@ export function BookingWidget() {
                   checkIn={s.checkIn}
                   checkOut={s.checkOut}
                   pick={s.pick}
-                  unavailable={unavailable ?? {}}
-                  loading={!unavailable}
+                  unavailable={unavailable}
+                  loading={marksLoading}
                   hint={s.pick === "in" ? "Elige el día de llegada" : "Ahora elige el día de salida"}
                   onPick={pickDate}
                   onMonth={(view) => set({ view })}
@@ -362,7 +433,7 @@ export function BookingWidget() {
                   <span aria-hidden="true" className="font-extrabold line-through opacity-50">
                     12
                   </span>
-                  {`Sin cupo en el ${cab.full}`}
+                  {`Sin cupo para ${cab.full}`}
                 </p>
                 {s.error && (
                   <p role="alert" className="text-[.86rem] font-bold text-error">
@@ -394,17 +465,6 @@ export function BookingWidget() {
             )}
           </div>
 
-          <div data-popover-root="dates" className="relative flex rounded-tr-xl">
-            <PillField
-              label="Salida"
-              value={s.checkOut ? fmtDate(s.checkOut) : "Elegir fecha"}
-              focused={datesFocused && s.pick === "out"}
-              filled={!!s.checkOut}
-              popup="dialog"
-              onClick={() => (datesFocused && s.pick === "out" ? set({ open: null }) : openDates(s.checkIn ? "out" : "in"))}
-            />
-          </div>
-
           <div data-popover-root="type" className="relative col-span-2 flex border-t border-on-dark/35">
             <PillField
               label="Tipo de cabaña"
@@ -418,6 +478,7 @@ export function BookingWidget() {
               <div role="listbox" aria-label="Tipo de cabaña" className={`${popover} right-0 flex flex-col gap-1.5 p-2.5`}>
                 {cabins.map((c) => {
                   const sel = s.type === c.id;
+                  const o = nights ? live?.avail?.options.find((x) => x.cabinTypeId === c.id) : undefined;
                   return (
                     <button
                       key={c.id}
@@ -428,8 +489,16 @@ export function BookingWidget() {
                       className={`flex min-h-[60px] items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-left text-on-light hover:bg-bg ${sel ? "border-cta/50 bg-cta/5" : "border-transparent"}`}
                     >
                       <span className="flex flex-col">
-                        <strong className="text-[.95rem]">{c.full}</strong>
-                        <span className="text-[.8rem]">{`${cop(c.couple)} la noche para ${c.fromGuests ?? 2} personas · máx. ${c.max} personas`}</span>
+                        <strong className={`text-[.95rem] ${o && !o.available ? "opacity-55" : ""}`}>{c.full}</strong>
+                        {o ? (
+                          o.available ? (
+                            <span className="text-[.8rem] font-semibold">{`Disponible · ${cop(o.quote.total)} por ${nightsTxt}`}</span>
+                          ) : (
+                            <span className="text-[.8rem] font-semibold text-error">Sin cupo en esas fechas</span>
+                          )
+                        ) : (
+                          <span className="text-[.8rem]">{`${cop(c.couple)} la noche para ${c.fromGuests ?? 2} personas · máx. ${c.max} personas`}</span>
+                        )}
                       </span>
                       <span aria-hidden="true" className={`font-extrabold ${sel ? "" : "opacity-0"}`}>
                         ✓
@@ -494,6 +563,66 @@ export function BookingWidget() {
           </div>
         </div>
 
+        {/* Disponibilidad de lo elegido, justo debajo de los campos. Sin cupo: las cabañas que sí tienen, para cambiar con
+            un toque. */}
+        <div aria-live="polite" className="empty:hidden">
+          {status === "checking" && (
+            <p className="flex items-center gap-2 text-[.88rem] font-medium text-on-light-muted">
+              <span aria-hidden="true" className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" />
+              Consultando disponibilidad…
+            </p>
+          )}
+          {status === "available" && s.checkIn && s.checkOut && (
+            <p className="flex items-center gap-2 rounded-xl bg-status-confirmed/25 px-3.5 py-2.5 text-[.88rem] font-semibold">
+              <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-full bg-status-confirmed text-[.72rem] text-white">
+                ✓
+              </span>
+              {`Disponible · ${fmtDate(s.checkIn)} → ${fmtDate(s.checkOut)}`}
+            </p>
+          )}
+          {status === "full" && (
+            <div className="flex flex-col gap-2.5 rounded-xl border border-error/25 bg-error/5 p-3.5">
+              <p className="text-[.9rem] font-bold text-error">{`Sin cupo en ${cab.full} para esas fechas.`}</p>
+              {!live ? (
+                <p className="flex items-center gap-2 text-[.84rem] text-on-light-muted">
+                  <span aria-hidden="true" className="size-3 animate-spin rounded-full border-2 border-current border-r-transparent" />
+                  Buscando otras cabañas con cupo…
+                </p>
+              ) : others.length ? (
+                <>
+                  <p className="text-[.84rem] font-semibold">Sí hay cupo en:</p>
+                  <div className="flex flex-col gap-1.5">
+                    {others.map((o) => {
+                      const oc = cabinOf(o.cabinTypeId);
+                      return (
+                        <button
+                          key={o.cabinTypeId}
+                          type="button"
+                          onClick={() => selectCabin(o.cabinTypeId)}
+                          className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-(--line-strong) bg-card px-3 py-2 text-left text-[.86rem] hover:border-on-light"
+                        >
+                          <strong className="font-bold">{oc.full}</strong>
+                          <span className="shrink-0 tabular-nums">{cop(o.quote.total)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <p className="text-[.84rem]">Ninguna cabaña tiene cupo esas noches. Prueba con otras fechas.</p>
+              )}
+            </div>
+          )}
+          {status === "error" && (
+            <p className="flex flex-wrap items-center gap-x-2 text-[.88rem] font-semibold text-error">
+              No pudimos consultar la disponibilidad.
+              <button type="button" onClick={retry} className="underline underline-offset-2">
+                Reintentar
+              </button>
+            </p>
+          )}
+        </div>
+
         {s.notice && (
           <p role="status" className="rounded-xl bg-highlight/25 px-4 py-3 text-[.88rem] font-semibold">
             {s.notice}
@@ -511,9 +640,15 @@ export function BookingWidget() {
         </div>
 
         {/* «Continuar» lleva directo a «Tus datos» si la cabaña tiene cupo; «Ver disponibilidad» compara todas las cabañas en esas fechas. */}
-        <Link href={`/reservar?${rq}&paso=datos`} onClick={needDates} className="btn btn-cta min-h-12 w-full px-6 text-[1rem]">
-          {nights ? "Continuar con la reserva" : "Elegir fechas"}
-        </Link>
+        {status === "full" ? (
+          <button type="button" onClick={() => openDates("in")} className="btn btn-cta min-h-12 w-full px-6 text-[1rem]">
+            Cambiar fechas
+          </button>
+        ) : (
+          <Link href={`/reservar?${rq}&paso=datos`} onClick={needDates} className="btn btn-cta min-h-12 w-full px-6 text-[1rem]">
+            {nights ? "Continuar con la reserva" : "Elegir fechas"}
+          </Link>
+        )}
         {s.error && s.open !== "dates" && (
           <p role="alert" className="text-[.88rem] font-bold text-error">
             {s.error}
@@ -522,7 +657,7 @@ export function BookingWidget() {
         <p className="text-center text-[.82rem] text-on-light-muted">La reserva se confirma con un abono del {c.depositPct} % (no reembolsable).</p>
 
         {/* Desglose del total */}
-        {nights > 0 && (
+        {nights > 0 && status !== "full" && status !== "error" && (
           <div className="flex flex-col gap-2.5 text-[.94rem]">
             {qq ? (
               <>

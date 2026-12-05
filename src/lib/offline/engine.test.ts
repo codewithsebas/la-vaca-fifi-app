@@ -470,24 +470,23 @@ describe("reservas sin conexión", () => {
     expect(made.code).toMatch(/^VF-[A-Z0-9]{5}$/);
     expect(made.unit).toBe(1);
     expect(made.quote.total).toBeGreaterThan(0);
+    expect(made.status).toBe("confirmed");
     expect(engine.markOf(`reservations:${made.code}`)).toBe("pending");
-    expect((await engine.mutate("reservation.action", { code: made.code, action: "confirm", amount: 1 })).queued).toBe(true);
+    expect((await engine.mutate("reservation.action", { code: made.code, action: "balance", amount: 1 })).queued).toBe(true);
   });
 
-  it("sin abono no aparta: acepta más reservas que unidades, pero no confirma una sin cabaña libre; el servidor manda", async () => {
+  it("nace confirmada y aparta: con las dos unidades tomadas, la tercera no entra; el servidor manda", async () => {
     const srv = fakeServer();
     const { engine } = await start(srv, false);
     const made: Reservation[] = [];
-    for (let i = 0; i < 3; i++) made.push((await engine.mutate<{ reservation: Reservation }>("reservation.create", input)).data!.reservation);
-    expect(made.every((r) => r.status === "pending_deposit")).toBe(true);
-    // Las dos unidades se confirman con un pago; la tercera ya no tiene cabaña libre.
-    expect((await engine.mutate("reservation.action", { code: made[0].code, action: "confirm", full: true })).queued).toBe(true);
-    expect((await engine.mutate("reservation.action", { code: made[1].code, action: "confirm", full: true })).queued).toBe(true);
-    const third = await engine.mutate("reservation.action", { code: made[2].code, action: "confirm", full: true });
+    for (let i = 0; i < 2; i++) made.push((await engine.mutate<{ reservation: Reservation }>("reservation.create", input)).data!.reservation);
+    expect(made.map((r) => r.status)).toEqual(["confirmed", "confirmed"]);
+    expect(made.map((r) => r.unit)).toEqual([1, 2]);
+    const third = await engine.mutate("reservation.create", input);
     expect(third.status).toBe(409);
     srv.state.respond = () => ({ status: 409, data: { error: "DATES_UNAVAILABLE" } });
     await engine.probe();
-    expect(engine.status.conflicts).toBe(3);
+    expect(engine.status.conflicts).toBe(2);
     expect(engine.list()[0].conflict?.code).toBe("DATES_UNAVAILABLE");
   });
 
@@ -600,7 +599,7 @@ describe("nueva reserva con pago", () => {
     const created = await engine.mutate<{ reservation: { code: string; quote: { total: number } } }>("reservation.create", input);
     expect(created.status).toBe(201);
     const { code, quote } = created.data!.reservation;
-    const paid = await engine.mutate("reservation.action", { code, action: "confirm", method: "cash", note: "", amount: 300 });
+    const paid = await engine.mutate("reservation.action", { code, action: "balance", method: "cash", note: "", amount: 300 });
     expect(paid.status).toBe(200);
 
     const r = engine.data.reservations.find((x) => x.code === code)!;

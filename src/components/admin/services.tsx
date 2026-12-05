@@ -310,7 +310,7 @@ function ServiceEditor({
           <p className="text-[12px] text-ink-muted">Pasa el mouse por el servicio para ver la animación.</p>
         </div>
       </div>
-      <div className="flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-canvas/70 px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
+      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
         <Button onClick={onClose}>Cancelar</Button>
         <Button variant="primary" loading={busy} icon={<CheckIcon size={14} />} onClick={save}>
           {isNew ? "Agregar servicio" : "Guardar cambios"}

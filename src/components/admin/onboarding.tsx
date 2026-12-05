@@ -151,7 +151,7 @@ function ProfileSetup() {
             )}
           </Field>
         </div>
-        <div className="flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-canvas/70 px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
+        <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
           <Button type="submit" variant="primary" loading={busy} icon={<ArrowRightIcon size={14} />}>
             Continuar
           </Button>

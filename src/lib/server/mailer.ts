@@ -151,8 +151,9 @@ async function renderReservation(ctx: Ctx, row: Row, c: SiteConfig, logoUrl: str
         ...stay,
         mascota,
         total: q.total,
-        // Lo pagado al confirmar (abono o total), aunque el correo se reenvíe después de pagar el saldo.
-        pagado: firstPaid || q.deposit,
+        // Lo pagado al confirmar (abono o total), aunque el correo se reenvíe después de pagar el saldo. Una reserva del
+        // panel se confirma sin pago: si aún no hay ninguno, el correo muestra todo por pagar.
+        pagado: firstPaid || (group.some((m) => m.paid_amount > 0) ? q.deposit : 0),
         miReservaUrl,
         comoLlegarUrl: dirHref(),
         whatsappUrl,

@@ -287,7 +287,7 @@ export function PhotoCropper({ file, title, aspect, hint, min, onCancel, onChoos
           </Callout>
         )}
       </div>
-      <div className="flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-canvas/70 px-5 py-3.5 sm:flex-row sm:items-center sm:px-6">
+      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:items-center sm:px-6">
         <Button variant="ghost" icon={<UploadIcon size={14} />} onClick={onChooseOther} className="sm:mr-auto">
           Elegir otra foto
         </Button>
