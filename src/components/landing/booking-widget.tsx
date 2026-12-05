@@ -143,6 +143,7 @@ export function BookingWidget() {
   const { s, cabins, cabinOf, set, selectCabin } = useBooking();
   const { c } = useSite();
   const ref = useRef<HTMLDivElement>(null);
+  const calRef = useRef<HTMLDivElement>(null);
   const [quote, setQuote] = useState<{ key: string; avail: Availability | null } | null>(null);
   // Contadores que fuerzan una nueva consulta cuando llega un aviso de disponibilidad en tiempo real.
   const [quoteRev, setQuoteRev] = useState(0);
@@ -246,6 +247,14 @@ export function BookingWidget() {
     });
   }, [s.checkIn, s.checkOut, s.guests, cab]);
 
+  // Al abrir el calendario, que quede entero a la vista: en el celular la barra fija de abajo (scroll-mb) y el botón de
+  // WhatsApp no deben taparlo.
+  useEffect(() => {
+    if (s.open !== "dates") return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    calRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  }, [s.open]);
+
   if (!cab) return null; // sin cabañas activas no hay nada que cotizar
 
   const today = todayISO();
@@ -330,20 +339,35 @@ export function BookingWidget() {
         </p>
 
         <div className="grid grid-cols-2 rounded-xl border border-on-dark/35">
-          <div data-popover-root="dates" className="relative flex rounded-tl-xl border-r border-on-dark/35">
-            <PillField
-              label="Llegada"
-              value={s.checkIn ? fmtDate(s.checkIn) : "Elegir fecha"}
-              focused={datesFocused && s.pick === "in"}
-              filled={!!s.checkIn}
-              popup="dialog"
-              onClick={() => (datesFocused && s.pick === "in" ? set({ open: null }) : openDates("in"))}
-            />
+          {/* Llegada y salida comparten el calendario: se abre debajo de las dos, con todo su ancho (hasta 400 px), así en
+              el celular no queda apretado dentro de la mitad de la tarjeta. */}
+          <div data-popover-root="dates" className="relative col-span-2 grid grid-cols-2">
+            <div className="flex rounded-tl-xl border-r border-on-dark/35">
+              <PillField
+                label="Llegada"
+                value={s.checkIn ? fmtDate(s.checkIn) : "Elegir fecha"}
+                focused={datesFocused && s.pick === "in"}
+                filled={!!s.checkIn}
+                popup="dialog"
+                onClick={() => (datesFocused && s.pick === "in" ? set({ open: null }) : openDates("in"))}
+              />
+            </div>
+            <div className="flex rounded-tr-xl">
+              <PillField
+                label="Salida"
+                value={s.checkOut ? fmtDate(s.checkOut) : "Elegir fecha"}
+                focused={datesFocused && s.pick === "out"}
+                filled={!!s.checkOut}
+                popup="dialog"
+                onClick={() => (datesFocused && s.pick === "out" ? set({ open: null }) : openDates(s.checkIn ? "out" : "in"))}
+              />
+            </div>
             {datesFocused && s.view && (
               <div
+                ref={calRef}
                 role="dialog"
                 aria-label="Elegir fechas"
-                className={`${popover} flex w-[316px] max-w-[calc(100cqi-32px)] flex-col gap-2 p-3.5 max-sm:right-0 max-sm:w-auto`}
+                className={`${popover} flex w-full max-w-[400px] scroll-mt-24 scroll-mb-24 flex-col gap-2 p-3.5 sm:p-4 lg:scroll-mb-4`}
               >
                 <RangeCalendar
                   view={s.view}
@@ -362,7 +386,7 @@ export function BookingWidget() {
                   <span aria-hidden="true" className="font-extrabold line-through opacity-50">
                     12
                   </span>
-                  {`Sin cupo en el ${cab.full}`}
+                  {`Sin cupo para ${cab.full}`}
                 </p>
                 {s.error && (
                   <p role="alert" className="text-[.86rem] font-bold text-error">
@@ -392,17 +416,6 @@ export function BookingWidget() {
                 </div>
               </div>
             )}
-          </div>
-
-          <div data-popover-root="dates" className="relative flex rounded-tr-xl">
-            <PillField
-              label="Salida"
-              value={s.checkOut ? fmtDate(s.checkOut) : "Elegir fecha"}
-              focused={datesFocused && s.pick === "out"}
-              filled={!!s.checkOut}
-              popup="dialog"
-              onClick={() => (datesFocused && s.pick === "out" ? set({ open: null }) : openDates(s.checkIn ? "out" : "in"))}
-            />
           </div>
 
           <div data-popover-root="type" className="relative col-span-2 flex border-t border-on-dark/35">

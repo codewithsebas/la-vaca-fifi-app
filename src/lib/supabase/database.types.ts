@@ -962,6 +962,7 @@ export type Database = {
           checked_in_at: string | null
           children: number
           client_key: string | null
+          companions: Json
           code: string
           commission: number
           consents: Json
@@ -1000,6 +1001,7 @@ export type Database = {
           checked_in_at?: string | null
           children?: number
           client_key?: string | null
+          companions?: Json
           code: string
           commission?: number
           consents: Json
@@ -1038,6 +1040,7 @@ export type Database = {
           checked_in_at?: string | null
           children?: number
           client_key?: string | null
+          companions?: Json
           code?: string
           commission?: number
           consents?: Json

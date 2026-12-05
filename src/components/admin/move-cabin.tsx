@@ -108,7 +108,7 @@ export function MoveCabinDialog({ r, onClose }: { r: Reservation; onClose: () =>
           {linked && <Callout tone="warning">Esta reserva viene de Booking: muévela también en el extranet a la misma cabaña.</Callout>}
           {error && <FieldError>{error}</FieldError>}
         </div>
-        <div className="flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-canvas/70 px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
+        <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
           <Button onClick={onClose}>Cancelar</Button>
           <Button type="submit" variant="primary" loading={busy} disabled={!options.length} icon={<CheckIcon size={14} />}>
             Cambiar de cabaña

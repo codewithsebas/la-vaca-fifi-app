@@ -166,6 +166,8 @@ export function reservationConfirmedEmail(c: Cfg, d: ConfirmedEmailData): Render
   const checkInWindow = `de ${fmtTime(c.checkInStart)} a ${fmtTime(c.checkInEnd)}`;
   const balanceNote = "Puedes pagarlo por transferencia antes de llegar o en recepción el día del check-in.";
   const full = saldo === 0;
+  // Reserva tomada por el equipo y confirmada sin pago todavía: todo el valor queda por pagar.
+  const unpaid = d.pagado <= 0 && !full;
   const arrival = [
     "Presenta el <strong>documento de identidad físico</strong> de cada huésped.",
     `El check-in es ${checkInWindow.replace(/\.$/, "")}. Si vas a llegar más tarde, avísanos por WhatsApp.`,
@@ -179,7 +181,9 @@ export function reservationConfirmedEmail(c: Cfg, d: ConfirmedEmailData): Render
     p(
       full
         ? "Recibimos tu pago total y tu reserva quedó confirmada. No tienes saldo pendiente: solo queda disfrutar tu estadía en La Vaca Fifí. Aquí tienes lo esencial para tu llegada."
-        : "Recibimos tu abono y tu reserva quedó confirmada. Aquí tienes lo esencial para tu llegada.",
+        : unpaid
+          ? "Tu reserva quedó confirmada. Aquí tienes lo esencial para tu llegada y el valor por pagar."
+          : "Recibimos tu abono y tu reserva quedó confirmada. Aquí tienes lo esencial para tu llegada.",
     ) +
     codeBox(esc(d.codigo), "Confirmada", "green") +
     h2("Tu estadía") +
@@ -190,11 +194,18 @@ export function reservationConfirmedEmail(c: Cfg, d: ConfirmedEmailData): Render
       ["Estadía", `${nights} · ${guests}`],
     ]) +
     h2("Pagos") +
-    amounts([
-      ["Valor total", cop(d.total)],
-      [full ? "Pagado" : "Abono pagado", `&#10003; ${cop(d.pagado)}`],
-      ["Saldo pendiente", cop(saldo), saldo ? balanceNote : "No tienes saldo pendiente."],
-    ]) +
+    amounts(
+      unpaid
+        ? [
+            ["Valor total", cop(d.total)],
+            ["Por pagar", cop(saldo), balanceNote],
+          ]
+        : [
+            ["Valor total", cop(d.total)],
+            [full ? "Pagado" : "Abono pagado", `&#10003; ${cop(d.pagado)}`],
+            ["Saldo pendiente", cop(saldo), saldo ? balanceNote : "No tienes saldo pendiente."],
+          ],
+    ) +
     h2("Para tu llegada") +
     list(arrival) +
     btns([
@@ -208,13 +219,19 @@ export function reservationConfirmedEmail(c: Cfg, d: ConfirmedEmailData): Render
   const text =
     `¡Te esperamos, ${first}! Tu reserva está confirmada.\n\n` +
     `Código: ${d.codigo} (confirmada)\nCabaña: ${d.cabana}\nLlegada: ${llegada} · check-in ${checkInWindow}\nSalida: ${salida} · check-out hasta las ${c.checkOut}\nEstadía: ${nights} · ${guests}\n\n` +
-    `PAGOS\nValor total: ${cop(d.total)}\n${full ? "Pagado" : "Abono pagado"}: ${cop(d.pagado)}\nSaldo pendiente: ${cop(saldo)}${saldo ? `\n${balanceNote}` : ""}\n\n` +
+    (unpaid
+      ? `PAGOS\nValor total: ${cop(d.total)}\nPor pagar: ${cop(saldo)}\n${balanceNote}\n\n`
+      : `PAGOS\nValor total: ${cop(d.total)}\n${full ? "Pagado" : "Abono pagado"}: ${cop(d.pagado)}\nSaldo pendiente: ${cop(saldo)}${saldo ? `\n${balanceNote}` : ""}\n\n`) +
     `PARA TU LLEGADA\n- Presenta el documento de identidad físico de cada huésped.\n- Check-in ${checkInWindow.replace(/\.$/, "")}. Si llegas más tarde, avísanos por WhatsApp.\n- Trae ropa abrigada: las noches son frías.\n${d.mascota ? "- Tu mascota es bienvenida, sin costo adicional.\n" : ""}- Dirección: ${c.address}\n\n` +
     `${linkLine("Ver mi reserva", d.miReservaUrl)}Cómo llegar: ${d.comoLlegarUrl}\nWhatsApp: ${d.whatsappUrl}\nAdjunto: reserva-${d.codigo}.ics` +
     footText(c);
   return finish(c, d.logoUrl, {
     subject: `Reserva confirmada ${d.codigo} · ${fmtDate(d.checkIn)}`,
-    preheader: full ? `Te esperamos el ${llegada}. Tu estadía está pagada.` : `Te esperamos el ${llegada}. Abono recibido; saldo pendiente ${cop(saldo)}.`,
+    preheader: full
+      ? `Te esperamos el ${llegada}. Tu estadía está pagada.`
+      : unpaid
+        ? `Te esperamos el ${llegada}. Valor por pagar ${cop(saldo)}.`
+        : `Te esperamos el ${llegada}. Abono recibido; saldo pendiente ${cop(saldo)}.`,
     body,
     text,
   });
