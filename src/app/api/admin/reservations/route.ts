@@ -91,7 +91,8 @@ export const POST = syncRoute(async (req: NextRequest) => {
     );
     if (!("rows" in group)) return fail(409, group.error === "ID_TAKEN" ? "ID_TAKEN" : "DATES_UNAVAILABLE");
     if (!input.paymentFollows) after(() => processOutbox(siteUrl(originOf(req))));
-    const result: ManualReservationResult = { reservation: toReservation(group.rows[0]), group: group.rows.map((r) => toReservation(r)) };
+    const mine = (r: Parameters<typeof toReservation>[0]) => ({ ...toReservation(r), createdBy: me.name || null });
+    const result: ManualReservationResult = { reservation: mine(group.rows[0]), group: group.rows.map(mine) };
     return json(result, 201);
   }
 
@@ -100,6 +101,6 @@ export const POST = syncRoute(async (req: NextRequest) => {
 
   // La base de datos encoló la confirmación para el huésped: sale después de responder (o después del pago que sigue).
   if (!input.paymentFollows) after(() => processOutbox(siteUrl(originOf(req))));
-  const result: ManualReservationResult = { reservation: toReservation(held.row) };
+  const result: ManualReservationResult = { reservation: { ...toReservation(held.row), createdBy: me.name || null } };
   return json(result, 201);
 });

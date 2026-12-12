@@ -1,4 +1,5 @@
 import type { PublicReservation } from "@/lib/types";
+import { prefStorage } from "@/lib/client/consent";
 
 // La confirmación lee la última solicitud enviada en esta pestaña.
 type LastReservation = { res: PublicReservation; email: string; name: string; adults: number; children: number };
@@ -21,12 +22,13 @@ function readLastReservation(): LastReservation | null {
 }
 
 // Reservas hechas o consultadas en este dispositivo (las 5 más recientes): «Mi reserva» completa el código y el correo sola.
+// Con el permiso de preferencias (aviso de cookies) quedan guardadas; sin él, solo mientras la pestaña esté abierta.
 type Mine = { code: string; email: string };
 const MINE = "vf-mis-reservas";
 
 function readMine(): Mine[] {
   try {
-    const v: unknown = JSON.parse(localStorage.getItem(MINE) || "[]");
+    const v: unknown = JSON.parse(prefStorage()?.getItem(MINE) || "[]");
     return Array.isArray(v) ? v.filter((x): x is Mine => typeof x?.code === "string" && typeof x?.email === "string") : [];
   } catch {
     return [];
@@ -35,7 +37,7 @@ function readMine(): Mine[] {
 
 function writeMine(list: Mine[]) {
   try {
-    localStorage.setItem(MINE, JSON.stringify(list.slice(0, 5)));
+    prefStorage()?.setItem(MINE, JSON.stringify(list.slice(0, 5)));
   } catch {}
 }
 

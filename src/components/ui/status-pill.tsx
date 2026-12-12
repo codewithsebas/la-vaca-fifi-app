@@ -5,7 +5,7 @@ export function StatusPill({ status, size = "md", className = "" }: { status: st
   const sz = size === "sm" ? "px-2.5 py-0.5 text-[12px] leading-[1.6] font-bold" : "px-3.5 py-1.5 text-[.85rem] font-extrabold";
   return (
     <span
-      className={`inline-flex items-center self-start rounded-full whitespace-nowrap text-[color:var(--status-text,var(--color-on-light))] ${sz} ${className}`}
+      className={`inline-flex items-center self-start rounded-ui whitespace-nowrap text-[color:var(--status-text,var(--color-on-light))] ${sz} ${className}`}
       style={{ background: st.bg }}
     >
       {st.label}
@@ -29,7 +29,7 @@ export function KeyValues({ rows, variant = "card" }: { rows: Row[]; variant?: "
       </dl>
     );
   return (
-    <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-3 rounded-md bg-card-muted p-4">
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-3 rounded-ui bg-card-muted p-4">
       {rows.map((x) => (
         <div key={x.k}>
           <dt className="text-[.72rem] font-extrabold tracking-[.06em] uppercase">{x.k}</dt>

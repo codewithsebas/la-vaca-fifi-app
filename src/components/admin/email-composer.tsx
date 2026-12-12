@@ -137,7 +137,7 @@ export function EmailComposer({ clientKey, name, email, reservations, onClose }:
       labelledBy="em-title"
       describedBy="em-to"
       initialFocus="#em-subject"
-      className="m-auto w-[calc(100%-32px)] max-w-[560px] rounded-[26px] p-0 lg:max-w-[1140px]"
+      className="m-auto w-[calc(100%-32px)] max-w-[560px] rounded-ui p-0 lg:max-w-[1140px]"
     >
       <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
         <div className="min-w-0">
@@ -286,14 +286,14 @@ export function EmailComposer({ clientKey, name, email, reservations, onClose }:
             Asunto: <strong className="break-words text-ink">{subject.trim() || "Sin asunto"}</strong>
           </p>
           <div
-            className={`h-[min(620px,calc(100dvh-280px))] min-h-[360px] overflow-x-auto overflow-y-hidden rounded-[16px] ${theme === "oscuro" ? "bg-[#121110]" : "bg-[#F7F2E8]"}`}
+            className={`h-[min(620px,calc(100dvh-280px))] min-h-[360px] overflow-x-auto overflow-y-hidden rounded-ui ${theme === "oscuro" ? "bg-[#121110]" : "bg-[#F7F2E8]"}`}
           >
             <EmailFrame key={theme} html={previewEmailTheme(preview.html, theme === "oscuro")} width={PREVIEW_WIDTH[device]} />
           </div>
         </section>
       </div>
 
-      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end">
+      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-ui border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end">
         <Button onClick={onClose}>Cancelar</Button>
         <Button variant="primary" loading={busy} onClick={send} icon={<MailIcon size={15} />}>
           {busy ? "Enviando…" : error ? "Reintentar envío" : "Enviar correo"}

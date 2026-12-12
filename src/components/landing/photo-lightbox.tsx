@@ -136,7 +136,7 @@ export function PhotoLightbox({ photos }: { photos: string[] }) {
               autoFocus
               aria-label="Cerrar la galería"
               onClick={close}
-              className="grid size-11 place-items-center justify-self-end rounded-full bg-white/10 ring-1 ring-white/20 transition-[background-color,transform] duration-300 hover:bg-white/20 motion-safe:hover:rotate-90 max-sm:col-start-3"
+              className="grid size-11 place-items-center justify-self-end rounded-ui bg-white/10 ring-1 ring-white/20 transition-[background-color,transform] duration-300 hover:bg-white/20 motion-safe:hover:rotate-90 max-sm:col-start-3"
             >
               <CloseIcon size={18} />
             </button>
@@ -206,7 +206,7 @@ export function PhotoLightbox({ photos }: { photos: string[] }) {
                       aria-label={`Ver foto ${i + 1} de ${n}`}
                       aria-current={i === view.i ? "true" : undefined}
                       onClick={() => show(i, i > view.i ? 1 : -1)}
-                      className={`relative block h-[clamp(48px,8svh,68px)] w-[clamp(64px,11svh,92px)] overflow-hidden rounded-[8px] transition-[opacity,box-shadow,transform] duration-300 ${
+                      className={`relative block h-[clamp(48px,8svh,68px)] w-[clamp(64px,11svh,92px)] overflow-hidden rounded-ui transition-[opacity,box-shadow,transform] duration-300 ${
                         i === view.i
                           ? "opacity-100 shadow-[0_0_0_2px_rgb(16_13_11),0_0_0_4px_#fff]"
                           : "opacity-40 hover:opacity-80 motion-safe:hover:-translate-y-0.5"

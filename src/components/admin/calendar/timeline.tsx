@@ -26,6 +26,7 @@ import {
   holds,
   occupies,
   openInModal,
+  pastStay,
   units,
   useCalBlocks,
 } from "@/components/admin/calendar/shared";
@@ -170,7 +171,7 @@ export function Timeline({ days, rows, today, width, onDay, onNew, onStay, onOpe
   const rate = cell ? nightlyRate(cell.u.cabin, data.seasons, cell.d) : null;
 
   return (
-    <div className={`isolate flex flex-col overflow-clip rounded-[22px] bg-panel ${className}`}>
+    <div className={`isolate flex flex-col overflow-clip rounded-ui bg-panel ${className}`}>
       <div ref={scroller} className={`relative ${overflows ? "overflow-x-auto overscroll-x-contain" : ""} ${sel ? "cursor-col-resize select-none" : ""}`}>
         <div role="grid" aria-label="Ocupación por cabaña" aria-rowcount={lines.length + 1} className="grid" style={gridStyle}>
           {/* Encabezado de días */}
@@ -202,7 +203,7 @@ export function Timeline({ days, rows, today, width, onDay, onNew, onStay, onOpe
                       className={`max-w-full truncate text-[11.5px] font-semibold tracking-[.04em] uppercase ${isToday ? "text-ink" : "text-ink-subtle"}`}
                     />
                     <span
-                      className={`grid h-6 min-w-6 place-items-center rounded-full px-1 text-[13.5px] font-bold tabular-nums ${isToday ? "bg-ink text-paper" : "text-ink"}`}
+                      className={`grid h-6 min-w-6 place-items-center rounded-ui px-1 text-[13.5px] font-bold tabular-nums ${isToday ? "bg-sidebar text-white" : "text-ink"}`}
                     >
                       {dt.getUTCDate()}
                     </span>
@@ -254,7 +255,7 @@ export function Timeline({ days, rows, today, width, onDay, onNew, onStay, onOpe
                     style={{ gridRow }}
                   >
                     <span className="truncate text-[13.5px] font-bold tracking-[.02em] text-ink">{line.cabin.nombre.replace(/^Cabaña\s+/i, "")}</span>
-                    {!line.cabin.activa && <span className="flex-none rounded-full bg-ink/8 px-1.5 text-[10.5px] font-semibold text-ink-muted">Inactivo</span>}
+                    {!line.cabin.activa && <span className="flex-none rounded-ui bg-ink/8 px-1.5 text-[10.5px] font-semibold text-ink-muted">Inactivo</span>}
                   </div>
                   {days.map((d, i) => {
                     const f = all.filter((u) => free(u, d)).length;
@@ -359,7 +360,7 @@ export function Timeline({ days, rows, today, width, onDay, onNew, onStay, onOpe
                             cellAnchor.current = e.currentTarget;
                             setCell({ u, d });
                           }}
-                          className="absolute inset-1 grid place-items-center rounded-[10px] text-ink-subtle opacity-0 transition-opacity duration-150 group-hover:opacity-100 hover:bg-success-soft hover:text-success focus-visible:opacity-100 pointer-coarse:active:bg-ink/6 pointer-coarse:active:opacity-100"
+                          className="absolute inset-1 grid place-items-center rounded-ui text-ink-subtle opacity-0 transition-opacity duration-150 group-hover:opacity-100 hover:bg-success-soft hover:text-success focus-visible:opacity-100 pointer-coarse:active:bg-ink/6 pointer-coarse:active:opacity-100"
                         >
                           <PlusIcon size={13} />
                         </button>
@@ -372,10 +373,14 @@ export function Timeline({ days, rows, today, width, onDay, onNew, onStay, onOpe
                 {calBlocks
                   .filter((b) => blocks(b, u) && b.from <= to && b.to >= from)
                   .map((b) => {
-                    const start = b.from < from ? 2 : 2 + idx(b.from) * 2;
-                    const end = b.to > to ? 2 + n * 2 : 2 + (idx(b.to) + 1) * 2;
+                    // Las noches de Booking van como las reservas, de la tarde de llegada a la mañana de salida; los
+                    // bloqueos del panel ocupan los días completos.
+                    const channel = isChannelBlock(b);
+                    const out = addDays(b.to, 1);
+                    const start = b.from < from ? 2 : (channel ? 3 : 2) + idx(b.from) * 2;
+                    const end = channel ? (out > to ? 2 + n * 2 : 3 + idx(out) * 2) : b.to > to ? 2 + n * 2 : 2 + (idx(b.to) + 1) * 2;
                     // Si sigue antes o después del periodo visible, ese lado queda recto y sin margen (como las reservas).
-                    const cut = { l: b.from < from, r: b.to > to };
+                    const cut = { l: b.from < from, r: channel ? out > to : b.to > to };
                     return (
                       <Link
                         key={b.id}
@@ -390,13 +395,22 @@ export function Timeline({ days, rows, today, width, onDay, onNew, onStay, onOpe
                         }
                         aria-label={`${isChannelBlock(b) ? CHANNEL_NAME : `Bloqueo ${b.reason}`}, ${fmtDate(b.from)} a ${fmtDate(b.to)}`}
                         {...tip(() => <BlockTip b={b} cabin={cabinLabel(b.cabinTypeId, b.unit)} />)}
-                        className={`@container relative z-1 my-auto flex h-[30px] min-w-0 items-center gap-1.5 overflow-hidden px-2.5 text-left text-[12px] font-semibold text-ink-muted transition-[filter,box-shadow] duration-150 hover:shadow-panel hover:brightness-95 ${
-                          cut.l ? "rounded-l-none" : "ml-0.5 rounded-l-full"
-                        } ${cut.r ? "rounded-r-none" : "mr-0.5 rounded-r-full"}`}
-                        style={{ gridRow, gridColumn: `${start} / ${end}`, ...blockStyle(b) }}
+                        className={`@container relative my-auto flex h-[30px] min-w-0 items-center gap-1.5 overflow-hidden px-2.5 text-left text-[12px] font-semibold text-ink-muted transition-[filter,box-shadow] duration-150 hover:shadow-panel hover:brightness-95 ${
+                          channel ? "z-2 border border-ink text-[13px] font-bold" : "z-1"
+                        } ${cut.l ? `rounded-l-none ${channel ? "border-l-0" : ""}` : `${channel ? "" : "ml-0.5"} rounded-l-ui`} ${
+                          cut.r ? `rounded-r-none ${channel ? "border-r-0" : ""}` : `${channel ? "" : "mr-0.5"} rounded-r-ui`
+                        }`}
+                        style={{ gridRow, gridColumn: `${start} / ${end}`, ...blockStyle(b, today) }}
                       >
                         {isChannelBlock(b) ? (
-                          <BookingIcon size={13} className="hidden flex-none @min-[48px]:block" />
+                          // Insignia azul de Booking, como en las reservas que vienen de Booking: se reconoce también
+                          // cuando la noche ya pasó y la barra toma el color de check-out.
+                          <span
+                            className="-ml-1 grid size-[20px] flex-none place-items-center rounded-full text-white ring-1 ring-white/40"
+                            style={{ background: "var(--color-sidebar)" }}
+                          >
+                            <BookingIcon size={12} />
+                          </span>
                         ) : (
                           <BanIcon size={13} className="hidden flex-none @min-[48px]:block" />
                         )}
@@ -444,10 +458,10 @@ export function Timeline({ days, rows, today, width, onDay, onNew, onStay, onOpe
                         aria-label={`${r.guest.fullName}, ${r.code}, ${statusOf(r.status).label}, ${fmtDate(r.checkIn)} a ${fmtDate(r.checkOut)}`}
                         onClick={openInModal(onOpen, r.code)}
                         {...tip(() => <ReservationTip r={r} cabin={cabinLabel(r.cabinTypeId, r.unit)} />)}
-                        className={`relative my-auto flex h-[30px] min-w-0 items-center overflow-hidden border border-ink px-2.5 ${r.status === "pending_deposit" ? "z-1 border-dashed opacity-75" : "z-2"} text-left text-[13px] leading-none font-bold text-ink transition-[filter,box-shadow,transform] duration-150 hover:z-3 hover:shadow-panel hover:brightness-[.97] motion-safe:hover:-translate-y-px ${
-                          cut.l ? "rounded-l-none border-l-0" : "rounded-l-full"
-                        } ${cut.r ? "rounded-r-none border-r-0" : "rounded-r-full"}`}
-                        style={{ gridRow, gridColumn: `${start} / ${end}`, ...barStyle(r), boxShadow: undefined }}
+                        className={`relative my-auto flex h-[30px] min-w-0 items-center overflow-hidden border border-ink px-2.5 ${r.status === "pending_deposit" && !pastStay(r, today) ? "z-1 border-dashed opacity-75" : "z-2"} text-left text-[13px] leading-none font-bold text-ink transition-[filter,box-shadow,transform] duration-150 hover:z-3 hover:shadow-panel hover:brightness-[.97] motion-safe:hover:-translate-y-px ${
+                          cut.l ? "rounded-l-none border-l-0" : "rounded-l-ui"
+                        } ${cut.r ? "rounded-r-none border-r-0" : "rounded-r-ui"}`}
+                        style={{ gridRow, gridColumn: `${start} / ${end}`, ...barStyle(r, today), boxShadow: undefined }}
                       >
                         {/* Nombre y apellidos; si no caben, con puntos suspensivos. El nombre completo está en el tooltip. */}
                         {isFromBooking(r) && (
@@ -472,7 +486,7 @@ export function Timeline({ days, rows, today, width, onDay, onNew, onStay, onOpe
                     return (
                       <div
                         aria-hidden="true"
-                        className="@container pointer-events-none relative z-4 my-auto flex h-[calc(100%-12px)] min-w-0 items-center justify-center overflow-hidden rounded-[7px] border-2 border-dashed border-focus bg-success-soft/90 px-1.5 text-[11.5px] font-bold text-success"
+                        className="@container pointer-events-none relative z-4 my-auto flex h-[calc(100%-12px)] min-w-0 items-center justify-center overflow-hidden rounded-ui border-2 border-dashed border-focus bg-success-soft/90 px-1.5 text-[11.5px] font-bold text-success"
                         style={{ gridRow, gridColumn: `${3 + idx(lo) * 2} / ${Math.min(2 + n * 2, 3 + (idx(hi) + 1) * 2)}` }}
                       >
                         <span className="truncate">
@@ -487,7 +501,7 @@ export function Timeline({ days, rows, today, width, onDay, onNew, onStay, onOpe
           })}
         </div>
         {!visible.length && !calBlocks.some((b) => b.from <= to && b.to >= from) && (
-          <p className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-2 rounded-full bg-panel/95 px-4 py-2 text-[13px] font-medium whitespace-nowrap text-ink-muted shadow-panel">
+          <p className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-2 rounded-ui bg-panel/95 px-4 py-2 text-[13px] font-medium whitespace-nowrap text-ink-muted shadow-panel">
             Sin reservas en este periodo
           </p>
         )}

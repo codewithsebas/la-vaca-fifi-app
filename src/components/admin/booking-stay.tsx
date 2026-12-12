@@ -112,7 +112,7 @@ export function BookingStayDialog({ stay, onClose }: { stay: ChannelStay; onClos
       labelledBy="bs-title"
       dismissOnBackdrop={false}
       initialFocus="input"
-      className="m-auto w-[calc(100%-32px)] max-w-[920px] rounded-[26px] p-0"
+      className="m-auto w-[calc(100%-32px)] max-w-[920px] rounded-ui p-0"
     >
       <form
         noValidate
@@ -198,7 +198,7 @@ export function BookingStayDialog({ stay, onClose }: { stay: ChannelStay; onClos
           {offline && <Callout tone="warning">Necesitas conexión para enlazar con Booking.</Callout>}
           {error && <FieldError>{error}</FieldError>}
         </div>
-        <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
+        <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-ui border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
           <Button onClick={onClose}>Cancelar</Button>
           <Button type="submit" variant="primary" loading={busy} disabled={offline} icon={<CheckIcon size={14} />}>
             Guardar reserva

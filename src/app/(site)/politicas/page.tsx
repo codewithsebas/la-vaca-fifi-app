@@ -19,7 +19,7 @@ export default async function PoliciesPage() {
         <span>Políticas</span> <span className="text-accent">de reserva</span>
       </h1>
       <p className="max-w-[62ch]">Estas condiciones aplican a todas las reservas de {c.name}. Al hacer una reserva aceptas lo siguiente.</p>
-      <section className="flex flex-col gap-[18px] rounded-lg bg-card p-[clamp(20px,4vw,36px)] text-on-light">
+      <section className="flex flex-col gap-[18px] rounded-ui bg-card p-[clamp(20px,4vw,36px)] text-on-light">
         <h2 className={h2}>Horarios</h2>
         <p>
           Check-in: {c.checkIn}. Check-out: {c.checkOut}.

@@ -113,7 +113,7 @@ export function GroupBuilder({
   const problem = groupProblem(avail, types, rows, adults, kids);
 
   return (
-    <section aria-labelledby="group-title" className="flex flex-col gap-4 rounded-lg bg-card p-4 text-on-light sm:p-5">
+    <section aria-labelledby="group-title" className="flex flex-col gap-4 rounded-ui bg-card p-4 text-on-light sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 id="group-title" className="display text-[1.35rem] leading-tight">
@@ -135,7 +135,7 @@ export function GroupBuilder({
           const max = t?.maxPersonas ?? 6;
           const q = quotes[i];
           return (
-            <li key={i} className="flex flex-col gap-2 rounded-md border-2 border-card-muted p-3">
+            <li key={i} className="flex flex-col gap-2 rounded-ui border-2 border-card-muted p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <strong>{`Cabaña ${i + 1}`}</strong>
                 <span className="flex items-center gap-3">
@@ -195,7 +195,7 @@ export function GroupBuilder({
           + Agregar otra cabaña
         </button>
       )}
-      <div aria-live="polite" className="flex flex-col gap-1 rounded-sm bg-card-muted px-3.5 py-2.5">
+      <div aria-live="polite" className="flex flex-col gap-1 rounded-ui bg-card-muted px-3.5 py-2.5">
         {total && !problem && (
           <p className="font-bold">{`${plural(rows.length, "cabaña", "cabañas")} · ${plural(nights, "noche", "noches")} · total ${cop(total.total)} · abono ${cop(total.deposit)}`}</p>
         )}

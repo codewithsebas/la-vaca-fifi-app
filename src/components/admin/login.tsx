@@ -29,7 +29,7 @@ export function PanelLoader({ label = "Preparando tu panel…" }: { label?: stri
   return (
     <div role="status" aria-live="polite" className="admin-surface relative grid h-dvh place-items-center overflow-hidden bg-canvas px-4 py-4 text-ink">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={GRID} />
-      <div className="relative flex w-full max-w-[360px] flex-col items-center gap-5 rounded-[28px] bg-paper px-6 py-10 text-center shadow-overlay motion-safe:animate-pop-in sm:px-10">
+      <div className="relative flex w-full max-w-[360px] flex-col items-center gap-5 rounded-ui bg-paper px-6 py-10 text-center shadow-overlay motion-safe:animate-pop-in sm:px-10">
         <Logo size={88} eager className="motion-safe:animate-glide" />
         <BrandName wordSize="1.35rem" eyebrowSize=".66rem" className="items-center text-ink" />
         <span aria-hidden="true" className="relative mt-2 h-[3px] w-44 overflow-hidden rounded-full bg-ink/12">
@@ -50,7 +50,7 @@ const LOGIN_ERRORS: Record<number, string> = {
 };
 
 // Campos en píldora, como el botón de entrar.
-const pillInput = `${adminInput} min-h-12 rounded-full px-5`;
+const pillInput = `${adminInput} min-h-12 rounded-ui px-5`;
 
 export function Login({ onSuccess }: { onSuccess: () => void }) {
   const [lg, setLg] = useState({ email: "", password: "", error: "", loading: false });
@@ -80,7 +80,7 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
         noValidate
         onSubmit={onSubmit}
         aria-labelledby="lg-title"
-        className="relative flex w-full max-w-[440px] flex-col gap-5 rounded-[28px] bg-paper px-6 py-8 shadow-overlay motion-safe:animate-pop-in sm:px-10 sm:py-10 [@media(601px<=height<=860px)]:gap-3.5 [@media(601px<=height<=860px)]:py-6 [@media(max-height:600px)]:gap-2.5 [@media(max-height:600px)]:py-5"
+        className="relative flex w-full max-w-[440px] flex-col gap-5 rounded-ui bg-paper px-6 py-8 shadow-overlay motion-safe:animate-pop-in sm:px-10 sm:py-10 [@media(601px<=height<=860px)]:gap-3.5 [@media(601px<=height<=860px)]:py-6 [@media(max-height:600px)]:gap-2.5 [@media(max-height:600px)]:py-5"
       >
         {/* Logo y nombre centrados, sobre el saludo. En pantallas bajas todo se compacta para que quepa sin scroll. */}
         <div className="flex flex-col items-center gap-3 text-center">
@@ -128,7 +128,7 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
                   onClick={() => setShow(!show)}
                   aria-label={show ? "Ocultar contraseña" : "Mostrar contraseña"}
                   aria-pressed={show}
-                  className="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-full text-ink-muted transition-colors hover:bg-ink/6 hover:text-ink"
+                  className="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-ui text-ink-muted transition-colors hover:bg-ink/6 hover:text-ink"
                 >
                   {show ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
                 </button>
@@ -144,12 +144,12 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
             }}
             aria-expanded={forgot}
             aria-controls="lg-forgot"
-            className="self-end rounded-full px-1 text-[13.5px] font-bold text-ink transition-colors hover:text-ink-muted"
+            className="self-end rounded-ui px-1 text-[13.5px] font-bold text-ink transition-colors hover:text-ink-muted"
           >
             ¿Olvidaste tu contraseña?
           </button>
           {forgot && (
-            <p id="lg-forgot" className="rounded-2xl bg-panel px-4 py-3 text-[13px] leading-snug text-ink-muted motion-safe:animate-fade-in">
+            <p id="lg-forgot" className="rounded-ui bg-panel px-4 py-3 text-[13px] leading-snug text-ink-muted motion-safe:animate-fade-in">
               Comunícate con el administrador del panel para recuperar el acceso a tu cuenta.
             </p>
           )}

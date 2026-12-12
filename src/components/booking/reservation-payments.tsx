@@ -41,7 +41,7 @@ export function fmtLeft(ms: number) {
 
 function Amounts({ rows }: { rows: { k: string; v: number; note?: string; strong?: boolean; ok?: boolean }[] }) {
   return (
-    <dl className="flex flex-col rounded-md bg-card-muted px-4 py-1.5">
+    <dl className="flex flex-col rounded-ui bg-card-muted px-4 py-1.5">
       {rows.map((x, i) => (
         <div key={x.k} className={`flex items-baseline justify-between gap-4 py-2.5 ${i ? "border-t-2 border-dotted border-on-light/15" : ""}`}>
           <dt className={`min-w-0 ${x.strong ? "font-extrabold" : "font-semibold"}`}>
@@ -67,7 +67,7 @@ const tone = {
 
 function Panel({ t = "plain", eyebrow, title, children }: { t?: keyof typeof tone; eyebrow?: string; title: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby="pay-title" className={`flex flex-col gap-3.5 rounded-lg p-[clamp(20px,3.5vw,32px)] text-on-light ${tone[t]}`}>
+    <section aria-labelledby="pay-title" className={`flex flex-col gap-3.5 rounded-ui p-[clamp(20px,3.5vw,32px)] text-on-light ${tone[t]}`}>
       {eyebrow && <span className="text-[.74rem] font-extrabold tracking-[.08em] uppercase">{eyebrow}</span>}
       <h2 id="pay-title" className="display text-[clamp(1.4rem,3vw,1.7rem)] leading-tight">
         {title}
@@ -249,7 +249,7 @@ export function PaymentHistory({ payments }: { payments?: PublicPayment[] }) {
   const list = (payments ?? []).filter((p) => p.status === "approved");
   if (!list.length) return null;
   return (
-    <section aria-labelledby="pay-hist" className="flex flex-col gap-3 rounded-lg bg-card p-[clamp(20px,3.5vw,32px)] text-on-light">
+    <section aria-labelledby="pay-hist" className="flex flex-col gap-3 rounded-ui bg-card p-[clamp(20px,3.5vw,32px)] text-on-light">
       <h2 id="pay-hist" className="display text-[1.35rem] leading-tight">
         Tus pagos
       </h2>

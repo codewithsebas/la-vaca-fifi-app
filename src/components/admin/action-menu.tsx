@@ -45,7 +45,7 @@ export function ActionMenu({ actions, compact = false }: { actions: Action[]; co
         setOpen(false);
         a.run();
       }}
-      className="flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2 text-left transition-colors hover:bg-panel/70 disabled:opacity-45"
+      className="flex w-full items-center gap-3 rounded-ui px-2.5 py-2 text-left transition-colors hover:bg-panel/70 disabled:opacity-45"
     >
       <span aria-hidden="true" className={`grid size-9 flex-none place-items-center rounded-full bg-panel ${a.danger ? "text-error" : "text-ink"}`}>
         {ACTION_ICON[a.id].icon(16)}

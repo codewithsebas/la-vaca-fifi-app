@@ -59,7 +59,13 @@ export const BOOKING_STYLE: CSSProperties = {
   background: "var(--color-sidebar)",
   color: "#fff",
 };
-export const blockStyle = (b?: Block): CSSProperties => (b && isChannelBlock(b) ? BOOKING_STYLE : { background: BLOCK_BG });
+// Con `today`, las noches de Booking que ya pasaron (salida hoy o antes) se ven como una estadía finalizada.
+export const blockStyle = (b?: Block, today?: string): CSSProperties =>
+  b && isChannelBlock(b)
+    ? today && addDays(b.to, 1) <= today
+      ? { background: "var(--bar-completed)", color: "var(--color-ink)", boxShadow: "inset 0 0 0 1.5px var(--color-sidebar)" }
+      : BOOKING_STYLE
+    : { background: BLOCK_BG };
 export const blockHref = (b: Block) => (isChannelBlock(b) ? paths.booking : paths.bloqueos({ editar: b.id }));
 
 // Bloqueos del panel y noches de Booking.com juntos: el calendario los dibuja igual (Booking con su color y sin editar).
@@ -81,8 +87,16 @@ export const barColor = (status: Reservation["status"]) => BAR[status] ?? "var(-
 
 // Estilo de cada estado: píldora del color del estado. Pendiente de abono = rayado y contorno (aún no asegurada: si no se
 // paga a tiempo, se libera). La línea de tiempo y la leyenda cambian ese contorno por su borde negro.
-export function barStyle(r: Pick<Reservation, "status">): CSSProperties {
-  const c = barColor(r.status);
+// Reserva cuya salida ya llegó (hoy o antes) y que no se canceló: se dibuja como finalizada (color de check-out), aunque
+// nadie haya registrado la salida en el panel.
+export const pastStay = (r: Pick<Reservation, "status" | "checkOut">, today: string) => r.checkOut <= today && !["cancelled", "expired"].includes(r.status);
+export const shownStatus = (r: Pick<Reservation, "status" | "checkOut">, today?: string): Reservation["status"] =>
+  today && pastStay(r, today) ? "completed" : r.status;
+
+export function barStyle(r: Pick<Reservation, "status"> & { checkOut?: string }, today?: string): CSSProperties {
+  const status = today && r.checkOut ? shownStatus({ status: r.status, checkOut: r.checkOut }, today) : r.status;
+  const c = barColor(status);
+  r = { ...r, status };
   if (r.status === "pending_deposit")
     return {
       background: `repeating-linear-gradient(135deg, ${c} 0 7px, color-mix(in srgb, ${c} 50%, var(--color-panel)) 7px 14px)`,
@@ -178,6 +192,13 @@ export const blocks = (b: Block, u: Unit) => b.cabinTypeId === u.cabin.id && b.u
 
 /* ───────────── Contenido de los tooltips ───────────── */
 
+// Quién creó la reserva: la persona del equipo (si se sabe), el huésped en la web o el canal de donde se importó.
+export function createdByText(r: Pick<Reservation, "source" | "channel" | "createdBy">) {
+  if (r.source === "panel") return r.createdBy ? `Creada por ${r.createdBy} (equipo)` : "Creada por el equipo";
+  if (r.source === "import") return r.channel === "Booking.com" ? "Creada desde Booking" : `Importada${r.channel ? ` · ${r.channel}` : ""}`;
+  return "Creada por el huésped en la web";
+}
+
 export function ReservationTip({ r, cabin }: { r: Reservation; cabin: string }) {
   const p = pendingOf(r);
   return (
@@ -199,10 +220,10 @@ export function ReservationTip({ r, cabin }: { r: Reservation; cabin: string }) 
         {p.total > 0 && <span className="text-yellow">Pendiente {cop(p.total)}</span>}
       </span>
       {r.status === "pending_deposit" && <span className="text-yellow">Sin confirmar · no aparta las fechas hasta el abono</span>}
-      {r.source === "panel" && <span className="text-paper/70">Creada por el equipo</span>}
+      {!isFromBooking(r) && <span className="text-paper/70">{createdByText(r)}</span>}
       {isFromBooking(r) && (
         <span
-          className="flex w-fit items-center gap-1.5 rounded-full px-2 py-0.5 text-[11.5px] font-semibold text-white"
+          className="flex w-fit items-center gap-1.5 rounded-ui px-2 py-0.5 text-[11.5px] font-semibold text-white"
           style={{ background: "var(--color-sidebar)" }}
         >
           <BookingIcon size={12} className="flex-none" />
@@ -210,7 +231,7 @@ export function ReservationTip({ r, cabin }: { r: Reservation; cabin: string }) 
         </span>
       )}
       <span className="mt-0.5 flex items-center justify-between gap-2 border-t border-paper/15 pt-1.5">
-        <span className="rounded-full px-2 py-px text-[11px] font-bold text-ink" style={{ background: statusOf(r.status).bg }}>
+        <span className="rounded-ui px-2 py-px text-[11px] font-bold text-ink" style={{ background: statusOf(r.status).bg }}>
           {statusOf(r.status).label}
         </span>
         <span className="text-paper/60">Clic para ver el detalle</span>
@@ -226,6 +247,10 @@ export function BlockTip({ b, cabin }: { b: Block; cabin: string }) {
         <>
           <strong className="text-[13px]">Nueva reserva en Booking</strong>
           <span className="text-paper/85">{cabin}</span>
+          <span className="flex items-center gap-1.5 text-paper/70">
+            <BookingIcon size={12} className="flex-none" />
+            Creada desde Booking · sin datos del huésped
+          </span>
           <span>{`${fmtDate(b.from)} → ${fmtDate(addDays(b.to, 1))} · ${plural(nightsBetween(b.from, b.to) + 1, "noche", "noches")}`}</span>
           <span className="mt-0.5 border-t border-paper/15 pt-1.5 text-paper/60">Clic para completar los datos del huésped</span>
         </>
@@ -251,7 +276,7 @@ const LEGEND: { label: string; style: CSSProperties; bare?: boolean }[] = [
   { label: "Sin pagar (retenida)", style: barStyle({ status: "pending_deposit" }) },
   { label: "Reprogramada", style: barStyle({ status: "rescheduled" }) },
   { label: "En estadía", style: barStyle({ status: "checked_in" }) },
-  { label: "Finalizada", style: barStyle({ status: "completed" }) },
+  { label: "Finalizada o ya salió", style: barStyle({ status: "completed" }) },
   { label: "Bloqueo", style: { background: BLOCK_BG }, bare: true },
   { label: CHANNEL_NAME, style: { background: "var(--color-sidebar)" }, bare: true },
 ];
@@ -264,7 +289,7 @@ export function CalendarLegend() {
     >
       {LEGEND.map((l) => (
         <li key={l.label} className="inline-flex flex-none items-center gap-1.5 whitespace-nowrap">
-          <span aria-hidden="true" className={`h-3 w-5 rounded-full ${l.bare ? "" : "border border-ink"}`} style={{ ...l.style, boxShadow: undefined }} />
+          <span aria-hidden="true" className={`h-3 w-5 rounded-[4px] ${l.bare ? "" : "border border-ink"}`} style={{ ...l.style, boxShadow: undefined }} />
           {l.label}
         </li>
       ))}

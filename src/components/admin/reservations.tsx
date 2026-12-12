@@ -6,9 +6,9 @@ import { BookingIcon, CalendarIcon, ClockIcon, CloseIcon, FileTextIcon, HomeIcon
 import { useLabelTip } from "@/components/ui/floating";
 import { StatusPill } from "@/components/ui/status-pill";
 import { paymentState, pendingOf } from "@/lib/admin-metrics";
-import { STATUS, addDays, cop, isISO, monthStart, plural } from "@/lib/format";
+import { STATUS, addDays, cop, fmtDate, isISO, monthStart, nightsBetween, plural } from "@/lib/format";
 import { lastOfMonth, monthOptions } from "@/components/admin/calendar/shared";
-import { CHANNEL_NAME, isFromBooking, staysWithoutData } from "@/lib/booking";
+import { CHANNEL_NAME, bookingOnlyStays, isFromBooking, staysWithoutData } from "@/lib/booking";
 import { LIST_CARD_BASE } from "@/components/admin/list-table";
 import type { ChannelStay, Reservation, ReservationStatus } from "@/lib/types";
 import { BookingStayDialog, BookingStaysPending } from "@/components/admin/booking-stay";
@@ -26,6 +26,12 @@ import { Badge, Button, Card, EmptyState, IconButton, ModalPresence, StatCard, i
 
 // Más reciente primero; si dos se crearon a la vez (un grupo), desempata el código para que el orden no salte.
 const newestFirst = (a: Reservation, b: Reservation) => b.createdAt.localeCompare(a.createdAt) || b.code.localeCompare(a.code);
+
+// Fila de la lista: una reserva del panel o una reserva de Booking que solo trae el iCal (cabaña y fechas, sin huésped).
+type Item = { kind: "res"; r: Reservation } | { kind: "stay"; s: ChannelStay };
+const itemKey = (x: Item) => (x.kind === "res" ? x.r.code : `booking:${x.s.id}`);
+const itemCheckIn = (x: Item) => (x.kind === "res" ? x.r.checkIn : x.s.checkIn);
+const itemCreated = (x: Item) => (x.kind === "res" ? x.r.createdAt : x.s.firstSeenAt);
 
 // Un solo filtro de estado: los estados de la reserva y dos vistas de trabajo (comprobantes por revisar, próximas llegadas).
 type View = "" | "comprobantes" | "proximas" | "booking-sin-datos" | ReservationStatus;
@@ -57,28 +63,35 @@ export function ReservationsView() {
   const byStatus = (s: ReservationStatus) => data.reservations.filter((r) => r.status === s).length;
 
   const nq = norm(q.trim());
-  const list = data.reservations
-    .filter(
-      (r) =>
-        inView(r) &&
-        (!cabin || r.cabinTypeId === cabin) &&
-        (!from || r.checkIn >= from) &&
-        (!to || r.checkIn <= to) &&
-        (!nq || [r.code, r.guest.fullName, r.guest.email, r.guest.phone, r.guest.docNumber, r.externalRef ?? ""].some((v) => norm(v || "").includes(nq))),
-    )
-    .sort((a, b) =>
-      sort === "llegada-asc"
-        ? a.checkIn < b.checkIn
-          ? -1
-          : 1
-        : sort === "llegada-desc"
-          ? a.checkIn < b.checkIn
-            ? 1
-            : -1
-          : sort === "valor-desc"
-            ? b.quote.total - a.quote.total
-            : newestFirst(a, b),
-    );
+  const inRange = (cabinTypeId: string, checkIn: string) => (!cabin || cabinTypeId === cabin) && (!from || checkIn >= from) && (!to || checkIn <= to);
+  // Las reservas de Booking sin datos salen con todas las reservas y en «Próximas llegadas»; no tienen estado del panel.
+  const stays = bookingOnlyStays(data.channelStays ?? []).filter(
+    (s) =>
+      (!view || (view === "proximas" && s.checkIn >= today)) &&
+      inRange(s.cabinTypeId, s.checkIn) &&
+      (!nq || ["booking", s.summary, cabinLabel(s.cabinTypeId, s.unit)].some((v) => norm(v || "").includes(nq))),
+  );
+  const list: Item[] = [
+    ...data.reservations
+      .filter(
+        (r) =>
+          inView(r) &&
+          inRange(r.cabinTypeId, r.checkIn) &&
+          (!nq || [r.code, r.guest.fullName, r.guest.email, r.guest.phone, r.guest.docNumber, r.externalRef ?? ""].some((v) => norm(v || "").includes(nq))),
+      )
+      .map((r) => ({ kind: "res" as const, r })),
+    ...stays.map((s) => ({ kind: "stay" as const, s })),
+  ].sort((a, b) =>
+    sort === "llegada-asc"
+      ? itemCheckIn(a).localeCompare(itemCheckIn(b))
+      : sort === "llegada-desc"
+        ? itemCheckIn(b).localeCompare(itemCheckIn(a))
+        : sort === "valor-desc"
+          ? (b.kind === "res" ? b.r.quote.total : -1) - (a.kind === "res" ? a.r.quote.total : -1)
+          : a.kind === "res" && b.kind === "res"
+            ? newestFirst(a.r, b.r)
+            : itemCreated(b).localeCompare(itemCreated(a)) || itemKey(b).localeCompare(itemKey(a)),
+  );
   // El filtro de mes es un atajo del rango de llegada: muestra el mes solo si el rango lo cubre entero.
   const monthValue = from && to && from === monthStart(from) && to === lastOfMonth(from) ? from : "";
   const months = useMemo(() => monthOptions(today, from ?? today), [today, from]);
@@ -250,7 +263,9 @@ export function ReservationsView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {paged.rows.map((r) => {
+                {paged.rows.map((item) => {
+                  if (item.kind === "stay") return <StayRow key={itemKey(item)} s={item.s} onOpen={() => setStaying(item.s)} />;
+                  const r = item.r;
                   const x = rowOf(r, cabinLabel);
                   const pay = paymentState(r);
                   return (
@@ -263,7 +278,7 @@ export function ReservationsView() {
                         <Link
                           href={paths.reserva(r.code)}
                           onClick={(e) => e.stopPropagation()}
-                          className="rounded-sm font-bold whitespace-nowrap text-ink underline-offset-2 hover:underline"
+                          className="rounded-ui font-bold whitespace-nowrap text-ink underline-offset-2 hover:underline"
                         >
                           {x.code}
                         </Link>
@@ -313,14 +328,16 @@ export function ReservationsView() {
             <Paginator p={paged} noun="reservas" className="border-t border-line px-4 py-3" />
           </Card>
           <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2 @min-[1060px]:hidden">
-            {paged.rows.map((r) => {
+            {paged.rows.map((item) => {
+              if (item.kind === "stay") return <StayCard key={itemKey(item)} s={item.s} onOpen={() => setStaying(item.s)} />;
+              const r = item.r;
               const x = rowOf(r, cabinLabel);
               const pay = paymentState(r);
               return (
                 <li key={r.code}>
                   <Link
                     href={paths.reserva(r.code)}
-                    className={`flex w-full flex-col gap-1.5 rounded-[20px] p-4 text-left ring-1 ring-line transition-colors ${r.code === latest ? "bg-yellow-soft/70 hover:bg-yellow-soft" : "bg-paper hover:bg-canvas"}`}
+                    className={`flex w-full flex-col gap-1.5 rounded-ui p-4 text-left ring-1 ring-line transition-colors ${r.code === latest ? "bg-yellow-soft/70 hover:bg-yellow-soft" : "bg-paper hover:bg-canvas"}`}
                   >
                     <span className="flex w-full items-center justify-between gap-2">
                       <strong className="text-[13px] font-bold text-ink-muted">{x.code}</strong>
@@ -338,7 +355,7 @@ export function ReservationsView() {
               );
             })}
           </ul>
-          <Paginator p={paged} noun="reservas" className="rounded-[20px] bg-paper px-4 py-3 ring-1 ring-line @min-[1060px]:hidden" />
+          <Paginator p={paged} noun="reservas" className="rounded-ui bg-paper px-4 py-3 ring-1 ring-line @min-[1060px]:hidden" />
         </div>
       ) : (
         <Card className="p-4">
@@ -358,17 +375,25 @@ export function ReservationsView() {
 function ReservationStats() {
   const { data, today } = useAdmin();
   const R = data.reservations;
-  const arrivals = R.filter((r) => r.checkIn === today && ARRIVING.includes(r.status)).length;
+  const booking = bookingOnlyStays(data.channelStays ?? []);
+  const bookingToday = booking.filter((s) => s.checkIn === today).length;
+  const arrivals = R.filter((r) => r.checkIn === today && ARRIVING.includes(r.status)).length + bookingToday;
   const departures = R.filter((r) => r.checkOut === today && DEPARTING.includes(r.status)).length;
   const inHouse = R.filter((r) => r.status === "checked_in").length;
-  const upcoming = R.filter((r) => r.checkIn >= today && ARRIVING.includes(r.status));
+  const upcoming = [...R.filter((r) => r.checkIn >= today && ARRIVING.includes(r.status)), ...booking.filter((s) => s.checkIn >= today)];
   const week = addDays(today, 7);
   const thisWeek = upcoming.filter((r) => r.checkIn <= week).length;
   const unpaid = R.filter((r) => pendingOf(r).deposit > 0); // La misma cuenta de Pagos.
 
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <StatCard accent="blue" label="Llegadas hoy" value={arrivals} hint={arrivals ? "por recibir" : "Ninguna hoy"} icon={<LoginIcon size={15} />} />
+      <StatCard
+        accent="blue"
+        label="Llegadas hoy"
+        value={arrivals}
+        hint={arrivals ? (bookingToday ? `por recibir · ${bookingToday} de Booking` : "por recibir") : "Ninguna hoy"}
+        icon={<LoginIcon size={15} />}
+      />
       <StatCard
         accent="green"
         label="En estadía"
@@ -385,6 +410,89 @@ function ReservationStats() {
         icon={<ClockIcon size={15} />}
       />
     </div>
+  );
+}
+
+// Reserva de Booking sin datos del huésped: lo que trae el iCal (cabaña, fechas y la nota de Booking). Al abrirla se
+// completan los datos y pasa a ser una reserva del panel.
+function stayInfo(s: ChannelStay, cabinLabel: (id: string, unit?: number) => string) {
+  return {
+    cabin: cabinLabel(s.cabinTypeId, s.unit),
+    dates: `${fmtDate(s.checkIn)} → ${fmtDate(s.checkOut)}`,
+    nights: plural(nightsBetween(s.checkIn, s.checkOut), "noche", "noches"),
+    note: s.summary && !/^(closed|not available|cerrado)/i.test(s.summary) ? s.summary : "",
+  };
+}
+
+function StayRow({ s, onOpen }: { s: ChannelStay; onOpen: () => void }) {
+  const { cabinLabel } = useAdmin();
+  const x = stayInfo(s, cabinLabel);
+  return (
+    <tr onClick={onOpen} className="group cursor-pointer transition-colors hover:bg-canvas/70">
+      <td className="px-4 py-3">
+        <span className="flex items-center gap-1.5 font-bold whitespace-nowrap text-ink">
+          <span className="grid size-5 flex-none place-items-center rounded-full text-white" style={{ background: "var(--color-sidebar)" }}>
+            <BookingIcon size={11} />
+          </span>
+          Booking
+        </span>
+        <span className="block text-[11.5px] text-ink-muted">{CHANNEL_NAME}</span>
+      </td>
+      <td className="px-4 py-3">
+        <span className="block font-semibold text-ink">Huésped de Booking</span>
+        <span className="block text-[12.5px] text-ink-muted">{x.note || "Faltan sus datos"}</span>
+      </td>
+      <td className="px-4 py-3 text-ink">{x.cabin}</td>
+      <td className="px-4 py-3">
+        <span className="block whitespace-nowrap text-ink">{x.dates}</span>
+        <span className="block text-[12.5px] text-ink-muted">{`${x.nights} · ${s.checkIn.slice(0, 4)}`}</span>
+      </td>
+      <td className="px-4 py-3 text-right whitespace-nowrap text-ink-muted">—</td>
+      <td className="px-4 py-3">
+        <Badge tone="neutral">Se paga en Booking</Badge>
+      </td>
+      <td className="px-4 py-3">
+        <Badge tone="info" icon={<BookingIcon size={12} />}>
+          Sin datos del huésped
+        </Badge>
+      </td>
+      <td className="py-3 pr-4 pl-2 text-right">
+        <Button
+          size="sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpen();
+          }}
+        >
+          Completar datos
+        </Button>
+      </td>
+    </tr>
+  );
+}
+
+function StayCard({ s, onOpen }: { s: ChannelStay; onOpen: () => void }) {
+  const { cabinLabel } = useAdmin();
+  const x = stayInfo(s, cabinLabel);
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex w-full flex-col gap-1.5 rounded-ui bg-paper p-4 text-left ring-1 ring-line transition-colors hover:bg-canvas"
+      >
+        <span className="flex w-full items-center justify-between gap-2">
+          <strong className="flex items-center gap-1.5 text-[13px] font-bold text-ink-muted">
+            <BookingIcon size={12} />
+            {CHANNEL_NAME}
+          </strong>
+          <Badge tone="info">Sin datos del huésped</Badge>
+        </span>
+        <span className="text-[15px] font-semibold text-ink">Huésped de Booking</span>
+        <span className="text-[13px] text-ink-muted">{`${x.cabin} · ${x.dates} · ${x.nights}`}</span>
+        <span className="text-[13px] font-semibold text-ink">Completar datos →</span>
+      </button>
+    </li>
   );
 }
 

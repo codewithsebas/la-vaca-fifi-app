@@ -37,9 +37,9 @@ const STYLE = {
   panel: {
     trigger: "field-input field-compact",
     placeholder: "text-ink-subtle",
-    search: "h-9 rounded-lg bg-canvas text-[14px] text-ink placeholder:text-ink-subtle focus-visible:ring-2 focus-visible:ring-focus/30",
+    search: "h-9 rounded-ui bg-canvas text-[14px] text-ink placeholder:text-ink-subtle focus-visible:ring-2 focus-visible:ring-focus/30",
     searchBox: "border-b border-line p-2",
-    option: "rounded-lg px-2.5 py-2 text-[14px]",
+    option: "rounded-ui px-2.5 py-2 text-[14px]",
     active: "bg-ink/6",
     muted: "text-ink-muted",
     check: "text-success",
@@ -48,9 +48,9 @@ const STYLE = {
   site: {
     trigger: "field-input",
     placeholder: "text-on-light-muted",
-    search: "h-11 rounded-sm bg-card-muted text-[1rem] text-on-light placeholder:text-on-light-muted",
+    search: "h-11 rounded-ui bg-card-muted text-[1rem] text-on-light placeholder:text-on-light-muted",
     searchBox: "border-b-2 border-dotted border-card-muted p-2.5",
-    option: "min-h-11 rounded-sm px-3 py-2.5 text-[1rem]",
+    option: "min-h-11 rounded-ui px-3 py-2.5 text-[1rem]",
     active: "bg-card-muted",
     muted: "text-on-light-muted",
     check: "text-cta",

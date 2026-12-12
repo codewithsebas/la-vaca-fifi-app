@@ -113,7 +113,7 @@ export function ShootingStar({ className = "", angle = 150, travel = 240, every 
   return (
     <span aria-hidden="true" className={`pointer-events-none block w-0 ${className}`} style={{ rotate: `${angle}deg` }}>
       <span
-        className="block h-0.5 w-[clamp(60px,9vw,110px)] rounded-full bg-linear-to-r from-transparent to-card opacity-0 motion-safe:animate-shooting-star"
+        className="block h-0.5 w-[clamp(60px,9vw,110px)] rounded-ui bg-linear-to-r from-transparent to-card opacity-0 motion-safe:animate-shooting-star"
         style={{ animationDuration: `${every}s`, animationDelay: `${delay}s`, "--travel": `${travel}px` } as CSSProperties}
       />
     </span>

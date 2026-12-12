@@ -105,7 +105,7 @@ function ProfileSetup() {
       describedBy="ob-text"
       dismissOnBackdrop={false}
       initialFocus="input"
-      className="m-auto w-[calc(100%-32px)] max-w-[480px] rounded-[26px] p-0"
+      className="m-auto w-[calc(100%-32px)] max-w-[480px] rounded-ui p-0"
     >
       <form
         id="ob-dialog"
@@ -151,7 +151,7 @@ function ProfileSetup() {
             )}
           </Field>
         </div>
-        <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
+        <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-ui border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
           <Button type="submit" variant="primary" loading={busy} icon={<ArrowRightIcon size={14} />}>
             Continuar
           </Button>
@@ -438,7 +438,7 @@ function Tour({ onDone }: { onDone: () => void }) {
       // radio mientras dure el paso. El contorno y el hueco del velo siguen ese radio.
       if ((parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) < 14) {
         const before = el.style.borderRadius;
-        el.style.borderRadius = "20px";
+        el.style.borderRadius = "var(--radius-ui)";
         unlisten.push(() => void (el.style.borderRadius = before));
       }
       el.setAttribute(ON, "");
@@ -506,7 +506,7 @@ function Tour({ onDone }: { onDone: () => void }) {
             <span
               data-f
               style={{ "--d": "140ms" } as CSSProperties}
-              className="mt-7 inline-flex items-center gap-2 rounded-full bg-white/8 py-1.5 pr-3.5 pl-1.5 text-[12.5px] font-semibold tracking-[0.08em] text-[#f4b8d6] uppercase ring-1 ring-[#f4b8d6]/30"
+              className="mt-7 inline-flex items-center gap-2 rounded-ui bg-white/8 py-1.5 pr-3.5 pl-1.5 text-[12.5px] font-semibold tracking-[0.08em] text-[#f4b8d6] uppercase ring-1 ring-[#f4b8d6]/30"
             >
               <span className="grid size-6 place-items-center rounded-full bg-[#f4b8d6] text-[#171614]">
                 <CheckIcon size={13} />
@@ -543,7 +543,7 @@ function Tour({ onDone }: { onDone: () => void }) {
         aria-label="Guía del panel"
         aria-live="polite"
         data-leaving={leaving || finishing || undefined}
-        className="tour-card fixed inset-x-3 bottom-3 z-50 flex flex-col gap-4 rounded-[24px] p-5 text-ink sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[380px]"
+        className="tour-card fixed inset-x-3 bottom-3 z-50 flex flex-col gap-4 rounded-ui p-5 text-ink sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[380px]"
       >
         <div className="flex items-start justify-between gap-3">
           <div key={i} className="tour-step min-w-0">
@@ -556,7 +556,7 @@ function Tour({ onDone }: { onDone: () => void }) {
             type="button"
             onClick={close}
             aria-label="Saltar la guía"
-            className="grid size-8 flex-none place-items-center rounded-full text-ink-muted transition-colors hover:bg-panel hover:text-ink"
+            className="grid size-8 flex-none place-items-center rounded-ui text-ink-muted transition-colors hover:bg-panel hover:text-ink"
           >
             <CloseIcon size={16} />
           </button>

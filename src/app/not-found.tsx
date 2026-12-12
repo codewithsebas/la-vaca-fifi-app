@@ -18,7 +18,7 @@ export default function NotFound() {
       <SiteHeader />
       <main className="grid flex-1 items-center gap-8 gutter-1000 py-14 md:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)]">
         <div className="flex flex-col items-start gap-5">
-          <p className="rounded-full bg-[color-mix(in_srgb,var(--c-yellow)_22%,var(--color-card))] px-3.5 py-1 text-[.85rem] font-bold">Error 404</p>
+          <p className="rounded-ui bg-[color-mix(in_srgb,var(--c-yellow)_22%,var(--color-card))] px-3.5 py-1 text-[.85rem] font-bold">Error 404</p>
           <h1 className="h-pro text-[clamp(2.2rem,5.5vw,3.6rem)] leading-[1.05]">
             Esta vaca se salió <span className="text-[#1f6fc4]">del potrero</span>
           </h1>

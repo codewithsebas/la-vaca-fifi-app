@@ -118,7 +118,7 @@ export function ReservationModal({ code, onClose }: { code: string; onClose: () 
       labelledBy="rm-title"
       dismissOnBackdrop
       initialFocus="#rm-close"
-      className="m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-24px)] max-w-[1360px] overflow-y-auto rounded-[28px] bg-canvas! p-0"
+      className="m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-24px)] max-w-[1360px] overflow-y-auto rounded-ui bg-canvas! p-0"
     >
       <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-canvas/95 px-4 py-3 backdrop-blur-md sm:px-6">
         <p className="min-w-0 truncate text-[13px] font-semibold text-ink-muted">
@@ -245,7 +245,7 @@ function ReservationView({ r, modal = false }: { r: Reservation; modal?: boolean
       <button
         type="button"
         onClick={a.run}
-        className="mt-1 self-start rounded-full bg-paper/70 px-3 py-1 text-[12.5px] font-semibold text-ink transition-colors hover:bg-paper"
+        className="mt-1 self-start rounded-ui bg-paper/70 px-3 py-1 text-[12.5px] font-semibold text-ink transition-colors hover:bg-paper"
       >
         {label}
       </button>
@@ -480,7 +480,7 @@ function Stop({
   timeLabel: string;
 }) {
   return (
-    <li className="flex items-center gap-3 rounded-[18px] bg-paper/70 p-3 pr-3.5">
+    <li className="flex items-center gap-3 rounded-ui bg-paper/70 p-3 pr-3.5">
       <span aria-hidden="true" className={`grid size-10 flex-none place-items-center rounded-full text-ink ${ACCENT[accent].bg}`}>
         {icon}
       </span>
@@ -489,7 +489,7 @@ function Stop({
         <span className="block text-[16px] leading-tight font-bold tracking-[-0.01em] text-ink">{day}</span>
         <span className="mt-0.5 block text-[12.5px] text-ink-muted">{text}</span>
       </span>
-      <span className={`flex-none rounded-full px-3 py-1 text-[12.5px] font-bold whitespace-nowrap text-ink tabular-nums ${ACCENT[accent].bg}`}>
+      <span className={`flex-none rounded-ui px-3 py-1 text-[12.5px] font-bold whitespace-nowrap text-ink tabular-nums ${ACCENT[accent].bg}`}>
         <span className="sr-only">{`${timeLabel}: `}</span>
         {time}
       </span>
@@ -498,7 +498,7 @@ function Stop({
 }
 
 const Chip = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <span className={`inline-flex items-center gap-1 rounded-full bg-paper px-3 py-1 text-[12.5px] font-bold whitespace-nowrap text-ink ${className}`}>
+  <span className={`inline-flex items-center gap-1 rounded-ui bg-paper px-3 py-1 text-[12.5px] font-bold whitespace-nowrap text-ink ${className}`}>
     {children}
   </span>
 );
@@ -531,7 +531,7 @@ function GuestCard({ r, client, onEdit }: { r: Reservation; client?: ClientSumma
   ];
   const whatsapp = waTo(g.phone, `Hola ${g.fullName.split(" ")[0]}, te escribimos de ${config.name} por tu reserva ${r.code}.`);
   return (
-    <section aria-labelledby="dt-guest" className="@container flex min-w-0 flex-col gap-4 rounded-[22px] bg-pink p-5 sm:p-6">
+    <section aria-labelledby="dt-guest" className="@container flex min-w-0 flex-col gap-4 rounded-ui bg-pink p-5 sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3.5">
           <span
@@ -563,7 +563,7 @@ function GuestCard({ r, client, onEdit }: { r: Reservation; client?: ClientSumma
           {tags.map((t) => (
             <li
               key={t.label}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] leading-none font-semibold ${t.alert ? "bg-error-soft text-error" : "bg-pink-deep text-ink"}`}
+              className={`inline-flex items-center gap-1 rounded-ui px-2.5 py-1 text-[12px] leading-none font-semibold ${t.alert ? "bg-error-soft text-error" : "bg-pink-deep text-ink"}`}
             >
               {t.alert && <AlertIcon size={12} />}
               {t.label}
@@ -574,7 +574,7 @@ function GuestCard({ r, client, onEdit }: { r: Reservation; client?: ClientSumma
 
       {/* Su historial en cifras, como los indicadores de las tarjetas del diseño. */}
       {client && (
-        <dl className={`grid gap-2 rounded-[18px] bg-paper/45 px-4 py-3 ${can(data.me.role, "finance") ? "grid-cols-2 @md:grid-cols-4" : "grid-cols-3"}`}>
+        <dl className={`grid gap-2 rounded-ui bg-paper/45 px-4 py-3 ${can(data.me.role, "finance") ? "grid-cols-2 @md:grid-cols-4" : "grid-cols-3"}`}>
           {[
             { k: "Reservas", v: client.reservations.length },
             { k: "Estadías", v: client.stays },
@@ -604,7 +604,7 @@ function GuestCard({ r, client, onEdit }: { r: Reservation; client?: ClientSumma
                   href={whatsapp}
                   target="_blank"
                   rel="noopener"
-                  className="inline-flex items-center gap-1 rounded-full bg-paper px-2.5 py-0.5 text-[12px] font-semibold text-ink transition-colors hover:bg-paper/70"
+                  className="inline-flex items-center gap-1 rounded-ui bg-paper px-2.5 py-0.5 text-[12px] font-semibold text-ink transition-colors hover:bg-paper/70"
                 >
                   <WhatsAppIcon size={12} />
                   Escribir
@@ -650,7 +650,7 @@ function GuestCard({ r, client, onEdit }: { r: Reservation; client?: ClientSumma
           <h3 className="text-[12px] font-bold tracking-[.06em] text-ink/60 uppercase">{`Acompañantes · ${r.companions!.length}`}</h3>
           <ul className="flex flex-col gap-1.5">
             {r.companions!.map((c, i) => (
-              <li key={i} className="flex items-center gap-3 rounded-[14px] bg-paper/45 px-3 py-2">
+              <li key={i} className="flex items-center gap-3 rounded-ui bg-paper/45 px-3 py-2">
                 <span aria-hidden="true" className="grid size-8 flex-none place-items-center rounded-full bg-paper text-[12px] font-bold text-ink">
                   {initialsOf(c.fullName)}
                 </span>
@@ -719,7 +719,7 @@ function GuestEditor({ r, onClose }: { r: Reservation; onClose: () => void }) {
   }
 
   return (
-    <Modal onClose={onClose} labelledBy="ge-title" initialFocus="input" className="m-auto w-[calc(100%-32px)] max-w-[560px] rounded-[26px] p-0">
+    <Modal onClose={onClose} labelledBy="ge-title" initialFocus="input" className="m-auto w-[calc(100%-32px)] max-w-[560px] rounded-ui p-0">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -814,7 +814,7 @@ function GuestEditor({ r, onClose }: { r: Reservation; onClose: () => void }) {
           </div>
           {error && <FieldError>{error}</FieldError>}
         </div>
-        <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
+        <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-ui border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
           <Button onClick={onClose}>Cancelar</Button>
           <Button type="submit" variant="primary" loading={busy} icon={<CheckIcon size={14} />}>
             Guardar datos
@@ -849,13 +849,13 @@ function GroupCard({ r, group }: { r: Reservation; group: Reservation[] }) {
           return (
             <li key={x.code}>
               {x.code === r.code ? (
-                <div aria-current="true" className="flex items-center gap-3 rounded-[14px] bg-yellow-soft px-3 py-2 text-[13.5px]">
+                <div aria-current="true" className="flex items-center gap-3 rounded-ui bg-yellow-soft px-3 py-2 text-[13.5px]">
                   {body}
                 </div>
               ) : (
                 <Link
                   href={paths.reserva(x.code)}
-                  className="flex items-center gap-3 rounded-[14px] bg-panel px-3 py-2 text-[13.5px] transition-colors hover:bg-canvas"
+                  className="flex items-center gap-3 rounded-ui bg-panel px-3 py-2 text-[13.5px] transition-colors hover:bg-canvas"
                 >
                   {body}
                 </Link>
@@ -1143,7 +1143,7 @@ function PaymentDialog({ r, title, group = false, onClose }: { r: Reservation; t
       ].filter(Boolean);
 
   return (
-    <Modal onClose={onClose} labelledBy="pay-title" initialFocus="input:checked" className="m-auto w-[calc(100%-32px)] max-w-[560px] rounded-[26px] p-0">
+    <Modal onClose={onClose} labelledBy="pay-title" initialFocus="input:checked" className="m-auto w-[calc(100%-32px)] max-w-[560px] rounded-ui p-0">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -1163,7 +1163,7 @@ function PaymentDialog({ r, title, group = false, onClose }: { r: Reservation; t
             </div>
           </div>
 
-          <dl className="grid grid-cols-3 gap-2 rounded-[18px] bg-panel px-4 py-3">
+          <dl className="grid grid-cols-3 gap-2 rounded-ui bg-panel px-4 py-3">
             {[
               { k: "Total", v: cop(r.quote.total) },
               { k: "Pagado", v: cop(r.paid) },
@@ -1191,7 +1191,7 @@ function PaymentDialog({ r, title, group = false, onClose }: { r: Reservation; t
           />
 
           {outcome && (
-            <div className="flex flex-col gap-0.5 rounded-[16px] bg-green-soft px-4 py-3 text-[13.5px] text-ink" aria-live="polite">
+            <div className="flex flex-col gap-0.5 rounded-ui bg-green-soft px-4 py-3 text-[13.5px] text-ink" aria-live="polite">
               {outcome.map((line) => (
                 <p key={String(line)}>{line}</p>
               ))}
@@ -1199,7 +1199,7 @@ function PaymentDialog({ r, title, group = false, onClose }: { r: Reservation; t
           )}
           {error && <FieldError>{error}</FieldError>}
         </div>
-        <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
+        <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-ui border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
           <Button onClick={onClose}>Cancelar</Button>
           <Button type="submit" variant="primary" loading={busy} icon={<CheckIcon size={14} />}>
             {amount > 0 && !amountError ? `Registrar ${cop(amount)}` : "Registrar pago"}
@@ -1217,7 +1217,7 @@ function PaymentSummary({ r, payments }: { r: Reservation; payments: PaymentReco
   const fullPayment = payments.some((p) => p.kind === "full" && p.status === "approved");
   // Cada parte del pago como una fila de la lista del diseño: círculo de color con el estado y el valor en una píldora.
   const line = (label: string, amount: number, state: ReactNode, tone: "ok" | "wait" | "bad" | "muted") => (
-    <li className="flex items-center gap-3 rounded-[18px] bg-paper/70 p-3 pr-3.5">
+    <li className="flex items-center gap-3 rounded-ui bg-paper/70 p-3 pr-3.5">
       <span
         aria-hidden="true"
         className={`grid size-10 flex-none place-items-center rounded-full ${tone === "ok" ? "bg-green text-ink" : tone === "wait" ? "bg-yellow text-ink" : tone === "bad" ? "bg-error-soft text-error" : "bg-panel text-ink-subtle"}`}
@@ -1228,7 +1228,7 @@ function PaymentSummary({ r, payments }: { r: Reservation; payments: PaymentReco
         <span className="block text-[14.5px] font-semibold text-ink">{label}</span>
         <span className={`block text-[12.5px] ${tone === "bad" ? "font-semibold text-error" : "text-ink-muted"}`}>{state}</span>
       </span>
-      <span className={`flex-none rounded-full px-3 py-1 text-[13px] font-bold text-ink tabular-nums ${tone === "ok" ? "bg-green" : "bg-panel"}`}>
+      <span className={`flex-none rounded-ui px-3 py-1 text-[13px] font-bold text-ink tabular-nums ${tone === "ok" ? "bg-green" : "bg-panel"}`}>
         {cop(amount)}
       </span>
     </li>
@@ -1256,7 +1256,7 @@ function PaymentSummary({ r, payments }: { r: Reservation; payments: PaymentReco
           </p>
         }
       />
-      <span aria-hidden="true" className="mt-4 block h-2.5 overflow-hidden rounded-full bg-ink/8">
+      <span aria-hidden="true" className="mt-4 block h-2.5 overflow-hidden rounded-ui bg-ink/8">
         <span className="block h-full rounded-full bg-ink transition-[width] duration-500" style={{ width: `${pct}%` }} />
       </span>
       <ul className="mt-4 flex flex-col gap-2">
@@ -1310,7 +1310,7 @@ function PaymentHistory({ payments }: { payments: PaymentRecord[] }) {
         {list.map((p) => {
           const st = PAYMENT_STATUS[p.status];
           return (
-            <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[16px] bg-paper/50 px-3.5 py-2.5">
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-ui bg-paper/50 px-3.5 py-2.5">
               <span className="min-w-0">
                 <span className="flex flex-wrap items-center gap-1.5 text-[13.5px] font-semibold text-ink">
                   {kindLabel(p.kind)} · {cop(p.amount)}
@@ -1378,7 +1378,7 @@ function EmailsCard({ emails }: { emails: EmailRecord[] }) {
           return (
             <li
               key={e.id}
-              className={`flex flex-wrap items-center justify-between gap-3 rounded-[16px] px-4 py-2.5 ${e.status === "failed" ? "bg-error-soft" : "bg-canvas/60"}`}
+              className={`flex flex-wrap items-center justify-between gap-3 rounded-ui px-4 py-2.5 ${e.status === "failed" ? "bg-error-soft" : "bg-canvas/60"}`}
             >
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-1.5 text-[13.5px] font-semibold text-ink">
@@ -1433,14 +1433,14 @@ function Notes({ r }: { r: Reservation }) {
       {r.notes.length ? (
         <ol className="flex flex-col gap-2">
           {r.notes.map((n) => (
-            <li key={n.at} className="rounded-[18px] bg-paper/70 px-4 py-3">
+            <li key={n.at} className="rounded-ui bg-paper/70 px-4 py-3">
               <p className="text-[12px] font-semibold text-ink-muted">{fmtDateTime(n.at)}</p>
               <p className="mt-1 text-[14px] leading-relaxed whitespace-pre-wrap text-ink">{n.text}</p>
             </li>
           ))}
         </ol>
       ) : (
-        <p className="rounded-[18px] border border-dashed border-line-strong px-4 py-3 text-[13px] text-ink-muted">Aún no hay notas para esta reserva.</p>
+        <p className="rounded-ui border border-dashed border-line-strong px-4 py-3 text-[13px] text-ink-muted">Aún no hay notas para esta reserva.</p>
       )}
       <Field label="Nueva nota">
         {(p) => (

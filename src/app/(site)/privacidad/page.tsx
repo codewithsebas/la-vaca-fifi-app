@@ -17,10 +17,10 @@ export default async function PrivacyPage() {
       <h1 className="page-title">
         <span>Política de tratamiento</span> <span className="text-accent">de datos personales</span>
       </h1>
-      <p className="rounded-md bg-surface px-4 py-3 text-[.9rem]">
+      <p className="rounded-ui bg-surface px-4 py-3 text-[.9rem]">
         Plantilla conforme a la Ley 1581 de 2012 y el Decreto 1377 de 2013. Completa los campos entre llaves y haz que la revise un abogado antes de publicarla.
       </p>
-      <section className="flex flex-col gap-3.5 rounded-lg bg-card p-[clamp(20px,4vw,36px)] text-on-light">
+      <section className="flex flex-col gap-3.5 rounded-ui bg-card p-[clamp(20px,4vw,36px)] text-on-light">
         <h2 className={h2}>1. Responsable del tratamiento</h2>
         <p>
           {c.razonSocial} (en adelante, «{c.name}»), identificado con NIT {c.nit}, con domicilio en {c.address}. Correo: {c.correoReservas}. Teléfono:{" "}
@@ -53,7 +53,14 @@ export default async function PrivacyPage() {
           Aplicamos medidas técnicas y administrativas para proteger tus datos. Los conservamos durante el tiempo necesario para las finalidades descritas y las
           obligaciones legales.
         </p>
-        <h2 className={h2}>7. Vigencia</h2>
+        <h2 className={h2}>7. Cookies y almacenamiento en tu navegador</h2>
+        <p>
+          Al entrar al sitio te pedimos que elijas qué aceptas. Las <strong>necesarias</strong> mantienen tu reserva mientras la haces, protegen el formulario
+          contra robots (Cloudflare Turnstile) y recuerdan tu elección. Las de <strong>preferencias</strong> guardan en tu dispositivo los datos de la reserva y
+          las reservas que consultas, para no volver a escribirlos. Los <strong>servicios de terceros</strong> muestran el mapa de Google Maps, que puede usar
+          sus propias cookies. No usamos publicidad ni rastreadores. Puedes cambiar tu elección en «Preferencias de cookies», al pie de cada página.
+        </p>
+        <h2 className={h2}>8. Vigencia</h2>
         <p>Esta política rige desde el {"{FECHA_DE_VIGENCIA}"}. Publicaremos aquí cualquier cambio.</p>
       </section>
     </main>

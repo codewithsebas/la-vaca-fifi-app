@@ -20,7 +20,7 @@ function AutoHeightFrame({ title, html, width }: { title: string; html: string; 
     frame.addEventListener("load", fit);
     return () => frame.removeEventListener("load", fit);
   }, [html]);
-  return <iframe ref={ref} title={title} srcDoc={html} className="mx-auto block h-[900px] rounded-xl border-0 bg-transparent" style={{ width }} />;
+  return <iframe ref={ref} title={title} srcDoc={html} className="mx-auto block h-[900px] rounded-ui border-0 bg-transparent" style={{ width }} />;
 }
 
 export function EmailPreview() {
@@ -46,14 +46,14 @@ export function EmailPreview() {
       </p>
       <div role="toolbar" aria-label="Vista previa" className="sticky top-0 z-5 flex flex-wrap gap-3.5 bg-bg pt-3 pb-4">
         {groups.map((g) => (
-          <div key={g.label} role="group" aria-label={g.label} className="flex gap-1 rounded-full bg-surface p-1">
+          <div key={g.label} role="group" aria-label={g.label} className="flex gap-1 rounded-ui bg-surface p-1">
             {g.opts.map((o) => (
               <button
                 key={o.label}
                 type="button"
                 aria-pressed={o.on}
                 onClick={o.pick}
-                className={`min-h-11 rounded-full px-4 font-bold ${o.on ? "bg-card text-on-light" : "bg-transparent text-on-dark"}`}
+                className={`min-h-11 rounded-ui px-4 font-bold ${o.on ? "bg-card text-on-light" : "bg-transparent text-on-dark"}`}
               >
                 {o.label}
               </button>
@@ -68,7 +68,7 @@ export function EmailPreview() {
           let html = t.html.replace("{{logoUrl}}", "/correo/logo.png");
           if (dark) html = html.replace('<body class="em-body"', '<body class="em-body dm"');
           return (
-            <article key={t.name} aria-labelledby={`em-${i}`} className="flex flex-col gap-3.5 rounded-lg bg-surface p-[clamp(14px,2.5vw,24px)]">
+            <article key={t.name} aria-labelledby={`em-${i}`} className="flex flex-col gap-3.5 rounded-ui bg-surface p-[clamp(14px,2.5vw,24px)]">
               <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1.5">
                 <h2 id={`em-${i}`} className="text-[1.05rem] font-extrabold">
                   {n} · {t.name}
@@ -76,11 +76,11 @@ export function EmailPreview() {
                 <span className="text-[.85rem]">
                   Para: <strong>{t.to}</strong>
                 </span>
-                <span className="rounded-full bg-accent px-2.5 py-0.5 text-[.78rem] font-extrabold text-on-light">
+                <span className="rounded-ui bg-accent px-2.5 py-0.5 text-[.78rem] font-extrabold text-on-light">
                   {t.sent === "auto" ? "Se envía automáticamente" : "Se envía desde el panel"}
                 </span>
               </div>
-              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-1 rounded-md bg-[color-mix(in_srgb,var(--color-bg)_60%,var(--color-surface))] px-3.5 py-3 text-[.88rem]">
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-1 rounded-ui bg-[color-mix(in_srgb,var(--color-bg)_60%,var(--color-surface))] px-3.5 py-3 text-[.88rem]">
                 <dt className="font-extrabold">Asunto</dt>
                 <dd>{t.subject}</dd>
                 <dt className="font-extrabold">Preheader</dt>
@@ -89,12 +89,12 @@ export function EmailPreview() {
                 <dd className="font-mono text-[.8rem] [overflow-wrap:anywhere]">{t.vars}</dd>
               </dl>
               {mode === "html" ? (
-                <div className="overflow-x-auto rounded-md p-2.5" style={{ background: dark ? "#0B0F0C" : "#DDD6C2" }}>
+                <div className="overflow-x-auto rounded-ui p-2.5" style={{ background: dark ? "#0B0F0C" : "#DDD6C2" }}>
                   <AutoHeightFrame key={`${width}-${dark}`} title={`Vista previa: ${t.name}`} html={html} width={width} />
                 </div>
               ) : (
                 <pre
-                  className="rounded-md bg-card p-[18px] font-mono text-[.82rem] leading-[1.6] [overflow-wrap:anywhere] whitespace-pre-wrap text-on-light"
+                  className="rounded-ui bg-card p-[18px] font-mono text-[.82rem] leading-[1.6] [overflow-wrap:anywhere] whitespace-pre-wrap text-on-light"
                   style={{ maxWidth: width }}
                 >
                   {t.text}

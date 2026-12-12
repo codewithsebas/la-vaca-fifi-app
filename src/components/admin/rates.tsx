@@ -103,7 +103,7 @@ export function RatesView() {
 
   // Barra de secciones compacta; en el teléfono ocupa todo el ancho, en partes iguales. En Tarifas va junto a los días de fin de semana.
   const tabs = (
-    <div role="tablist" aria-label="Secciones de tarifas" data-tour="rates-tabs" className="grid w-full grid-cols-3 gap-1 rounded-full bg-panel p-1 sm:w-fit">
+    <div role="tablist" aria-label="Secciones de tarifas" data-tour="rates-tabs" className="grid w-full grid-cols-3 gap-1 rounded-ui bg-panel p-1 sm:w-fit">
       {RATES_TABS.map((t) => {
         const on = t.value === tab;
         const count = t.value === "temporadas" ? data.seasons.filter((s) => s.activa && s.to >= today).length : 0;
@@ -114,11 +114,11 @@ export function RatesView() {
             role="tab"
             aria-selected={on}
             onClick={() => setTab(t.value)}
-            className={`inline-flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-[13px] font-semibold whitespace-nowrap transition-colors duration-150 sm:px-4 ${on ? "bg-ink text-paper" : "text-ink-muted hover:text-ink"}`}
+            className={`inline-flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-ui px-2 text-[13px] font-semibold whitespace-nowrap transition-colors duration-150 sm:px-4 ${on ? "bg-sidebar text-white" : "text-ink-muted hover:text-ink"}`}
           >
             {t.icon}
             {t.label}
-            {count > 0 && <span className="rounded-full bg-yellow px-1.5 text-[11px] font-bold text-ink tabular-nums">{count}</span>}
+            {count > 0 && <span className="rounded-ui bg-yellow px-1.5 text-[11px] font-bold text-ink tabular-nums">{count}</span>}
           </button>
         );
       })}
@@ -201,7 +201,7 @@ export function RatesView() {
                   <SeasonCard key={s.id} s={s} onEdit={() => edit(s.id)} />
                 ))}
               </ul>
-              <Paginator p={paged} noun="temporadas" className="rounded-[20px] bg-paper px-4 py-3 ring-1 ring-line xl:hidden" />
+              <Paginator p={paged} noun="temporadas" className="rounded-ui bg-paper px-4 py-3 ring-1 ring-line xl:hidden" />
             </>
           ) : (
             <Card className="p-4">
@@ -264,7 +264,7 @@ function PersonRatesEditor({
         description={`Un precio por noche para cada cantidad, hasta ${plural(max, "persona", "personas")}.`}
       />
       {on && (
-        <div className="flex flex-col gap-3 rounded-[18px] bg-canvas/60 p-3.5">
+        <div className="flex flex-col gap-3 rounded-ui bg-canvas/60 p-3.5">
           <Field label="Desde" hint="Con menos personas se cobra esta primera fila.">
             {(p) => <Stepper id={p.id} describedBy={p["aria-describedby"]} value={from} onChange={rebuild} min={1} max={max} unit="personas" />}
           </Field>
@@ -494,7 +494,7 @@ function SeasonEditor({ initial, onClose }: { initial: SeasonInput; onClose: () 
   const nights = s.from && s.to ? nightsBetween(s.from, s.to) + 1 : 0;
 
   return (
-    <Modal onClose={onClose} labelledBy="se-title" initialFocus="#se-name" className="m-auto w-[calc(100%-32px)] max-w-[560px] rounded-[26px] p-0">
+    <Modal onClose={onClose} labelledBy="se-title" initialFocus="#se-name" className="m-auto w-[calc(100%-32px)] max-w-[560px] rounded-ui p-0">
       <div className="flex max-h-[calc(100dvh-140px)] flex-col gap-4 overflow-y-auto p-5 sm:p-6">
         <div>
           <h2 id="se-title" className="text-[18px] font-bold tracking-[-0.02em] text-ink">
@@ -539,7 +539,7 @@ function SeasonEditor({ initial, onClose }: { initial: SeasonInput; onClose: () 
                 return (
                   <label
                     key={c.id}
-                    className={`flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-[13.5px] font-semibold transition-colors ${on ? "border-ink bg-paper text-ink" : "border-dashed border-line-strong text-ink-muted hover:text-ink"}`}
+                    className={`flex cursor-pointer items-center gap-2 rounded-ui border px-3.5 py-2 text-[13.5px] font-semibold transition-colors ${on ? "border-ink bg-paper text-ink" : "border-dashed border-line-strong text-ink-muted hover:text-ink"}`}
                   >
                     <input
                       type="checkbox"
@@ -640,7 +640,7 @@ function SeasonEditor({ initial, onClose }: { initial: SeasonInput; onClose: () 
         )}
         {error && <FieldError>{error}</FieldError>}
       </div>
-      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
+      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-ui border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
         <Button onClick={onClose}>Cancelar</Button>
         <Button variant="primary" loading={busy} disabled={tried && invalid} icon={<CheckIcon size={14} />} onClick={save}>
           {s.id ? "Guardar cambios" : "Crear temporada"}
@@ -702,7 +702,7 @@ function DayRatesEditor({
         const days = takenDays(i);
         const dates = takenDates(i);
         return (
-          <div key={i} className="flex flex-col gap-3 rounded-[18px] bg-canvas/60 p-3.5">
+          <div key={i} className="flex flex-col gap-3 rounded-ui bg-canvas/60 p-3.5">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[13px] font-semibold text-ink">{r.kind === "weekdays" ? "Noches de la semana" : "Fechas puntuales"}</p>
               <IconButton label="Quitar este precio por día" size="sm" variant="danger-ghost" onClick={() => onChange(rules.filter((_, j) => j !== i))}>
@@ -723,7 +723,7 @@ function DayRatesEditor({
                       title={used ? `${WD_FULL[d]} ya tiene otro precio` : WD_FULL[d]}
                       disabled={used}
                       onClick={() => update(i, { weekdays: on ? r.weekdays.filter((x) => x !== d) : [...r.weekdays, d] })}
-                      className={`grid size-9 place-items-center rounded-full text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${on ? "bg-ink text-paper" : "border border-line-strong text-ink-muted hover:not-disabled:text-ink"}`}
+                      className={`grid size-9 place-items-center rounded-ui text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${on ? "bg-sidebar text-white" : "border border-line-strong text-ink-muted hover:not-disabled:text-ink"}`}
                     >
                       {WD_MIN[d]}
                     </button>
@@ -735,7 +735,7 @@ function DayRatesEditor({
                 {r.dates.length > 0 && (
                   <ul className="flex flex-wrap gap-1.5">
                     {[...r.dates].sort().map((d) => (
-                      <li key={d} className="flex items-center gap-1 rounded-full bg-paper py-1 pr-1 pl-3 text-[13px] font-semibold text-ink">
+                      <li key={d} className="flex items-center gap-1 rounded-ui bg-paper py-1 pr-1 pl-3 text-[13px] font-semibold text-ink">
                         {fmtDate(d, true)}
                         <IconButton label={`Quitar ${fmtDate(d, true)}`} size="sm" onClick={() => update(i, { dates: r.dates.filter((x) => x !== d) })}>
                           <CloseIcon size={13} />
@@ -867,7 +867,7 @@ function Simulator() {
         )}
       </div>
       {result ? (
-        <div className="grid grid-cols-1 gap-4 rounded-[18px] bg-paper p-4 ring-1 ring-line md:grid-cols-[1fr_auto]">
+        <div className="grid grid-cols-1 gap-4 rounded-ui bg-paper p-4 ring-1 ring-line md:grid-cols-[1fr_auto]">
           <ul className="flex flex-col gap-1.5 text-[13.5px]">
             {result.groups.map((g) => (
               <li key={g.label} data-sim-line className="flex flex-wrap justify-between gap-x-4">

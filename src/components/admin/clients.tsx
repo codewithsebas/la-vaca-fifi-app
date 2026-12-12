@@ -302,7 +302,7 @@ export function ClientList() {
               </li>
             ))}
           </ul>
-          <Paginator p={paged} noun="clientes" className="rounded-[20px] bg-paper px-4 py-3 ring-1 ring-line xl:hidden" />
+          <Paginator p={paged} noun="clientes" className="rounded-ui bg-paper px-4 py-3 ring-1 ring-line xl:hidden" />
         </>
       ) : (
         <Card className="p-4">
@@ -554,7 +554,7 @@ function ClientFile({ c }: { c: ClientSummary }) {
               subtitle={p ? `Actualizada ${fmtDate(dateOf(p.updatedAt))}` : "Sin valoración todavía"}
               actions={<Badge icon={<LockIcon size={11} />}>Privado</Badge>}
             />
-            <p className="rounded-[16px] bg-canvas/70 px-4 py-2.5 text-[12.5px] text-ink-muted">
+            <p className="rounded-ui bg-canvas/70 px-4 py-2.5 text-[12.5px] text-ink-muted">
               Solo la ve el equipo en este panel. <strong className="text-ink">Nunca se muestra al cliente</strong> ni aparece en el sitio, en sus correos o en
               «Consultar mi reserva».
             </p>
@@ -579,7 +579,7 @@ function ClientFile({ c }: { c: ClientSummary }) {
                       role="radio"
                       aria-checked={on}
                       onClick={() => set({ trust: t })}
-                      className={`rounded-full ${on ? "" : "border border-line-strong px-2.5 py-0.5 text-[12px] leading-[1.5] font-semibold text-ink-muted transition-colors hover:border-ink hover:text-ink"}`}
+                      className={`rounded-ui ${on ? "" : "border border-line-strong px-2.5 py-0.5 text-[12px] leading-[1.5] font-semibold text-ink-muted transition-colors hover:border-ink hover:text-ink"}`}
                     >
                       {on ? (
                         <Badge tone={TRUST[t].tone} icon={<CheckIcon size={11} />}>
@@ -600,7 +600,7 @@ function ClientFile({ c }: { c: ClientSummary }) {
             {v.tags.length > 0 && (
               <ul className="flex flex-wrap gap-1.5">
                 {v.tags.map((t) => (
-                  <li key={t} className="inline-flex items-center gap-1 rounded-full bg-paper py-0.5 pr-0.5 pl-2.5 text-[12.5px] font-semibold text-ink">
+                  <li key={t} className="inline-flex items-center gap-1 rounded-ui bg-paper py-0.5 pr-0.5 pl-2.5 text-[12.5px] font-semibold text-ink">
                     {t}
                     <button
                       type="button"
@@ -620,7 +620,7 @@ function ClientFile({ c }: { c: ClientSummary }) {
                   key={t}
                   type="button"
                   onClick={() => addTag(t)}
-                  className="rounded-full border border-dashed border-line-strong px-2.5 py-0.5 text-[12px] text-ink-muted transition-colors hover:border-ink hover:text-ink"
+                  className="rounded-ui border border-dashed border-line-strong px-2.5 py-0.5 text-[12px] text-ink-muted transition-colors hover:border-ink hover:text-ink"
                 >
                   + {t}
                 </button>
@@ -695,7 +695,7 @@ function NextStay({ r, money }: { r: Reservation; money: boolean }) {
   const { cabinLabel } = useAdmin();
   const pending = pendingOf(r).total;
   return (
-    <section aria-labelledby="cl-next" className="relative isolate flex flex-col gap-3 overflow-hidden rounded-[22px] bg-pink p-4 sm:p-5">
+    <section aria-labelledby="cl-next" className="relative isolate flex flex-col gap-3 overflow-hidden rounded-ui bg-pink p-4 sm:p-5">
       <Deco accent="pink" shape="calendar" className="-top-6 -right-6 size-[120px] rotate-12" />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -717,7 +717,7 @@ function NextStay({ r, money }: { r: Reservation; money: boolean }) {
       <div className="flex flex-wrap items-center gap-1.5">
         <StatusPill status={r.status} size="sm" />
         {money && pending > 0 && (
-          <span className="rounded-full bg-paper/70 px-2.5 py-0.5 text-[12px] font-semibold text-ink">{`Por cobrar ${cop(pending)}`}</span>
+          <span className="rounded-ui bg-paper/70 px-2.5 py-0.5 text-[12px] font-semibold text-ink">{`Por cobrar ${cop(pending)}`}</span>
         )}
       </div>
     </section>
@@ -846,7 +846,7 @@ function ClientLog({ c }: { c: ClientSummary }) {
         subtitle="Notas e incidencias del equipo. Se guardan al agregarlas."
         actions={<Badge icon={<LockIcon size={11} />}>Privado</Badge>}
       />
-      <div className="flex flex-col gap-2.5 rounded-[18px] bg-canvas/60 p-3.5">
+      <div className="flex flex-col gap-2.5 rounded-ui bg-canvas/60 p-3.5">
         <div className="flex flex-wrap gap-2">
           <Segmented
             size="sm"
@@ -897,7 +897,7 @@ function ClientLog({ c }: { c: ClientSummary }) {
       {entries.length ? (
         <ol className="flex flex-col gap-2">
           {entries.map((e) => (
-            <li key={e.id} className={`flex gap-3 rounded-[16px] px-4 py-2.5 ${e.kind === "incident" ? "bg-error-soft" : "bg-canvas/70"}`}>
+            <li key={e.id} className={`flex gap-3 rounded-ui px-4 py-2.5 ${e.kind === "incident" ? "bg-error-soft" : "bg-canvas/70"}`}>
               <span aria-hidden="true" className="mt-0.5 flex-none text-ink-muted">
                 {e.kind === "incident" ? <AlertIcon size={15} className="text-error" /> : <NoteIcon size={15} />}
               </span>
@@ -942,7 +942,7 @@ function ClientHistory({ list }: { list: Reservation[] }) {
             />
             <Link
               href={paths.reserva(r.code)}
-              className="group flex w-full flex-wrap items-center gap-x-4 gap-y-1 rounded-[16px] bg-canvas/60 px-4 py-3 text-left transition-colors hover:bg-canvas"
+              className="group flex w-full flex-wrap items-center gap-x-4 gap-y-1 rounded-ui bg-canvas/60 px-4 py-3 text-left transition-colors hover:bg-canvas"
             >
               <span className="min-w-[180px] flex-1">
                 <span className="block text-[14px] font-semibold text-ink">

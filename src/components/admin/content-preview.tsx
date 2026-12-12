@@ -91,14 +91,14 @@ export function ContentPreview({
           </span>
         </p>
         <div className="flex items-center gap-1.5">
-          <div role="group" aria-label="Tamaño de la vista previa" className="flex gap-1 rounded-full bg-panel p-1">
+          <div role="group" aria-label="Tamaño de la vista previa" className="flex gap-1 rounded-ui bg-panel p-1">
             {DEVICES.map((d) => (
               <button
                 key={d.id}
                 type="button"
                 aria-pressed={device === d.id}
                 onClick={() => setDevice(d.id)}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors ${device === d.id ? "bg-ink text-paper" : "text-ink-muted hover:text-ink"}`}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-ui px-3 text-[13px] font-semibold transition-colors ${device === d.id ? "bg-sidebar text-white" : "text-ink-muted hover:text-ink"}`}
               >
                 {d.icon}
                 {d.label}
@@ -113,10 +113,10 @@ export function ContentPreview({
         </div>
       </div>
 
-      <div ref={stage} className="relative min-h-0 flex-1 overflow-hidden rounded-[18px] bg-panel">
+      <div ref={stage} className="relative min-h-0 flex-1 overflow-hidden rounded-ui bg-panel">
         <div
           style={{ width: width * scale, height: height * scale }}
-          className={`mx-auto overflow-hidden bg-paper ${device === "mobile" ? "rounded-[18px] ring-1 ring-line" : ""} ${size.w ? "" : "invisible"}`}
+          className={`mx-auto overflow-hidden bg-paper ${device === "mobile" ? "rounded-ui ring-1 ring-line" : ""} ${size.w ? "" : "invisible"}`}
         >
           <iframe
             ref={frame}

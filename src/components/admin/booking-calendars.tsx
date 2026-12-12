@@ -308,7 +308,7 @@ function CalendarRow({
       {upcoming.length > 0 && (
         <ul className="flex flex-wrap gap-1.5" aria-label={`Noches ocupadas en Booking, ${cal.label}`}>
           {upcoming.slice(0, 6).map((s) => (
-            <li key={s.id} className="rounded-full bg-canvas px-2.5 py-0.5 text-[12px] font-semibold text-ink-muted">
+            <li key={s.id} className="rounded-ui bg-canvas px-2.5 py-0.5 text-[12px] font-semibold text-ink-muted">
               {`${fmtDate(s.checkIn)} → ${fmtDate(s.checkOut)}`}
             </li>
           ))}

@@ -34,7 +34,7 @@ export function Delta({
   const good = invert ? !up : up;
   return (
     <span
-      className={`inline-flex flex-none items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-bold whitespace-nowrap tabular-nums ${good ? "bg-success-soft text-success" : "bg-error-soft text-error"}`}
+      className={`inline-flex flex-none items-center gap-1 rounded-ui px-2 py-0.5 text-[11.5px] font-bold whitespace-nowrap tabular-nums ${good ? "bg-success-soft text-success" : "bg-error-soft text-error"}`}
     >
       {up ? <ArrowUpIcon size={11} /> : <ArrowDownIcon size={11} />}
       {unit === "pp" ? `${Math.abs(Math.round(value))} pp` : `${Math.abs(Math.round(value))} %`}

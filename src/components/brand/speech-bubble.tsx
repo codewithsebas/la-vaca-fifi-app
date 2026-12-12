@@ -17,7 +17,7 @@ export function SpeechBubble({ phrases, className = "" }: { phrases: string[]; c
     <div aria-hidden="true" className={`pointer-events-none relative ${className}`}>
       <p
         key={i}
-        className="relative rounded-[22px] border-[3px] border-on-dark bg-card px-5 py-3 text-center font-display text-[clamp(1.05rem,1.6vw,1.35rem)] leading-tight text-on-light shadow-[4px_4px_0_var(--color-on-dark)] motion-safe:animate-bubble-pop"
+        className="relative rounded-ui border-[3px] border-on-dark bg-card px-5 py-3 text-center font-display text-[clamp(1.05rem,1.6vw,1.35rem)] leading-tight text-on-light shadow-[4px_4px_0_var(--color-on-dark)] motion-safe:animate-bubble-pop"
       >
         {phrases[i]}
       </p>

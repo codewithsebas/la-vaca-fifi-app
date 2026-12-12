@@ -95,7 +95,7 @@ export function AccountMenu({ onLogout, compact = false }: { onLogout: () => voi
   const me = data.me;
   const anchor = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  const item = "flex w-full items-center gap-3 rounded-[12px] px-3 py-2.5 text-left text-[14px] font-medium text-ink transition-colors hover:bg-panel";
+  const item = "flex w-full items-center gap-3 rounded-ui px-3 py-2.5 text-left text-[14px] font-medium text-ink transition-colors hover:bg-panel";
   const close = () => setOpen(false);
   const nameTip = useLabelTip(displayName(me));
   return (
@@ -111,7 +111,7 @@ export function AccountMenu({ onLogout, compact = false }: { onLogout: () => voi
         className={
           compact
             ? "grid size-10 flex-none place-items-center rounded-full transition-transform duration-150 motion-safe:active:scale-[.97] pointer-coarse:size-11"
-            : "flex h-12 flex-none items-center gap-2.5 rounded-full border border-line-strong bg-paper/70 py-1 pr-1 pl-1 transition-[border-color,background-color] duration-150 hover:border-ink-subtle hover:bg-paper xl:pr-3.5"
+            : "flex h-12 flex-none items-center gap-2.5 rounded-ui border border-line-strong bg-paper/70 py-1 pr-1 pl-1 transition-[border-color,background-color] duration-150 hover:border-ink-subtle hover:bg-paper xl:pr-3.5"
         }
       >
         <Avatar user={me} size={compact ? 40 : 38} accent="yellow" />
@@ -399,14 +399,14 @@ export function ProfileView() {
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="flex flex-col gap-4">
-          <section aria-label="Tu cuenta" className="relative isolate flex flex-col items-start gap-4 overflow-hidden rounded-[22px] bg-blue p-5 sm:p-6">
+          <section aria-label="Tu cuenta" className="relative isolate flex flex-col items-start gap-4 overflow-hidden rounded-ui bg-blue p-5 sm:p-6">
             <Deco accent="blue" className="-top-8 -right-6 size-[150px] rotate-12" />
             <ProfilePhoto />
             <div className="min-w-0">
               <p className="truncate text-[22px] leading-tight font-bold tracking-[-0.02em] text-ink">{displayName(me)}</p>
               <p className="truncate text-[14px] text-ink/75">{me.email}</p>
             </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-paper/75 px-3 py-1 text-[12.5px] font-semibold text-ink">
+            <span className="inline-flex items-center gap-1.5 rounded-ui bg-paper/75 px-3 py-1 text-[12.5px] font-semibold text-ink">
               <ShieldIcon size={13} />
               {ROLE_LABEL[me.role]}
             </span>

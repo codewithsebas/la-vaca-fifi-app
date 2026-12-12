@@ -88,7 +88,7 @@ export function SyncChip({ compact = false }: { compact?: boolean }) {
       }
       title={c.detail}
       aria-label={`${c.label}. ${c.detail}`}
-      className={`flex h-9 flex-none items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold whitespace-nowrap ${c.tone}`}
+      className={`flex h-9 flex-none items-center gap-1.5 rounded-ui px-3 text-[12.5px] font-semibold whitespace-nowrap ${c.tone}`}
     >
       <c.icon size={14} className={c.spin ? "motion-safe:animate-spin" : ""} />
       <span className={compact ? "max-sm:sr-only" : ""}>{c.label}</span>
@@ -144,14 +144,14 @@ function ConflictCard({ op }: { op: Op }) {
       },
     });
   return (
-    <li className="flex flex-col gap-3 rounded-[18px] bg-error-soft/60 p-4" data-conflict={op.opId}>
+    <li className="flex flex-col gap-3 rounded-ui bg-error-soft/60 p-4" data-conflict={op.opId}>
       <div className="min-w-0">
         <p className="text-[14px] font-semibold text-ink">{op.label}</p>
         <p className="text-[12.5px] text-ink-muted">Hecho el {at(op.occurredAt)}</p>
         <p className="mt-1.5 text-[13.5px] text-ink">{sync.conflictText(op)}</p>
       </div>
       {!!c?.fields?.length && (
-        <dl className="grid grid-cols-[auto_1fr_1fr] gap-x-4 gap-y-1 rounded-[14px] bg-paper/70 px-3 py-2 text-[13px]">
+        <dl className="grid grid-cols-[auto_1fr_1fr] gap-x-4 gap-y-1 rounded-ui bg-paper/70 px-3 py-2 text-[13px]">
           <span className="text-ink-muted">Campo</span>
           <span className="font-semibold text-ink-muted">Lo tuyo</span>
           <span className="font-semibold text-ink-muted">En el servidor</span>
@@ -165,7 +165,7 @@ function ConflictCard({ op }: { op: Op }) {
         </dl>
       )}
       {failed && (
-        <ul className="rounded-[14px] bg-paper/70 px-3 py-2 text-[13px] text-ink">
+        <ul className="rounded-ui bg-paper/70 px-3 py-2 text-[13px] text-ink">
           {failed.map((f) => (
             <li key={f.ref}>
               <strong className="font-semibold">{f.ref}</strong>: {f.error}

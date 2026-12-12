@@ -70,7 +70,7 @@ export function ProofCard({ p, r, showReservation = false }: { p: PaymentProof; 
   const [viewing, setViewing] = useState(false);
   const st = PROOF_STATUS[p.status];
   return (
-    <li className={`flex flex-col gap-2.5 rounded-[18px] p-3.5 ${p.status === "pending" ? "bg-blue-soft" : "bg-canvas/60"}`}>
+    <li className={`flex flex-col gap-2.5 rounded-ui p-3.5 ${p.status === "pending" ? "bg-blue-soft" : "bg-canvas/60"}`}>
       <div className="flex items-start gap-3">
         <span aria-hidden="true" className="grid size-10 flex-none place-items-center rounded-full bg-paper text-ink-muted">
           {p.mime === "application/pdf" ? <FileTextIcon size={18} /> : <ImageIcon size={18} />}
@@ -89,7 +89,7 @@ export function ProofCard({ p, r, showReservation = false }: { p: PaymentProof; 
         </div>
         <Badge tone={st.tone}>{st.label}</Badge>
       </div>
-      {p.note && <p className="rounded-[12px] bg-paper/70 px-3 py-2 text-[13px] text-ink">«{p.note}»</p>}
+      {p.note && <p className="rounded-ui bg-paper/70 px-3 py-2 text-[13px] text-ink">«{p.note}»</p>}
       {p.status === "rejected" && p.reviewNote && <p className="text-[12.5px] text-error">Motivo: {p.reviewNote}</p>}
       <div className="flex flex-wrap gap-2">
         <Button size="sm" icon={<EyeIcon size={14} />} onClick={() => setViewing(true)}>
@@ -157,7 +157,7 @@ function ProofViewer({ p, onClose }: { p: PaymentProof; onClose: () => void }) {
       labelledBy="pv-title"
       dismissOnBackdrop
       initialFocus="#pv-close"
-      className="m-auto flex h-[min(860px,calc(100dvh-32px))] w-[calc(100%-32px)] max-w-[900px] flex-col rounded-[26px] p-0"
+      className="m-auto flex h-[min(860px,calc(100dvh-32px))] w-[calc(100%-32px)] max-w-[900px] flex-col rounded-ui p-0"
     >
       <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
         <div className="min-w-0">
@@ -210,10 +210,10 @@ function ProofViewer({ p, onClose }: { p: PaymentProof; onClose: () => void }) {
             No se pudo abrir el comprobante. Cierra el visor e inténtalo de nuevo.
           </Callout>
         ) : p.mime === "application/pdf" ? (
-          <iframe title={p.fileName} src={state.url} className="size-full rounded-[12px] border border-line bg-white" />
+          <iframe title={p.fileName} src={state.url} className="size-full rounded-ui border border-line bg-white" />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element -- URL firmada temporal: no pasa por el optimizador
-          <img src={state.url} alt={`Comprobante ${p.fileName}`} className="max-h-full max-w-full rounded-[12px] object-contain shadow-panel" />
+          <img src={state.url} alt={`Comprobante ${p.fileName}`} className="max-h-full max-w-full rounded-ui object-contain shadow-panel" />
         )}
       </div>
     </Modal>

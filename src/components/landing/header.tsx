@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSite } from "@/components/site/site-provider";
 import { tel, wa } from "@/lib/format";
 import { Brand, Logo } from "@/components/brand/logo";
-import { MenuIcon, PhoneIcon, SearchIcon, WhatsAppIcon } from "@/components/ui/icons";
+import { LockIcon, MenuIcon, PhoneIcon, SearchIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { onBookingSummary, openBooking, type BookingSummary } from "@/components/landing/booking-bus";
 
 const SECTIONS = [
@@ -15,7 +15,6 @@ const SECTIONS = [
   ["finca", "La finca"],
   ["ubicacion", "Cómo llegar"],
   ["antes-de-venir", "Antes de venir"],
-  ["contacto", "Contacto"],
 ] as const;
 
 // Encabezado de la portada, al estilo de los sitios de alojamiento: barra blanca fija con un filo fino. Marca a la
@@ -87,7 +86,7 @@ export function FifiHeader() {
   }, [open]);
 
   const item = "flex min-h-11 items-center gap-2.5 px-4 text-[.95rem] text-on-light no-underline hover:bg-bg";
-  const pillPart = "flex min-h-9 max-w-[200px] items-center truncate rounded-full px-4 hover:bg-bg";
+  const pillPart = "flex min-h-9 max-w-[200px] items-center truncate rounded-ui px-4 hover:bg-bg";
 
   return (
     <header
@@ -110,7 +109,7 @@ export function FifiHeader() {
         <div
           role="group"
           aria-label="Buscar disponibilidad"
-          className="mx-auto hidden min-h-12 items-center rounded-full border border-(--line-strong) bg-card p-1.5 text-[.9rem] text-on-light shadow-[0_1px_2px_rgb(0_0_0/0.08),0_4px_12px_rgb(0_0_0/0.05)] transition-shadow hover:shadow-[0_2px_4px_rgb(0_0_0/0.18)] md:flex"
+          className="mx-auto hidden min-h-12 items-center rounded-ui border border-(--line-strong) bg-card p-1.5 text-[.9rem] text-on-light shadow-[0_1px_2px_rgb(0_0_0/0.08),0_4px_12px_rgb(0_0_0/0.05)] transition-shadow hover:shadow-[0_2px_4px_rgb(0_0_0/0.18)] md:flex"
         >
           <button type="button" onClick={() => openBooking("dates")} className={pillPart}>
             <span className="font-bold">{summary.dates ?? "Elige tus fechas"}</span>
@@ -127,7 +126,7 @@ export function FifiHeader() {
             type="button"
             aria-label="Ir a la reserva"
             onClick={() => openBooking(null)}
-            className="ml-1 grid size-9 flex-none place-items-center rounded-full bg-cta text-cta-text transition-colors hover:bg-[color-mix(in_srgb,var(--color-cta)_88%,#000)]"
+            className="ml-1 grid size-9 flex-none place-items-center rounded-ui bg-cta text-cta-text transition-colors hover:bg-[color-mix(in_srgb,var(--color-cta)_88%,#000)]"
           >
             <SearchIcon size={16} />
           </button>
@@ -138,7 +137,7 @@ export function FifiHeader() {
             href={wa(c.whatsapp, "Hola, quiero información.")}
             target="_blank"
             rel="noopener"
-            className="hidden min-h-11 items-center gap-2 rounded-full px-4 text-[.92rem] font-bold text-on-light no-underline hover:bg-bg lg:inline-flex"
+            className="hidden min-h-11 items-center gap-2 rounded-ui px-4 text-[.92rem] font-bold text-on-light no-underline hover:bg-bg lg:inline-flex"
           >
             <WhatsAppIcon size={17} />
             Escríbenos
@@ -151,7 +150,7 @@ export function FifiHeader() {
               aria-controls="menu-fifi"
               aria-label={open ? "Cerrar menú" : "Abrir menú"}
               onClick={() => setOpen((v) => !v)}
-              className="flex min-h-12 items-center gap-2.5 rounded-full border border-(--line-strong) bg-card py-1.5 pr-1.5 pl-3.5 text-on-light transition-shadow hover:shadow-[0_2px_4px_rgb(0_0_0/0.18)]"
+              className="flex min-h-12 items-center gap-2.5 rounded-ui border border-(--line-strong) bg-card py-1.5 pr-1.5 pl-3.5 text-on-light transition-shadow hover:shadow-[0_2px_4px_rgb(0_0_0/0.18)]"
             >
               <MenuIcon size={18} />
               <Logo size={32} />
@@ -159,13 +158,16 @@ export function FifiHeader() {
             {open && (
               <div
                 id="menu-fifi"
-                className="absolute top-[calc(100%+8px)] right-0 z-50 flex w-[260px] flex-col overflow-hidden rounded-xl border border-(--line) bg-card py-2 shadow-[0_2px_16px_rgb(0_0_0/0.14)] motion-safe:animate-pop-in"
+                className="absolute top-[calc(100%+8px)] right-0 z-50 flex w-[260px] flex-col overflow-hidden rounded-ui border border-(--line) bg-card py-2 shadow-[0_2px_16px_rgb(0_0_0/0.14)] motion-safe:animate-pop-in"
               >
                 <a href="#reserva" onClick={() => setOpen(false)} className={`${item} font-extrabold`}>
                   Reservar cabaña
                 </a>
                 <Link href="/mi-reserva" onClick={() => setOpen(false)} className={item}>
                   Consultar mi reserva
+                </Link>
+                <Link href="/mi-reserva?accion=cancelar" onClick={() => setOpen(false)} className={item}>
+                  Cancelar mi reserva
                 </Link>
                 <span aria-hidden="true" className="my-2 h-px bg-(--line)" />
                 <nav aria-label="Secciones" className="flex flex-col">
@@ -184,6 +186,18 @@ export function FifiHeader() {
                   <PhoneIcon size={16} />
                   {c.phones[0]}
                 </a>
+                <span aria-hidden="true" className="my-2 h-px bg-(--line)" />
+                {/* Acceso del equipo: el panel pide iniciar sesión. */}
+                <div className="px-3 pb-1">
+                  <Link
+                    href="/admin"
+                    onClick={() => setOpen(false)}
+                    className="flex min-h-11 items-center justify-center gap-2 rounded-ui bg-on-dark px-4 text-[.92rem] font-bold text-card no-underline transition-colors hover:bg-[color-mix(in_srgb,var(--color-on-dark)_86%,#fff)]"
+                  >
+                    <LockIcon size={15} />
+                    Acceder al panel
+                  </Link>
+                </div>
               </div>
             )}
           </div>

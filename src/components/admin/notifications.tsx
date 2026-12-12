@@ -303,7 +303,7 @@ function ReminderList({ items, onPick }: { items: Reminder[]; onPick: (code: str
             type="button"
             onClick={() => onPick(r.code)}
             data-notice={gestureOf(r.icon)}
-            className="flex w-full items-start gap-3 rounded-[14px] px-2.5 py-2 text-left transition-colors hover:bg-panel"
+            className="flex w-full items-start gap-3 rounded-ui px-2.5 py-2 text-left transition-colors hover:bg-panel"
           >
             <span aria-hidden="true" data-notice-icon className={`grid size-8 flex-none place-items-center rounded-full ${r.tone}`}>
               <r.icon size={15} />
@@ -349,13 +349,13 @@ export function NotificationCenter() {
         aria-label={unread.length ? `Notificaciones, ${unread.length} sin leer` : "Notificaciones"}
         data-gesture="bell"
         onClick={() => setOpen(!open)}
-        className="relative grid size-10 flex-none place-items-center rounded-full bg-ink text-paper transition-[background-color,transform] duration-150 hover:bg-ink/85 motion-safe:active:scale-[.97] pointer-coarse:size-11"
+        className="relative grid size-10 flex-none place-items-center rounded-ui bg-sidebar text-white transition-[background-color,transform] duration-150 hover:bg-ink/85 motion-safe:active:scale-[.97] pointer-coarse:size-11"
       >
         <BellIcon size={19} />
         {unread.length > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-pink px-1 text-[10px] leading-none font-bold text-ink tabular-nums ring-2 ring-canvas motion-safe:animate-pop-in"
+            className="absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-ui bg-pink px-1 text-[10px] leading-none font-bold text-ink tabular-nums ring-2 ring-canvas motion-safe:animate-pop-in"
           >
             {unread.length > 9 ? "9+" : unread.length}
           </span>
@@ -419,7 +419,7 @@ export function NotificationCenter() {
                         type="button"
                         onClick={() => pick(n)}
                         data-notice={gestureOf(k.icon)}
-                        className="flex w-full items-start gap-3 rounded-[14px] px-2.5 py-2.5 text-left transition-colors hover:bg-panel"
+                        className="flex w-full items-start gap-3 rounded-ui px-2.5 py-2.5 text-left transition-colors hover:bg-panel"
                       >
                         <span aria-hidden="true" data-notice-icon className={`grid size-8 flex-none place-items-center rounded-full ${k.tone}`}>
                           <k.icon size={15} />
@@ -594,7 +594,7 @@ export function NotificationsView() {
               </ul>
             </Card>
           ))}
-          <Paginator p={paged} noun="avisos" className="rounded-[20px] bg-panel px-4 py-3" />
+          <Paginator p={paged} noun="avisos" className="rounded-ui bg-panel px-4 py-3" />
           {data.notifications.length >= 150 && <p className="text-center text-[12.5px] text-ink-muted">Se muestran los 150 avisos más recientes.</p>}
         </div>
       ) : (
@@ -636,7 +636,7 @@ export function LiveDot({ status }: { status: LiveStatus }) {
   const cls = status === "live" ? "bg-success" : status === "connecting" ? "bg-yellow-deep" : status === "offline" ? "bg-error" : "bg-ink-subtle";
   return (
     <span aria-hidden="true" className="relative inline-flex size-2">
-      {status === "live" && <span className="absolute inset-0 rounded-full bg-success/60 motion-safe:animate-ping" />}
+      {status === "live" && <span className="absolute inset-0 rounded-ui bg-success/60 motion-safe:animate-ping" />}
       <span className={`relative inline-flex size-2 rounded-full ${cls}`} />
     </span>
   );

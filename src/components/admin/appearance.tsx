@@ -90,7 +90,7 @@ export function ThemeMenu({ compact = false }: { compact?: boolean }) {
               role="menuitemradio"
               aria-checked={on}
               onClick={() => pick(o.value)}
-              className={`flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2 text-left transition-colors ${on ? "bg-panel" : "hover:bg-panel/70"}`}
+              className={`flex w-full items-center gap-3 rounded-ui px-2.5 py-2 text-left transition-colors ${on ? "bg-panel" : "hover:bg-panel/70"}`}
             >
               <span aria-hidden="true" className={`grid size-9 flex-none place-items-center rounded-full text-ink ${on ? "bg-pink" : "bg-panel"}`}>
                 <OptIcon size={16} />
@@ -112,7 +112,7 @@ export function ThemeMenu({ compact = false }: { compact?: boolean }) {
 export function ThemeSwitch() {
   const [pref, setPref] = useThemePref();
   return (
-    <div role="radiogroup" aria-label="Apariencia" className="grid grid-cols-3 gap-1 rounded-full bg-panel p-1">
+    <div role="radiogroup" aria-label="Apariencia" className="grid grid-cols-3 gap-1 rounded-ui bg-panel p-1">
       {THEME_OPTIONS.map((o) => {
         const on = o.value === pref;
         const Icon = o.icon;
@@ -123,7 +123,7 @@ export function ThemeSwitch() {
             role="radio"
             aria-checked={on}
             onClick={() => setPref(o.value)}
-            className={`inline-flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-[13px] font-semibold transition-colors duration-150 ${on ? "bg-ink text-paper" : "text-ink-muted hover:text-ink"}`}
+            className={`inline-flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-ui px-2 text-[13px] font-semibold transition-colors duration-150 ${on ? "bg-sidebar text-white" : "text-ink-muted hover:text-ink"}`}
           >
             <Icon size={15} />
             <span className="truncate">{o.label}</span>

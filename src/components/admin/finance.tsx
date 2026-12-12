@@ -183,7 +183,7 @@ function Receivables({
     <li>
       <Link
         href={paths.pagos({ vista: "por-cobrar", tipo, cabana: cabinId || null })}
-        className="flex items-center gap-3 rounded-[18px] bg-paper/70 p-3 pr-3.5 transition-colors hover:bg-paper"
+        className="flex items-center gap-3 rounded-ui bg-paper/70 p-3 pr-3.5 transition-colors hover:bg-paper"
       >
         <span aria-hidden="true" className={`grid size-10 flex-none place-items-center rounded-full text-ink ${ACCENT[accent].bg}`}>
           {icon}
@@ -192,7 +192,7 @@ function Receivables({
           <span className="block text-[14px] font-semibold text-ink">{label}</span>
           <span className="block text-[12.5px] text-ink-muted">{hint}</span>
         </span>
-        <span className="flex-none rounded-full bg-panel px-3 py-1 text-[13px] font-bold text-ink tabular-nums">{cop(amount)}</span>
+        <span className="flex-none rounded-ui bg-panel px-3 py-1 text-[13px] font-bold text-ink tabular-nums">{cop(amount)}</span>
       </Link>
     </li>
   );
@@ -240,7 +240,7 @@ export function RevenueChart({ buckets, deposits, balances }: { buckets: ReturnT
     <Card aria-labelledby="fi-trend" className="flex flex-col gap-5 p-5 sm:p-6">
       <CardHeader id="fi-trend" icon={<TrendIcon size={18} />} accent="pink" title="¿Cuándo entró el dinero?" subtitle={by} />
       {/* Totales del periodo, con el color de cada serie (también sirven de leyenda). */}
-      <dl className="grid grid-cols-3 gap-2 rounded-[18px] bg-paper/60 px-4 py-3">
+      <dl className="grid grid-cols-3 gap-2 rounded-ui bg-paper/60 px-4 py-3">
         {[
           { k: "Total", v: deposits + balances, dot: "" },
           { k: "Abonos", v: deposits, dot: "bg-series-1" },
@@ -303,11 +303,11 @@ export function RevenueChart({ buckets, deposits, balances }: { buckets: ReturnT
                     <span
                       aria-hidden="true"
                       data-bar
-                      className="flex w-full max-w-[18px] flex-col-reverse gap-[3px] overflow-hidden rounded-full transition-[filter] group-hover:brightness-90"
+                      className="flex w-full max-w-[18px] flex-col-reverse gap-[3px] overflow-hidden rounded-ui transition-[filter] group-hover:brightness-90"
                       style={{ height: `${(total / max) * 100}%` }}
                     >
-                      {b.deposit > 0 && <span className="w-full rounded-full bg-series-1" style={{ flex: b.deposit }} />}
-                      {b.balance > 0 && <span className="w-full rounded-full bg-series-2" style={{ flex: b.balance }} />}
+                      {b.deposit > 0 && <span className="w-full rounded-ui bg-series-1" style={{ flex: b.deposit }} />}
+                      {b.balance > 0 && <span className="w-full rounded-ui bg-series-2" style={{ flex: b.balance }} />}
                     </span>
                     {total === 0 && <span aria-hidden="true" className="mb-px block size-1 rounded-full bg-ink/15" />}
                     {i === top && total > 0 && (
@@ -362,22 +362,22 @@ export function StaysMeter({ stays, before, against }: { stays: Fin["stays"]; be
               <strong className="block text-[14px] font-bold text-ink tabular-nums">{cop(stays.value)}</strong>
             </p>
           </div>
-          <span aria-hidden="true" className="block h-2.5 overflow-hidden rounded-full bg-ink/8">
+          <span aria-hidden="true" className="block h-2.5 overflow-hidden rounded-ui bg-ink/8">
             <span className="block h-full rounded-full bg-status-confirmed transition-[width] duration-500" style={{ width: `${pct}%` }} />
           </span>
           <dl className="grid grid-cols-2 gap-2 text-[12.5px]">
-            <div className="rounded-[16px] bg-paper/70 px-3.5 py-2.5">
+            <div className="rounded-ui bg-paper/70 px-3.5 py-2.5">
               <dt className="text-ink-muted">Cobrado</dt>
               <dd className="text-[14px] font-bold text-ink tabular-nums">{cop(stays.received)}</dd>
             </div>
-            <div className="rounded-[16px] bg-paper/70 px-3.5 py-2.5">
+            <div className="rounded-ui bg-paper/70 px-3.5 py-2.5">
               <dt className="text-ink-muted">Falta por cobrar</dt>
               <dd className="text-[14px] font-bold text-ink tabular-nums">{cop(stays.pending)}</dd>
             </div>
           </dl>
         </>
       ) : (
-        <p className="rounded-[16px] border border-dashed border-line-strong px-4 py-3 text-[13px] text-ink-muted">No hay llegadas en este periodo.</p>
+        <p className="rounded-ui border border-dashed border-line-strong px-4 py-3 text-[13px] text-ink-muted">No hay llegadas en este periodo.</p>
       )}
     </Card>
   );
@@ -414,10 +414,10 @@ export function BarList({
           {earning.map((r, i) => {
             const pct = Math.round((r.value / total) * 100);
             return (
-              <li key={r.id} className="flex items-center gap-3 rounded-[16px] bg-paper/60 px-3.5 py-2.5">
+              <li key={r.id} className="flex items-center gap-3 rounded-ui bg-paper/60 px-3.5 py-2.5">
                 <span
                   aria-hidden="true"
-                  className={`grid size-7 flex-none place-items-center rounded-full text-[12px] font-bold ${i === 0 ? "bg-ink text-paper" : "bg-panel text-ink-muted"}`}
+                  className={`grid size-7 flex-none place-items-center rounded-full text-[12px] font-bold ${i === 0 ? "bg-sidebar text-white" : "bg-panel text-ink-muted"}`}
                 >
                   {i + 1}
                 </span>
@@ -441,7 +441,7 @@ export function BarList({
           {none.length > 0 && <li className="px-1 pt-1 text-[12.5px] text-ink-muted">{`Sin ingresos: ${none.map((r) => r.label).join(", ")}.`}</li>}
         </ol>
       ) : (
-        <p className="rounded-[16px] border border-dashed border-line-strong px-4 py-3 text-[13px] text-ink-muted">Sin ingresos en este periodo.</p>
+        <p className="rounded-ui border border-dashed border-line-strong px-4 py-3 text-[13px] text-ink-muted">Sin ingresos en este periodo.</p>
       )}
     </Card>
   );
@@ -464,10 +464,7 @@ function LatestPayments({ payments, href }: { payments: Fin["payments"]; href: s
         <ul className="flex flex-col gap-2">
           {payments.slice(0, 8).map((p, i) => (
             <li key={`${p.r.code}:${p.date}:${i}`}>
-              <Link
-                href={paths.reserva(p.r.code)}
-                className="flex items-center gap-3 rounded-[16px] bg-paper/60 px-3.5 py-2.5 transition-colors hover:bg-paper"
-              >
+              <Link href={paths.reserva(p.r.code)} className="flex items-center gap-3 rounded-ui bg-paper/60 px-3.5 py-2.5 transition-colors hover:bg-paper">
                 <span
                   aria-hidden="true"
                   className={`grid size-9 flex-none place-items-center rounded-full text-ink ${p.kind === "deposit" ? "bg-yellow" : "bg-green"}`}
@@ -478,13 +475,13 @@ function LatestPayments({ payments, href }: { payments: Fin["payments"]; href: s
                   <span className="block truncate text-[13.5px] font-semibold text-ink">{p.r.guest.fullName}</span>
                   <span className="block truncate text-[12px] text-ink-muted">{`${p.kind === "deposit" ? "Abono" : "Saldo"} · ${cabinLabel(p.r.cabinTypeId, p.r.unit)} · ${fmtDate(p.date)}`}</span>
                 </span>
-                <span className="flex-none rounded-full bg-panel px-3 py-1 text-[13px] font-bold text-ink tabular-nums">{cop(p.amount)}</span>
+                <span className="flex-none rounded-ui bg-panel px-3 py-1 text-[13px] font-bold text-ink tabular-nums">{cop(p.amount)}</span>
               </Link>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="rounded-[16px] border border-dashed border-line-strong px-4 py-3 text-[13px] text-ink-muted">No hay pagos en este periodo.</p>
+        <p className="rounded-ui border border-dashed border-line-strong px-4 py-3 text-[13px] text-ink-muted">No hay pagos en este periodo.</p>
       )}
       {payments.length > 8 && (
         <Link href={href} className={buttonClass("secondary", "sm", "self-start")}>

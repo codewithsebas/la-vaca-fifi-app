@@ -11,7 +11,7 @@ import { ACCENT, Deco, PageSkeleton, Skeleton, type Accent, type DecoShape } fro
 
 // Bloque gris sobre las tarjetas de color (un poco más marcado que sobre el fondo crema).
 const OnColor = ({ className = "" }: { className?: string }) => (
-  <span aria-hidden="true" className={`block animate-pulse-soft rounded-full bg-ink/12 ${className}`} />
+  <span aria-hidden="true" className={`block animate-pulse-soft rounded-ui bg-ink/12 ${className}`} />
 );
 
 /* ───────────── Marco del panel ───────────── */
@@ -35,7 +35,7 @@ export function PanelSkeleton() {
           <div className="flex min-w-0 items-center gap-2">
             <span className="grid size-10 flex-none place-items-center rounded-full bg-ink" />
             <Logo size={32} eager />
-            <Skeleton className="h-4 w-28 rounded-full max-[400px]:hidden" />
+            <Skeleton className="h-4 w-28 rounded-ui max-[400px]:hidden" />
           </div>
           <div className="flex items-center gap-1.5">
             {[0, 1, 2, 3].map((i) => (
@@ -45,20 +45,20 @@ export function PanelSkeleton() {
         </header>
         {/* Escritorio */}
         <header aria-hidden="true" className="admin-surface sticky top-0 z-20 hidden flex-none items-center gap-4 px-8 pt-4 pb-3 lg:flex">
-          <div className="flex h-12 w-full max-w-[620px] min-w-0 items-center gap-2 rounded-full border border-line-strong bg-paper/70 py-1 pr-4 pl-1">
+          <div className="flex h-12 w-full max-w-[620px] min-w-0 items-center gap-2 rounded-ui border border-line-strong bg-paper/70 py-1 pr-4 pl-1">
             <span className="size-10 flex-none rounded-full bg-ink" />
-            <Skeleton className="h-3.5 w-[min(320px,60%)] rounded-full" />
+            <Skeleton className="h-3.5 w-[min(320px,60%)] rounded-ui" />
           </div>
           <div className="ml-auto flex items-center gap-2">
-            <Skeleton className="h-9 w-[104px] rounded-full" />
+            <Skeleton className="h-9 w-[104px] rounded-ui" />
             <span className="size-10 rounded-full bg-ink" />
             <span className="size-10 rounded-full bg-ink" />
             <span className="size-10 rounded-full bg-ink" />
-            <div className="flex h-12 items-center gap-2.5 rounded-full border border-line-strong bg-paper/70 py-1 pr-1 pl-1 xl:pr-3.5">
+            <div className="flex h-12 items-center gap-2.5 rounded-ui border border-line-strong bg-paper/70 py-1 pr-1 pl-1 xl:pr-3.5">
               <Skeleton className="size-[38px] rounded-full" />
               <span className="hidden flex-col gap-1.5 xl:flex">
-                <Skeleton className="h-3 w-24 rounded-full" />
-                <Skeleton className="h-2.5 w-16 rounded-full" />
+                <Skeleton className="h-3 w-24 rounded-ui" />
+                <Skeleton className="h-2.5 w-16 rounded-ui" />
               </span>
             </div>
           </div>
@@ -71,7 +71,7 @@ export function PanelSkeleton() {
             <DashboardSkeleton />
           ) : (
             <>
-              <Skeleton className="-mb-2 h-3.5 w-48 rounded-full" />
+              <Skeleton className="-mb-2 h-3.5 w-48 rounded-ui" />
               <PageSkeleton />
             </>
           )}
@@ -89,7 +89,7 @@ function SidebarSkeleton({ mini }: { mini: boolean }) {
   let k = 0;
   return (
     <aside aria-hidden="true" className="sticky top-0 z-40 hidden h-dvh w-(--admin-sidebar) flex-none p-3 lg:block">
-      <div className="admin-dark relative flex h-full flex-col overflow-hidden rounded-[28px] bg-sidebar text-white">
+      <div className="admin-dark relative flex h-full flex-col overflow-hidden rounded-ui bg-sidebar text-white">
         <div className={`flex min-w-0 items-center gap-3 pt-6 pb-5 ${mini ? "justify-center px-2" : "px-5"}`}>
           {mini ? <Logo size={32} eager /> : <Brand size={40} wordSize="1.1rem" eyebrowSize=".47rem" eyebrow="cabañas · restaurante" eager />}
         </div>
@@ -99,18 +99,18 @@ function SidebarSkeleton({ mini }: { mini: boolean }) {
               {mini ? (
                 gi > 0 && <span className="mx-auto mb-2 block h-px w-6 bg-white/12" />
               ) : (
-                <span className="mx-3.5 mt-1 mb-2 block h-2.5 w-16 animate-pulse-soft rounded-full bg-white/10" />
+                <span className="mx-3.5 mt-1 mb-2 block h-2.5 w-16 animate-pulse-soft rounded-ui bg-white/10" />
               )}
               {Array.from({ length: n }, (_, i) => {
                 const w = widths[k++ % widths.length];
                 return mini ? (
                   <span key={i} className="mx-auto grid size-10 place-items-center">
-                    <span className="size-[19px] animate-pulse-soft rounded-md bg-white/14" />
+                    <span className="size-[19px] animate-pulse-soft rounded-ui bg-white/14" />
                   </span>
                 ) : (
                   <span key={i} className="flex min-h-[38px] items-center gap-3 px-3.5 py-1.5">
-                    <span className="size-[19px] flex-none animate-pulse-soft rounded-md bg-white/14" />
-                    <span className={`h-3 animate-pulse-soft rounded-full bg-white/12 ${w}`} />
+                    <span className="size-[19px] flex-none animate-pulse-soft rounded-ui bg-white/14" />
+                    <span className={`h-3 animate-pulse-soft rounded-ui bg-white/12 ${w}`} />
                   </span>
                 );
               })}
@@ -141,11 +141,11 @@ function CardFrame({
   children: ReactNode;
 }) {
   return (
-    <div className={`relative isolate flex min-h-[200px] min-w-0 flex-col gap-4 overflow-hidden rounded-[24px] p-5 ${ACCENT[accent].bg} ${className}`}>
+    <div className={`relative isolate flex min-h-[200px] min-w-0 flex-col gap-4 overflow-hidden rounded-ui p-5 ${ACCENT[accent].bg} ${className}`}>
       <Deco accent={accent} shape={shape} className="-top-7 -right-7 size-[140px] rotate-[16deg]" />
       <div className="flex items-start justify-between gap-3">
         <p className="text-[17px] leading-tight font-semibold tracking-[-0.01em] text-ink">{title}</p>
-        {action && <span className="h-[26px] w-[84px] animate-pulse-soft rounded-full bg-paper/60" />}
+        {action && <span className="h-[26px] w-[84px] animate-pulse-soft rounded-ui bg-paper/60" />}
       </div>
       {children}
     </div>
@@ -166,13 +166,13 @@ function StatSk({ strong = false, wide = false }: { strong?: boolean; wide?: boo
 function RowSk({ accent, i }: { accent: Accent; i: number }) {
   const name = ["w-[52%]", "w-[40%]", "w-[60%]", "w-[46%]"][i % 4];
   return (
-    <li className="flex min-w-0 items-center gap-3 rounded-[18px] bg-panel py-2.5 pr-3 pl-2.5">
+    <li className="flex min-w-0 items-center gap-3 rounded-ui bg-panel py-2.5 pr-3 pl-2.5">
       <span className={`size-10 flex-none animate-pulse-soft rounded-full opacity-70 ${ACCENT[accent].bg}`} />
       <span className="flex min-w-0 flex-1 flex-col gap-2">
-        <Skeleton className={`h-3.5 rounded-full ${name}`} />
-        <Skeleton className="h-3 w-[70%] rounded-full" />
+        <Skeleton className={`h-3.5 rounded-ui ${name}`} />
+        <Skeleton className="h-3 w-[70%] rounded-ui" />
       </span>
-      <span className="h-[26px] w-14 flex-none animate-pulse-soft rounded-full bg-paper" />
+      <span className="h-[26px] w-14 flex-none animate-pulse-soft rounded-ui bg-paper" />
     </li>
   );
 }
@@ -182,7 +182,7 @@ function HeadSk({ title, right }: { title: string; right?: ReactNode }) {
   return (
     <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <p className="flex items-center gap-2 text-[18px] leading-tight font-semibold tracking-[-0.015em] text-ink">
-        {title} <Skeleton className="h-5 w-7 rounded-full" />
+        {title} <Skeleton className="h-5 w-7 rounded-ui" />
       </p>
       {right}
     </div>
@@ -198,12 +198,12 @@ export function DashboardSkeleton() {
       <div className="flex min-w-0 flex-col gap-7">
         {/* Saludo y resumen del día */}
         <div className="flex flex-col gap-3">
-          <Skeleton className="h-[28px] w-56 rounded-full" />
-          <Skeleton className="h-4 w-[min(520px,100%)] rounded-full" />
+          <Skeleton className="h-[28px] w-56 rounded-ui" />
+          <Skeleton className="h-4 w-[min(520px,100%)] rounded-ui" />
           {/* Sin la columna derecha (pantallas medianas y pequeñas), los botones van bajo el saludo. */}
           <div className="mt-1 flex gap-2 xl:hidden">
-            <span className="h-10 w-[132px] rounded-full border border-line-strong bg-paper/70" />
-            <span className="h-10 w-[150px] rounded-full bg-ink" />
+            <span className="h-10 w-[132px] rounded-ui border border-line-strong bg-paper/70" />
+            <span className="h-10 w-[150px] rounded-ui bg-ink" />
           </div>
         </div>
 
@@ -289,9 +289,9 @@ export function DashboardSkeleton() {
             title="Movimiento de hoy"
             right={
               <div className="flex gap-1.5">
-                <span className="h-8 w-14 rounded-full bg-ink/80" />
+                <span className="h-8 w-14 rounded-ui bg-ink/80" />
                 {[84, 76, 96].map((w) => (
-                  <span key={w} className="h-8 rounded-full border border-dashed border-line-strong" style={{ width: w }} />
+                  <span key={w} className="h-8 rounded-ui border border-dashed border-line-strong" style={{ width: w }} />
                 ))}
               </div>
             }
@@ -302,13 +302,13 @@ export function DashboardSkeleton() {
               <RowSk accent="pink" i={1} />
               <RowSk accent="pink" i={2} />
             </ul>
-            <div className="flex min-w-0 flex-col gap-4 rounded-[22px] bg-pink/70 p-5">
+            <div className="flex min-w-0 flex-col gap-4 rounded-ui bg-pink/70 p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-col gap-2">
                   <OnColor className="h-4 w-40" />
                   <OnColor className="h-3 w-28" />
                 </div>
-                <span className="h-[26px] w-16 animate-pulse-soft rounded-full bg-paper/80" />
+                <span className="h-[26px] w-16 animate-pulse-soft rounded-ui bg-paper/80" />
               </div>
               <div className="flex gap-1.5">
                 <OnColor className="h-6 w-24" />
@@ -323,8 +323,8 @@ export function DashboardSkeleton() {
                 ))}
               </div>
               <div className="mt-auto flex gap-2">
-                <span className="h-8 w-32 rounded-full bg-ink/85" />
-                <span className="h-8 w-28 animate-pulse-soft rounded-full bg-paper/60" />
+                <span className="h-8 w-32 rounded-ui bg-ink/85" />
+                <span className="h-8 w-28 animate-pulse-soft rounded-ui bg-paper/60" />
               </div>
             </div>
           </div>
@@ -332,7 +332,7 @@ export function DashboardSkeleton() {
 
         {/* Pagos por completar */}
         <div className="flex min-w-0 flex-col gap-3">
-          <HeadSk title="Pagos por completar" right={<Skeleton className="h-3.5 w-16 rounded-full" />} />
+          <HeadSk title="Pagos por completar" right={<Skeleton className="h-3.5 w-16 rounded-ui" />} />
           <ul className="flex flex-col gap-2">
             <RowSk accent="yellow" i={0} />
             <RowSk accent="green" i={3} />
@@ -345,12 +345,12 @@ export function DashboardSkeleton() {
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <Skeleton className="size-8 rounded-full" />
-            <span className="h-7 w-36 animate-pulse-soft rounded-full bg-ink/80" />
+            <span className="h-7 w-36 animate-pulse-soft rounded-ui bg-ink/80" />
             <Skeleton className="size-8 rounded-full" />
           </div>
           <div className="grid grid-cols-7 gap-y-1">
             {["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"].map((w) => (
-              <span key={w} className="mx-auto mb-1 rounded-full bg-panel px-1.5 py-0.5 text-[11px] font-semibold text-ink-muted">
+              <span key={w} className="mx-auto mb-1 rounded-ui bg-panel px-1.5 py-0.5 text-[11px] font-semibold text-ink-muted">
                 {w}
               </span>
             ))}
@@ -363,7 +363,7 @@ export function DashboardSkeleton() {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="h-12 flex-1 rounded-full bg-ink" />
+          <span className="h-12 flex-1 rounded-ui bg-ink" />
           <span className="size-12 rounded-full border border-line-strong bg-paper/70" />
           <span className="size-12 rounded-full border border-line-strong bg-paper/70" />
         </div>
@@ -372,10 +372,10 @@ export function DashboardSkeleton() {
         <div className="flex flex-col gap-3">
           <div className="flex items-end justify-between gap-3">
             <div className="flex flex-col gap-2">
-              <Skeleton className="h-5 w-24 rounded-full" />
-              <Skeleton className="h-3 w-28 rounded-full" />
+              <Skeleton className="h-5 w-24 rounded-ui" />
+              <Skeleton className="h-3 w-28 rounded-ui" />
             </div>
-            <span className="h-8 w-[112px] rounded-full bg-ink/85" />
+            <span className="h-8 w-[112px] rounded-ui bg-ink/85" />
           </div>
           <div className="flex items-center gap-2 py-1">
             <span className="w-[46px] flex-none">
@@ -387,19 +387,19 @@ export function DashboardSkeleton() {
             {(["blue", "pink", "pink"] as Accent[]).map((a, i) => (
               <li key={i} className="flex items-start gap-2">
                 <span className="w-[46px] flex-none pt-4">
-                  <Skeleton className="h-3 w-9 rounded-full" />
+                  <Skeleton className="h-3 w-9 rounded-ui" />
                 </span>
-                <span className="flex min-w-0 flex-1 items-center gap-3 rounded-[18px] bg-panel p-3">
+                <span className="flex min-w-0 flex-1 items-center gap-3 rounded-ui bg-panel p-3">
                   <span className={`size-9 flex-none animate-pulse-soft rounded-full opacity-70 ${ACCENT[a].bg}`} />
                   <span className="flex min-w-0 flex-1 flex-col gap-2">
-                    <Skeleton className={`h-3.5 rounded-full ${["w-[60%]", "w-[48%]", "w-[66%]"][i]}`} />
-                    <Skeleton className="h-3 w-[80%] rounded-full" />
+                    <Skeleton className={`h-3.5 rounded-ui ${["w-[60%]", "w-[48%]", "w-[66%]"][i]}`} />
+                    <Skeleton className="h-3 w-[80%] rounded-ui" />
                   </span>
                 </span>
               </li>
             ))}
           </ol>
-          <span className="h-12 w-full rounded-full bg-ink" />
+          <span className="h-12 w-full rounded-ui bg-ink" />
         </div>
 
         {/* Próximas llegadas */}
