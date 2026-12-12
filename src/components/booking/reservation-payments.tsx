@@ -155,6 +155,24 @@ export function PaymentStage({ r, onRefresh }: { r: PublicReservation; onRefresh
             </p>
           </Panel>
         );
+      // Confirmada desde que se hizo y todavía sin pagos: la cabaña ya es suya; falta pagar el abono.
+      if (!m.paid)
+        return (
+          <Panel t="ok" eyebrow="Pago pendiente" title="Tu reserva está confirmada">
+            <p className="font-semibold">La cabaña es tuya para esas fechas. Paga el abono para completar tu reserva.</p>
+            <Amounts
+              rows={[
+                { k: "Valor total", v: m.total },
+                { k: `Abono (${depositPctOf(r.quote)} %)`, v: m.deposit, strong: true },
+              ]}
+            />
+            <p className="text-[.92rem] font-semibold">
+              {transfer ? `Paga por transferencia: ${transfer}. ` : ""}Después envíanos el comprobante. El abono no es reembolsable; el saldo lo pagas antes de
+              llegar o en recepción.
+            </p>
+            {whatsapp(`Hola, quiero pagar el abono de mi reserva ${r.code}.`)}
+          </Panel>
+        );
       return (
         <Panel t="ok" eyebrow="Abono recibido" title="Tu reserva está confirmada">
           <Amounts

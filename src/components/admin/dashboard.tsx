@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/icons";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Combobox } from "@/components/ui/combobox";
-import { balanceDue, delta, paymentsOf, pendingOf, recordsByCode, valueOf } from "@/lib/admin-metrics";
+import { awaitingDeposit, balanceDue, delta, paymentsOf, pendingOf, recordsByCode, valueOf } from "@/lib/admin-metrics";
 import { can } from "@/lib/permissions";
 import { BLOCKING_STATUSES, busyBlocks, isFromBooking, staysWithoutData } from "@/lib/booking";
 import { MONTHS, MS, addDays, cop, countdown, fmtDate, fmtFullDate, nightsBetween, parseISO, plural, waTo } from "@/lib/format";
@@ -106,9 +106,10 @@ export function Dashboard() {
   const upcoming = R.filter((r) => r.checkIn > today && r.checkIn <= addDays(today, 7) && ARRIVING.includes(r.status)).sort((a, b) =>
     a.checkIn < b.checkIn ? -1 : 1,
   );
-  // Pagos por completar: abonos de reservas sin confirmar (la llegada más cercana primero) y saldos de huéspedes en estadía.
-  const deadlineOf = (r: Reservation) => (r.status === "pending_deposit" ? r.depositDueAt : "");
-  const pend = R.filter((r) => r.status === "pending_deposit" || balanceDue(r)).sort((a, b) => (deadlineOf(a) < deadlineOf(b) ? -1 : 1));
+  // Pagos por completar: abonos (de reservas sin confirmar o confirmadas sin pagos, la llegada más cercana primero) y saldos
+  // de huéspedes en estadía.
+  const deadlineOf = (r: Reservation) => (r.status === "pending_deposit" ? r.depositDueAt : awaitingDeposit(r) ? r.checkIn : "");
+  const pend = R.filter((r) => r.status === "pending_deposit" || awaitingDeposit(r) || balanceDue(r)).sort((a, b) => (deadlineOf(a) < deadlineOf(b) ? -1 : 1));
 
   const todo = [
     arr.length ? plural(arr.length, "llegada por recibir", "llegadas por recibir") : "",
@@ -294,8 +295,8 @@ function Highlights({ arr, dep, pend }: { arr: Reservation[]; dep: Reservation[]
   const avg7 = Math.round(week.reduce((s, d) => s + d.pc, 0) / week.length);
   const max30 = Math.max(...span.slice(14).map((d) => d.pc));
 
-  const deposits = pend.filter((r) => r.status === "pending_deposit");
-  const balances = pend.filter((r) => r.status !== "pending_deposit");
+  const deposits = pend.filter((r) => !balanceDue(r));
+  const balances = pend.filter((r) => balanceDue(r));
   const proofs = data.proofs.filter((p) => p.status === "pending").length;
   const toCollect = data.reservations.reduce((s, r) => s + pendingOf(r).total, 0);
   const depositSum = data.reservations.reduce((s, r) => s + pendingOf(r).deposit, 0);
@@ -930,6 +931,8 @@ function PendingList({ pend }: { pend: Reservation[] }) {
                 </Badge>
               ) : bd ? (
                 <Chip>{cop(bd.amount)}</Chip>
+              ) : !deadline ? (
+                <Chip>{x.deposit}</Chip>
               ) : (
                 <span
                   className={`inline-flex flex-none items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold tabular-nums ${minutes < 10 ? "bg-error-soft text-error" : "bg-paper text-ink"}`}

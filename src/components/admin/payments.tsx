@@ -4,7 +4,7 @@
 // El análisis (tendencias, comparaciones, distribución) vive en Finanzas.
 import Link from "next/link";
 import { ClockIcon, DownloadIcon, FileTextIcon, HomeIcon, TrendIcon, WalletIcon } from "@/components/ui/icons";
-import { balanceDue, finance, pendingOf, paymentsOf, recordsByCode, type Payment } from "@/lib/admin-metrics";
+import { awaitingDeposit, balanceDue, finance, pendingOf, paymentsOf, recordsByCode, type Payment } from "@/lib/admin-metrics";
 import { cop, download, fmtDate, plural } from "@/lib/format";
 import type { Reservation } from "@/lib/types";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -331,7 +331,9 @@ function DueTab({ rows }: { rows: Reservation[] }) {
       ? "Sin confirmar, no aparta las fechas"
       : balanceDue(r)
         ? "En estadía, saldo por cobrar"
-        : "Saldo antes de llegar o en recepción";
+        : awaitingDeposit(r)
+          ? "Confirmada, abono por cobrar"
+          : "Saldo antes de llegar o en recepción";
   };
 
   return (

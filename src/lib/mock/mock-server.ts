@@ -732,7 +732,7 @@ async function handle(method: string, path: string, opts: MockRequest): Promise<
       ...body,
       code: newReservationCode(),
       unit,
-      status: "pending_deposit",
+      status: "confirmed", // como en la base de datos: la reserva de la web aparta su cabaña de una vez
       quote: quoteFor(db, body.cabinTypeId, body.checkIn, body.checkOut, body.adults + body.children),
       depositDueAt: depositDueAt(body.checkIn),
       createdAt: new Date().toISOString(),

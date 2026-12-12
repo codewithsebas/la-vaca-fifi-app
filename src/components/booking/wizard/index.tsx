@@ -413,8 +413,8 @@ export function ReservationWizard() {
     setSubmitError(null);
     const b = body();
     try {
-      // Se retienen las fechas (la base de datos impide que otra persona tome la misma cabaña). La reserva no queda
-      // confirmada aquí: el huésped paga el abono por transferencia y el equipo la confirma.
+      // La reserva queda confirmada y toma su cabaña (la base de datos impide que otra persona tome la misma cabaña en
+      // esas noches). El abono y el saldo se pagan después, por transferencia o en recepción.
       const r = await api.createReservation(b);
       if (r.status === 201) {
         const held = r.data as PublicReservation;
@@ -518,9 +518,7 @@ export function ReservationWizard() {
     { k: "Huéspedes", v: `${plural(adults, "adulto", "adultos")}${children ? ` · ${plural(children, "niño", "niños")}` : ""}` },
   ];
   const sumTotal = q ? cop(q.total) : "—";
-  const depositLine = q
-    ? `Para confirmar: abono de ${cop(q.deposit)} (saldo ${cop(q.balance)}) o el total de una vez.`
-    : "Elige fechas y cabaña para ver el total.";
+  const depositLine = q ? `Abono de ${cop(q.deposit)} (saldo ${cop(q.balance)}) o el total de una vez.` : "Elige fechas y cabaña para ver el total.";
   const errText = {
     network: "No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
     "429": "Recibimos demasiados intentos seguidos. Espera un momento y vuelve a intentarlo.",
@@ -1222,9 +1220,7 @@ export function ReservationWizard() {
                   <dt className="dotted-top pt-2.5 font-extrabold">Total</dt>
                   <dd className="dotted-top display pt-2.5 text-right text-[2rem] leading-none">{cop(q?.total)}</dd>
                 </dl>
-                <p className="text-[.92rem] font-semibold">
-                  {`Abono para confirmar (${c.depositPct} %): ${cop(q?.deposit)}. Lo que pagues para confirmar no es reembolsable.`}
-                </p>
+                <p className="text-[.92rem] font-semibold">{`Abono (${c.depositPct} %): ${cop(q?.deposit)}. El abono no es reembolsable.`}</p>
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-2.5 rounded-md bg-card-muted px-4 py-3.5 text-[.9rem]">
                   {[
                     { k: "Huésped", v: f.fullName },
@@ -1295,7 +1291,7 @@ export function ReservationWizard() {
                 )}
               </div>
               <p className="rounded-lg bg-surface px-5 py-4 text-[.92rem] font-semibold">
-                {`Al enviar, registramos tu reserva. Tus fechas se aseguran cuando recibamos el abono por transferencia: envíanos el comprobante y la confirmamos. Si alguien paga esas fechas antes, te movemos a las próximas libres con el mismo valor.`}
+                {`Al enviar, tu reserva queda confirmada y la cabaña es tuya para esas fechas. Después paga el abono por transferencia y envíanos el comprobante; el saldo, antes de llegar o en recepción.`}
               </p>
               <div className="flex flex-wrap justify-between gap-3">
                 <button type="button" onClick={back} disabled={submitting} className={backBtn}>
@@ -1309,7 +1305,7 @@ export function ReservationWizard() {
                   className={`btn btn-highlight min-h-[60px] gap-3 px-[34px] text-[1.05rem] ${submitting ? "cursor-progress opacity-70" : ""}`}
                 >
                   {submitting && <span aria-hidden="true" className="size-5 animate-spin-fast rounded-full border-3 border-on-light border-r-transparent" />}
-                  {submitting ? "Apartando tus fechas…" : "Apartar mis fechas"}
+                  {submitting ? "Confirmando tu reserva…" : "Confirmar reserva"}
                 </button>
               </div>
             </section>
@@ -1334,7 +1330,7 @@ export function ReservationWizard() {
             <strong className="display text-[1.9rem] leading-none">{sumTotal}</strong>
             <span className="text-[.86rem]">{depositLine}</span>
           </div>
-          <p className="text-[.8rem] text-on-dark-muted">{`Tus fechas se aseguran cuando recibimos el abono del ${c.depositPct} % o el total. La reserva se confirma con ese pago.`}</p>
+          <p className="text-[.8rem] text-on-dark-muted">{`Tu reserva queda confirmada al enviarla. El abono del ${c.depositPct} % no es reembolsable.`}</p>
         </aside>
       </div>
 

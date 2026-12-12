@@ -654,7 +654,7 @@ export function BookingWidget() {
             {s.error}
           </p>
         )}
-        <p className="text-center text-[.82rem] text-on-light-muted">La reserva se confirma con un abono del {c.depositPct} % (no reembolsable).</p>
+        <p className="text-center text-[.82rem] text-on-light-muted">Reserva confirmada al instante · abono del {c.depositPct} % (no reembolsable).</p>
 
         {/* Desglose del total */}
         {nights > 0 && status !== "full" && status !== "error" && (

@@ -33,7 +33,10 @@ const PROOF_STATUS: Record<PaymentProof["status"], { label: string; tone: Tone }
 function useProofReview() {
   const { ask } = useAdmin();
   const approve = (p: PaymentProof, r?: Reservation) => {
-    const canConfirm = r?.status === "pending_deposit" || r?.status === "expired";
+    const pending = r?.status === "pending_deposit" || r?.status === "expired";
+    // Las reservas nuevas nacen confirmadas: el comprobante registra su abono si todavía no tienen pagos.
+    const unpaidConfirmed = (r?.status === "confirmed" || r?.status === "rescheduled") && !r.depositPaidAt && !r.paid;
+    const canConfirm = pending || unpaidConfirmed;
     ask({
       title: "Aprobar comprobante",
       text: r ? `${r.code} · ${r.guest.fullName}` : p.reservationCode,
@@ -41,7 +44,7 @@ function useProofReview() {
       okLabel: "Aprobar",
       done: "Comprobante aprobado",
       option: canConfirm,
-      optionLabel: canConfirm ? "Confirmar la reserva y registrar el abono como recibido" : undefined,
+      optionLabel: pending ? "Confirmar la reserva y registrar el abono como recibido" : canConfirm ? "Registrar el abono como recibido" : undefined,
       run: (cf) => api.admin.reviewProof({ id: p.id, decision: "approve", note: "", confirmReservation: !!cf.option }),
     });
   };

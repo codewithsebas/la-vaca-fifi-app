@@ -23,8 +23,9 @@ export const GET = route(async (req: NextRequest) => {
 });
 
 // POST /api/admin/proofs { id, decision, note, confirmReservation } → aprueba o rechaza.
-// Aprobar con confirmReservation registra el abono como pago recibido y confirma la reserva (si estaba pendiente o vencida),
-// con las mismas reglas que un pago registrado desde la ficha (y el mismo correo de confirmación).
+// Aprobar con confirmReservation registra el abono como pago recibido: confirma la reserva si estaba pendiente o vencida
+// (con el correo de confirmación) o, si ya nació confirmada y no tiene pagos, solo registra el abono. Mismas reglas que un
+// pago registrado desde la ficha.
 export const POST = syncRoute(async (req: NextRequest) => {
   const { sb, uid, error } = await requireStaff();
   if (error) return error;
@@ -40,8 +41,9 @@ export const POST = syncRoute(async (req: NextRequest) => {
 
   const approve = b.decision === "approve";
   if (approve && b.confirmReservation) {
-    const { data: r } = await sb.from("reservations").select("status, deposit_paid_at").eq("code", proof.reservation_code).single().throwOnError();
-    if ((r.status === "pending_deposit" || r.status === "expired") && !r.deposit_paid_at) {
+    const { data: r } = await sb.from("reservations").select("status, deposit_paid_at, paid_amount").eq("code", proof.reservation_code).single().throwOnError();
+    const unpaid = (r.status === "pending_deposit" || r.status === "expired" || r.status === "confirmed" || r.status === "rescheduled") && !r.deposit_paid_at;
+    if (unpaid && r.paid_amount === 0) {
       const { error: payErr } = await sb.rpc("register_manual_payment", {
         p_code: proof.reservation_code,
         p_kind: "deposit",

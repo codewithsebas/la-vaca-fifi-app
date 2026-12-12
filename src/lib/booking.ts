@@ -23,7 +23,8 @@ import type {
 } from "@/lib/types";
 
 export const ACTIVE_STATUSES: ReservationStatus[] = ["pending_deposit", "confirmed", "rescheduled", "checked_in"];
-// Las que apartan fechas. Una reserva sin abono (pending_deposit) sigue activa pero no ocupa: sus fechas quedan libres y,
+// Las que apartan fechas. Las reservas nuevas (web y panel) nacen confirmadas. Una pendiente de abono (pending_deposit,
+// solo las anteriores al 12/12/2026) sigue activa pero no ocupa: sus fechas quedan libres y,
 // si otra las paga, la base de datos la corre a las próximas libres (migración 20261107000000_reservas_sin_plazo).
 export const BLOCKING_STATUSES: ReservationStatus[] = ["confirmed", "rescheduled", "checked_in"];
 
