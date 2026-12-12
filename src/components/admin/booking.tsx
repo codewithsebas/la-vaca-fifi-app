@@ -205,7 +205,7 @@ function PendingCard({
     });
 
   return (
-    <li className="flex flex-col gap-3 rounded-[18px] bg-blue-soft p-3.5">
+    <li className="flex flex-col gap-3 rounded-ui bg-blue-soft p-3.5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-[15px] font-semibold text-ink">{item.guest}</p>

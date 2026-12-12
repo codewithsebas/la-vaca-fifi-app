@@ -112,7 +112,7 @@ export function ServicesManager() {
             }
           />
           {services.length ? (
-            <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-[18px] bg-canvas/60">
+            <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-ui bg-canvas/60">
               {services.map((s, i) => (
                 <li key={s.id} className={`flex items-center gap-3 px-3 py-2.5 transition-opacity sm:px-4 ${s.visible ? "" : "bg-ink/4"}`}>
                   <span
@@ -225,7 +225,7 @@ function ServiceEditor({
   }
 
   return (
-    <Modal onClose={onClose} labelledBy="sv-ed-title" initialFocus="[data-autofocus]" className="m-auto w-[calc(100%-32px)] max-w-[860px] rounded-[26px] p-0">
+    <Modal onClose={onClose} labelledBy="sv-ed-title" initialFocus="[data-autofocus]" className="m-auto w-[calc(100%-32px)] max-w-[860px] rounded-ui p-0">
       <div className="grid grid-cols-1 gap-5 p-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_260px]">
         <div className="flex min-w-0 flex-col gap-4">
           <h2 id="sv-ed-title" className="text-[18px] font-bold tracking-[-0.02em] text-ink">
@@ -280,7 +280,7 @@ function ServiceEditor({
                     aria-label={SERVICE_ICONS[k].label}
                     title={SERVICE_ICONS[k].label}
                     onClick={() => set({ icon: k })}
-                    className={`grid aspect-square place-items-center rounded-xl border transition-[background-color,border-color,color,transform] duration-150 motion-safe:active:scale-95 ${on ? "border-ink bg-ink text-panel" : "border-line bg-panel text-ink hover:border-line-strong hover:bg-canvas"}`}
+                    className={`grid aspect-square place-items-center rounded-ui border transition-[background-color,border-color,color,transform] duration-150 motion-safe:active:scale-95 ${on ? "border-sidebar bg-sidebar text-white" : "border-line bg-panel text-ink hover:border-line-strong hover:bg-canvas"}`}
                   >
                     <Icon icon={k} />
                   </button>
@@ -304,13 +304,13 @@ function ServiceEditor({
 
         <div className="flex flex-col gap-2 md:pt-10">
           <p className="text-[13px] font-semibold text-ink-muted">Vista previa</p>
-          <div aria-hidden="true" style={themeStyle(theme)} className="rounded-2xl bg-surface p-3 text-on-dark">
+          <div aria-hidden="true" style={themeStyle(theme)} className="rounded-ui bg-surface p-3 text-on-dark">
             <ServiceCard s={{ ...d, title: d.title.trim() || "Nombre del servicio" }} />
           </div>
           <p className="text-[12px] text-ink-muted">Pasa el mouse por el servicio para ver la animación.</p>
         </div>
       </div>
-      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
+      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-ui border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
         <Button onClick={onClose}>Cancelar</Button>
         <Button variant="primary" loading={busy} icon={<CheckIcon size={14} />} onClick={save}>
           {isNew ? "Agregar servicio" : "Guardar cambios"}

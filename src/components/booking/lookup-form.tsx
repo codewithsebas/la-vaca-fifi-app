@@ -54,6 +54,8 @@ export function LookupForm() {
   const { c, cabinName } = useSite();
   // El código llega en el enlace (desde la confirmación); el correo se completa si la reserva se hizo o consultó en este dispositivo.
   const urlCode = (params.get("code") ?? "").trim().toUpperCase();
+  // ?accion=cancelar (menú «Cancelar mi reserva»): al encontrar la reserva, lleva a la sección para cancelarla.
+  const cancelMode = params.get("accion") === "cancelar";
   const [code, setCode] = useState(urlCode);
   const [email, setEmail] = useState("");
   const [errs, setErrs] = useState<{ code?: string; email?: string }>({});
@@ -83,7 +85,9 @@ export function LookupForm() {
       setEditing(true);
       if (r?.status === 404) forgetReservation(cd);
     }
-    if (!auto) setTimeout(() => document.getElementById("lk-result")?.focus(), 40);
+    if (r?.status === 200 && r.data && cancelMode)
+      setTimeout(() => document.getElementById("lk-cancel")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+    else if (!auto) setTimeout(() => document.getElementById("lk-result")?.focus(), 40);
   };
   const settleRef = useRef(settle);
   useEffect(() => {
@@ -200,10 +204,12 @@ export function LookupForm() {
           noValidate
           onSubmit={onSubmit}
           aria-describedby="lk-help"
-          className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] items-end gap-4 rounded-lg bg-card p-[clamp(18px,3vw,28px)] text-on-light"
+          className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] items-end gap-4 rounded-ui bg-card p-[clamp(18px,3vw,28px)] text-on-light"
         >
           <p id="lk-help" className="col-span-full font-semibold">
-            Escribe el código que recibiste (por ejemplo VF-AB12C) y el correo con el que reservaste.
+            {cancelMode
+              ? "Para cancelar, primero busca tu reserva: escribe el código que recibiste (por ejemplo VF-AB12C) y el correo con el que reservaste."
+              : "Escribe el código que recibiste (por ejemplo VF-AB12C) y el correo con el que reservaste."}
           </p>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="lk-code" className="field-label">
@@ -247,14 +253,14 @@ export function LookupForm() {
           </div>
           <div className="flex flex-col gap-1.5">
             <button type="submit" disabled={loading} className="btn btn-cta min-h-[52px] px-[26px]">
-              {loading ? "Buscando…" : "Consultar"}
+              {loading ? "Buscando…" : cancelMode ? "Buscar mi reserva" : "Consultar"}
             </button>
             <p className="min-h-[1em]" />
           </div>
         </form>
       ) : (
         // Consulta hecha: el formulario se resume en una línea para que la reserva quede arriba.
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-lg bg-card px-[clamp(18px,3vw,28px)] py-4 text-on-light">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-ui bg-card px-[clamp(18px,3vw,28px)] py-4 text-on-light">
           <p className="min-w-0 text-[.95rem]">
             <span className="field-label block">Reserva consultada</span>
             <strong>{found.code}</strong> · <span className="break-all">{found.email}</span>
@@ -274,15 +280,15 @@ export function LookupForm() {
       )}
 
       {loading && (
-        <div role="status" aria-label="Buscando tu reserva" className="flex flex-col gap-3 rounded-lg bg-card p-7">
-          <span className="skeleton h-[26px] w-2/5 rounded-sm" />
-          <span className="skeleton h-[60px] w-[70%] rounded-sm" />
-          <span className="skeleton h-[90px] rounded-md" />
+        <div role="status" aria-label="Buscando tu reserva" className="flex flex-col gap-3 rounded-ui bg-card p-7">
+          <span className="skeleton h-[26px] w-2/5 rounded-ui" />
+          <span className="skeleton h-[60px] w-[70%] rounded-ui" />
+          <span className="skeleton h-[90px] rounded-ui" />
         </div>
       )}
 
       {notFound && (
-        <p id="lk-result" tabIndex={-1} role="alert" className="rounded-lg bg-surface px-[22px] py-[18px] font-bold">
+        <p id="lk-result" tabIndex={-1} role="alert" className="rounded-ui bg-surface px-[22px] py-[18px] font-bold">
           {notFound === "failed"
             ? "No pudimos conectar. Inténtalo de nuevo en un momento."
             : "No encontramos una reserva con ese código y correo. Revisa los datos o escríbenos por WhatsApp."}
@@ -296,7 +302,7 @@ export function LookupForm() {
             id="lk-result"
             tabIndex={-1}
             aria-labelledby="lk-title"
-            className="flex flex-col gap-3.5 rounded-lg bg-card p-[clamp(22px,4vw,36px)] text-on-light lg:col-start-1"
+            className="flex flex-col gap-3.5 rounded-ui bg-card p-[clamp(22px,4vw,36px)] text-on-light lg:col-start-1"
           >
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <StatusPill status={r.status} />
@@ -317,7 +323,7 @@ export function LookupForm() {
               <p
                 key={liveNote.id}
                 aria-hidden="true"
-                className="flex items-center gap-2 rounded-md border-2 border-accent/60 px-4 py-2.5 text-[.92rem] font-bold motion-safe:animate-fade-in"
+                className="flex items-center gap-2 rounded-ui border-2 border-accent/60 px-4 py-2.5 text-[.92rem] font-bold motion-safe:animate-fade-in"
               >
                 <span className="size-2 flex-none rounded-full bg-accent" />
                 {liveNote.text}
@@ -333,7 +339,7 @@ export function LookupForm() {
             <PaymentHistory payments={r.payments} />
           </div>
 
-          <section aria-labelledby="lk-details" className="flex flex-col gap-4 rounded-lg bg-card p-[clamp(22px,4vw,36px)] text-on-light lg:col-start-1">
+          <section aria-labelledby="lk-details" className="flex flex-col gap-4 rounded-ui bg-card p-[clamp(22px,4vw,36px)] text-on-light lg:col-start-1">
             <h2 id="lk-details" className="display text-[1.4rem] leading-tight">
               Detalles
             </h2>
@@ -368,6 +374,37 @@ export function LookupForm() {
                       : "Faltan menos de 5 días (120 horas) para tu llegada. Según nuestras políticas, ya no se permiten cambios de fecha."}
               </p>
             </div>
+          </section>
+
+          {/* Cancelar: la pide el huésped y la hace el equipo (revisa los pagos y las políticas antes de anularla). */}
+          <section
+            id="lk-cancel"
+            aria-labelledby="lk-cancel-title"
+            className={`flex flex-col gap-3 rounded-ui bg-card p-[clamp(22px,4vw,36px)] text-on-light lg:col-start-1 ${cancelMode ? "ring-2 ring-cta" : ""}`}
+          >
+            <h2 id="lk-cancel-title" className="display text-[1.4rem] leading-tight">
+              Cancelar mi reserva
+            </h2>
+            {active ? (
+              <>
+                <p className="text-[.95rem]">
+                  {r.paid > 0
+                    ? "Según nuestras políticas, el abono no es reembolsable. Si prefieres no perderlo, puedes pedir un cambio de fecha (con 5 días o más de anticipación)."
+                    : "Tu reserva aún no tiene pagos: al cancelarla, la cabaña queda libre para otras personas."}
+                </p>
+                <a
+                  href={wa(c.whatsapp, `Hola, quiero cancelar mi reserva ${r.code} (${fmtDate(r.checkIn)} a ${fmtDate(r.checkOut)}).`)}
+                  target="_blank"
+                  rel="noopener"
+                  className="btn btn-outline-light min-h-[52px] self-start px-6"
+                >
+                  Solicitar la cancelación por WhatsApp
+                </a>
+                <p className="text-[.85rem] opacity-80">El equipo confirma la cancelación por WhatsApp y por correo.</p>
+              </>
+            ) : (
+              <p className="text-[.95rem]">{`Esta reserva está ${statusOf(r.status).label.toLowerCase()}: ya no se puede cancelar.`}</p>
+            )}
           </section>
         </div>
       )}

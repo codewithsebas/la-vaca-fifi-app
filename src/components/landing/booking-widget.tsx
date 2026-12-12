@@ -137,7 +137,7 @@ function Switch({ label, on, note, onToggle }: { label: string; on: boolean; not
   );
 }
 
-const popover = "absolute top-[calc(100%+8px)] left-0 z-40 rounded-2xl border border-(--line) bg-card text-on-light shadow-[0_6px_24px_rgb(0_0_0/0.18)]";
+const popover = "absolute top-[calc(100%+8px)] left-0 z-40 rounded-ui border border-(--line) bg-card text-on-light shadow-[0_6px_24px_rgb(0_0_0/0.18)]";
 
 export function BookingWidget() {
   const { s, cabins, cabinOf, set, selectCabin } = useBooking();
@@ -365,9 +365,9 @@ export function BookingWidget() {
     <section id="reserva" aria-labelledby="reserva-title" className="scroll-mt-[calc(var(--header-offset,80px)+24px)]">
       <div
         ref={ref}
-        className="relative flex flex-col gap-3.5 rounded-2xl border border-(--line) bg-card p-5 pt-6 text-on-light shadow-[0_6px_16px_rgb(0_0_0/0.12)]"
+        className="relative flex flex-col gap-3.5 rounded-ui border border-(--line) bg-card p-5 pt-6 text-on-light shadow-[0_6px_16px_rgb(0_0_0/0.12)]"
       >
-        <span aria-hidden="true" className="railing absolute inset-x-0 top-0 h-1.5 rounded-t-2xl" />
+        <span aria-hidden="true" className="railing absolute inset-x-0 top-0 h-1.5 rounded-t-ui" />
         <h2 id="reserva-title" className="sr-only">
           Reserva tu cabaña
         </h2>
@@ -385,11 +385,11 @@ export function BookingWidget() {
           )}
         </p>
 
-        <div className="grid grid-cols-2 rounded-xl border border-on-dark/35">
+        <div className="grid grid-cols-2 rounded-ui border border-on-dark/35">
           {/* Llegada y salida comparten el calendario: se abre debajo de las dos, con todo su ancho (hasta 400 px), así en
               el celular no queda apretado dentro de la mitad de la tarjeta. */}
           <div data-popover-root="dates" className="relative col-span-2 grid grid-cols-2">
-            <div className="flex rounded-tl-xl border-r border-on-dark/35">
+            <div className="flex rounded-tl-ui border-r border-on-dark/35">
               <PillField
                 label="Llegada"
                 value={s.checkIn ? fmtDate(s.checkIn) : "Elegir fecha"}
@@ -399,7 +399,7 @@ export function BookingWidget() {
                 onClick={() => (datesFocused && s.pick === "in" ? set({ open: null }) : openDates("in"))}
               />
             </div>
-            <div className="flex rounded-tr-xl">
+            <div className="flex rounded-tr-ui">
               <PillField
                 label="Salida"
                 value={s.checkOut ? fmtDate(s.checkOut) : "Elegir fecha"}
@@ -452,7 +452,7 @@ export function BookingWidget() {
                     <button
                       type="button"
                       onClick={() => set({ checkIn: null, checkOut: null, pick: "in" })}
-                      className="min-h-9 rounded-full px-3 text-[.86rem] font-semibold underline"
+                      className="min-h-9 rounded-ui px-3 text-[.86rem] font-semibold underline"
                     >
                       Limpiar
                     </button>
@@ -486,7 +486,7 @@ export function BookingWidget() {
                       role="option"
                       aria-selected={sel}
                       onClick={() => selectCabin(c.id)}
-                      className={`flex min-h-[60px] items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-left text-on-light hover:bg-bg ${sel ? "border-cta/50 bg-cta/5" : "border-transparent"}`}
+                      className={`flex min-h-[60px] items-center justify-between gap-3 rounded-ui border px-4 py-2.5 text-left text-on-light hover:bg-bg ${sel ? "border-cta/50 bg-cta/5" : "border-transparent"}`}
                     >
                       <span className="flex flex-col">
                         <strong className={`text-[.95rem] ${o && !o.available ? "opacity-55" : ""}`}>{c.full}</strong>
@@ -510,7 +510,7 @@ export function BookingWidget() {
             )}
           </div>
 
-          <div data-popover-root="guests" className="relative col-span-2 flex rounded-b-xl border-t border-on-dark/35">
+          <div data-popover-root="guests" className="relative col-span-2 flex rounded-b-ui border-t border-on-dark/35">
             <PillField
               label="Huéspedes"
               value={guestsTxt}
@@ -550,7 +550,7 @@ export function BookingWidget() {
                     </button>
                   </div>
                 </div>
-                <p className="rounded-xl bg-bg px-3 py-2.5 text-[.8rem]">
+                <p className="rounded-ui bg-bg px-3 py-2.5 text-[.8rem]">
                   {cab.tiers
                     ? `Precio por noche: ${personRatesText(cab.tiers)}.`
                     : `La tarifa incluye 2 personas. Desde la 3.ª persona se suman ${cop(cab.extra)} por persona, por noche.`}
@@ -573,15 +573,15 @@ export function BookingWidget() {
             </p>
           )}
           {status === "available" && s.checkIn && s.checkOut && (
-            <p className="flex items-center gap-2 rounded-xl bg-status-confirmed/25 px-3.5 py-2.5 text-[.88rem] font-semibold">
-              <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-full bg-status-confirmed text-[.72rem] text-white">
+            <p className="flex items-center gap-2 rounded-ui bg-status-confirmed/25 px-3.5 py-2.5 text-[.88rem] font-semibold">
+              <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-ui bg-status-confirmed text-[.72rem] text-white">
                 ✓
               </span>
               {`Disponible · ${fmtDate(s.checkIn)} → ${fmtDate(s.checkOut)}`}
             </p>
           )}
           {status === "full" && (
-            <div className="flex flex-col gap-2.5 rounded-xl border border-error/25 bg-error/5 p-3.5">
+            <div className="flex flex-col gap-2.5 rounded-ui border border-error/25 bg-error/5 p-3.5">
               <p className="text-[.9rem] font-bold text-error">{`Sin cupo en ${cab.full} para esas fechas.`}</p>
               {!live ? (
                 <p className="flex items-center gap-2 text-[.84rem] text-on-light-muted">
@@ -599,7 +599,7 @@ export function BookingWidget() {
                           key={o.cabinTypeId}
                           type="button"
                           onClick={() => selectCabin(o.cabinTypeId)}
-                          className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-(--line-strong) bg-card px-3 py-2 text-left text-[.86rem] hover:border-on-light"
+                          className="flex min-h-11 items-center justify-between gap-3 rounded-ui border border-(--line-strong) bg-card px-3 py-2 text-left text-[.86rem] hover:border-on-light"
                         >
                           <strong className="font-bold">{oc.full}</strong>
                           <span className="shrink-0 tabular-nums">{cop(o.quote.total)}</span>
@@ -624,7 +624,7 @@ export function BookingWidget() {
         </div>
 
         {s.notice && (
-          <p role="status" className="rounded-xl bg-highlight/25 px-4 py-3 text-[.88rem] font-semibold">
+          <p role="status" className="rounded-ui bg-highlight/25 px-4 py-3 text-[.88rem] font-semibold">
             {s.notice}
           </p>
         )}
@@ -654,7 +654,7 @@ export function BookingWidget() {
             {s.error}
           </p>
         )}
-        <p className="text-center text-[.82rem] text-on-light-muted">La reserva se confirma con un abono del {c.depositPct} % (no reembolsable).</p>
+        <p className="text-center text-[.82rem] text-on-light-muted">Reserva confirmada al instante · abono del {c.depositPct} % (no reembolsable).</p>
 
         {/* Desglose del total */}
         {nights > 0 && status !== "full" && status !== "error" && (

@@ -380,7 +380,7 @@ export function ImportView() {
               }}
               onDragLeave={() => setOver(false)}
               onDrop={onDrop}
-              className={`flex flex-col items-center justify-center gap-3 rounded-[20px] border-2 border-dashed px-6 py-14 text-center transition-colors ${over ? "border-ink bg-paper" : "border-line-strong bg-paper/40"}`}
+              className={`flex flex-col items-center justify-center gap-3 rounded-ui border-2 border-dashed px-6 py-14 text-center transition-colors ${over ? "border-ink bg-paper" : "border-line-strong bg-paper/40"}`}
             >
               <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-green text-ink">
                 {phase.kind === "reading" ? <Spinner size={22} /> : <SpreadsheetIcon size={24} />}
@@ -481,7 +481,7 @@ export function ImportView() {
               {rooms.length ? (
                 <ul className="flex flex-col gap-2">
                   {rooms.map(([k, r]) => (
-                    <li key={k} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] items-center gap-3 rounded-[16px] bg-paper/60 px-3.5 py-2.5">
+                    <li key={k} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] items-center gap-3 rounded-ui bg-paper/60 px-3.5 py-2.5">
                       <span className="min-w-0">
                         <span className="block truncate text-[14px] font-semibold text-ink">{r.label}</span>
                         <span className="text-[12px] text-ink-muted">{plural(r.count, "reserva", "reservas")}</span>
@@ -510,7 +510,7 @@ export function ImportView() {
                   . Si dos habitaciones van a la misma unidad, sus fechas pueden chocar. Puedes agregar unidades en Cabañas.
                 </Callout>
               )}
-              <div className="rounded-[16px] border border-line px-4 py-3">
+              <div className="rounded-ui border border-line px-4 py-3">
                 <Switch
                   checked={withCancelled}
                   onChange={setWithCancelled}
@@ -535,7 +535,7 @@ export function ImportView() {
               />
               {shown.length ? (
                 <>
-                  <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-[18px] bg-paper/60">
+                  <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-ui bg-paper/60">
                     {paged.rows.map((x) => (
                       <li key={x.key} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 px-4 py-3">
                         <span
@@ -623,7 +623,7 @@ function Results({ results, onAgain }: { results: { ok: ImportResult[]; failed: 
         }
         actions={
           <>
-            <Link href={paths.reservas()} className="inline-flex h-8 items-center rounded-full bg-ink px-3.5 text-[13px] font-semibold text-paper">
+            <Link href={paths.reservas()} className="inline-flex h-8 items-center rounded-ui bg-sidebar px-3.5 text-[13px] font-semibold text-white">
               Ver reservas
             </Link>
             <Button size="sm" onClick={onAgain}>
@@ -634,7 +634,7 @@ function Results({ results, onAgain }: { results: { ok: ImportResult[]; failed: 
       />
       {failed.length > 0 && (
         <>
-          <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-[18px] bg-paper/60">
+          <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-ui bg-paper/60">
             {paged.rows.map((f) => (
               <li key={f.ref} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-[13.5px]">
                 <span className="min-w-0">

@@ -15,13 +15,14 @@ import {
   WalletIcon,
 } from "@/components/ui/icons";
 import { BLOCKING_STATUSES } from "@/lib/booking";
+import { awaitingDeposit } from "@/lib/admin-metrics";
 import { MONTHS, MS, addDays, fmtDate, fmtFullDate, isISO, monthStart, parseISO, plural } from "@/lib/format";
 import { Combobox } from "@/components/ui/combobox";
 import { useAdmin, useParam } from "@/components/admin/context";
 import { BookingStayDialog } from "@/components/admin/booking-stay";
 import { NewReservationDialog, type NewReservationDraft } from "@/components/admin/new-reservation";
 import { ReservationModal } from "@/components/admin/reservation-detail";
-import { PREF, usePref } from "@/components/admin/prefs";
+import { PREF, usePref, writePref } from "@/components/admin/prefs";
 import { paths } from "@/components/admin/routes";
 import { Button, EmptyState, IconButton, ModalPresence, Skeleton, buttonClass } from "@/components/admin/ui";
 import {
@@ -50,7 +51,19 @@ export function CalendarView() {
   const pref = usePref(PREF.calendarView, "auto");
   const [viewParam, setViewParam] = useParam<CalView | "">("vista", "");
   const [dateParam, setDateParam] = useParam("fecha", "");
-  const [filter, setFilter] = useParam("cabana", "");
+  // Vista y cabañas: la última elección queda guardada en este navegador (localStorage); un enlace con ?vista= o
+  // ?cabana= la cambia solo mientras está abierto.
+  const [filterParam, setFilterParam] = useParam("cabana", "");
+  const cabinPref = usePref(PREF.calendarCabin, "");
+  const filter = filterParam || (data.cabinTypes.some((c) => c.id === cabinPref && c.units > 0) ? cabinPref : "");
+  const setFilter = (v: string) => {
+    writePref(PREF.calendarCabin, v);
+    setFilterParam("");
+  };
+  const chooseView = (v: CalView) => {
+    writePref(PREF.calendarView, v);
+    setViewParam("");
+  };
   // Reserva abierta en el modal (?reserva=CODIGO): se conserva al recargar y se puede compartir.
   const [openCode, setOpenCode] = useParam("reserva", "");
   const [draft, setDraft] = useState<NewReservationDraft | null>(null);
@@ -110,7 +123,8 @@ export function CalendarView() {
   const inView = data.reservations.filter((r) => rows.some((u) => occupies(r, u)) && r.checkIn <= to && r.checkOut > from);
   const arrivals = inView.filter((r) => r.checkIn >= from && r.checkIn <= to).length;
   const departures = inView.filter((r) => r.checkOut >= from && r.checkOut <= to).length;
-  const unpaid = inView.filter((r) => r.status === "pending_deposit").length;
+  // Sin abono: las que esperan el abono, retenidas o ya confirmadas (las de la web nacen confirmadas).
+  const unpaid = inView.filter((r) => r.status === "pending_deposit" || awaitingDeposit(r)).length;
   let busyNights = 0;
   let blockedNights = 0;
   for (const d of days)
@@ -152,7 +166,7 @@ export function CalendarView() {
         </div>
         <div data-tour="calendar-bar" className="grid w-full grid-cols-2 items-center gap-2 sm:ml-auto sm:flex sm:w-auto sm:flex-wrap sm:justify-end">
           {/* Anterior, «Hoy» y siguiente en una sola pieza del color de «Nueva reserva», pegada al mes. */}
-          <div className="flex h-9 flex-none items-center justify-between gap-0.5 rounded-full bg-ink p-0.5 text-paper">
+          <div className="flex h-9 flex-none items-center justify-between gap-0.5 rounded-ui bg-sidebar p-0.5 text-white">
             <IconButton label={prevLabel} size="sm" variant="primary" onClick={() => step(-1)}>
               <ChevronLeftIcon size={15} />
             </IconButton>
@@ -185,7 +199,7 @@ export function CalendarView() {
             <Combobox
               id="cal-vista"
               value={view}
-              onChange={(v) => setViewParam(v as CalView)}
+              onChange={(v) => (v === "dia" ? setViewParam("dia") : chooseView(v as CalView))}
               options={view === "dia" ? [{ value: "dia", label: "Día" }, ...CALENDAR_VIEWS] : CALENDAR_VIEWS}
               searchable={false}
               icon={<CalendarIcon size={14} className="text-ink-muted" />}
@@ -201,7 +215,7 @@ export function CalendarView() {
       </header>
 
       {!rows.length ? (
-        <div className="rounded-[22px] bg-panel p-4">
+        <div className="rounded-ui bg-panel p-4">
           <EmptyState
             icon={<HomeIcon size={18} />}
             title="No hay cabañas para mostrar"
@@ -273,7 +287,7 @@ export function CalendarView() {
 function Chip({ label, value, icon, meter, tone }: { label: string; value: ReactNode; icon?: ReactNode; meter?: number; tone?: "warning" }) {
   return (
     <li
-      className={`inline-flex flex-none items-center gap-1.5 rounded-full border px-2.5 py-1 ${tone === "warning" ? "border-warning/30 bg-warning-soft text-warning" : "border-transparent bg-panel text-ink-muted"}`}
+      className={`inline-flex flex-none items-center gap-1.5 rounded-ui border px-2.5 py-1 ${tone === "warning" ? "border-warning/30 bg-warning-soft text-warning" : "border-transparent bg-panel text-ink-muted"}`}
     >
       {icon && <span aria-hidden="true">{icon}</span>}
       {label}
@@ -409,7 +423,7 @@ function MonthHalves({
 function HalfSwitch({ days, active, onChange }: { days: string[]; active: number; onChange: (k: number) => void }) {
   const parts = halvesOf(days);
   return (
-    <div role="group" aria-label="Quincena" className="flex flex-none items-center gap-0.5 rounded-full border border-line-strong p-0.5">
+    <div role="group" aria-label="Quincena" className="flex flex-none items-center gap-0.5 rounded-ui border border-line-strong p-0.5">
       <IconButton label={`Primera quincena · ${halfLabel(parts[0])}`} size="sm" disabled={active === 0} onClick={() => onChange(0)}>
         <ChevronLeftIcon size={16} />
       </IconButton>

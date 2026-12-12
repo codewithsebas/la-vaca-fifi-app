@@ -5,7 +5,7 @@ import { getSite } from "@/lib/server/site";
 import { Brand } from "@/components/brand/logo";
 import { WhatsAppIcon } from "@/components/ui/icons";
 
-const link = "inline-flex min-h-11 items-center rounded-full px-4 text-[.92rem] font-semibold text-on-light no-underline hover:bg-bg";
+const link = "inline-flex min-h-11 items-center rounded-ui px-4 text-[.92rem] font-semibold text-on-light no-underline hover:bg-bg";
 
 // Encabezado de las páginas internas (reservar, mi reserva, políticas…), como el de la portada: barra blanca con la
 // franja de colores de las barandas arriba y un filo fino abajo; la marca a la izquierda y los accesos principales a la

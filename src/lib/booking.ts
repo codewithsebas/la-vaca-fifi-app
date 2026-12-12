@@ -23,7 +23,8 @@ import type {
 } from "@/lib/types";
 
 export const ACTIVE_STATUSES: ReservationStatus[] = ["pending_deposit", "confirmed", "rescheduled", "checked_in"];
-// Las que apartan fechas. Una reserva sin abono (pending_deposit) sigue activa pero no ocupa: sus fechas quedan libres y,
+// Las que apartan fechas. Las reservas nuevas (web y panel) nacen confirmadas. Una pendiente de abono (pending_deposit,
+// solo las anteriores al 12/12/2026) sigue activa pero no ocupa: sus fechas quedan libres y,
 // si otra las paga, la base de datos la corre a las próximas libres (migración 20261107000000_reservas_sin_plazo).
 export const BLOCKING_STATUSES: ReservationStatus[] = ["confirmed", "rescheduled", "checked_in"];
 
@@ -586,6 +587,11 @@ export const staysWithoutData = (stays: ChannelStay[], today: string) =>
   stays
     .filter((s) => !s.removedAt && !s.echo && !s.reservationCode && s.checkOut > addDays(today, -30) && nightsBetween(s.checkIn, s.checkOut) <= 30)
     .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+
+// Reservas de Booking que el panel conoce solo por el iCal (sin datos del huésped), para listarlas junto a las reservas:
+// todas las vigentes, no solo las recientes. Los cierres largos del extranet (más de 30 noches) no cuentan.
+export const bookingOnlyStays = (stays: ChannelStay[]) =>
+  stays.filter((s) => !s.removedAt && !s.echo && !s.reservationCode && nightsBetween(s.checkIn, s.checkOut) <= 30);
 
 // Datos para completar una noche de Booking: nombre y celular obligatorios; documento y correo, si los hay.
 export function validateStayCompletion(b: ChannelStayCompletion, type: Pick<CabinType, "maxPersonas"> | undefined): FieldErrors {

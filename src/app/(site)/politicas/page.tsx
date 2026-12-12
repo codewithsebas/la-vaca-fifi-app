@@ -18,17 +18,16 @@ export default async function PoliciesPage() {
       <h1 className="page-title">
         <span>Políticas</span> <span className="text-accent">de reserva</span>
       </h1>
-      <p className="max-w-[62ch]">Estas condiciones aplican a todas las reservas de {c.name}. Al enviar una solicitud de reserva aceptas lo siguiente.</p>
-      <section className="flex flex-col gap-[18px] rounded-lg bg-card p-[clamp(20px,4vw,36px)] text-on-light">
+      <p className="max-w-[62ch]">Estas condiciones aplican a todas las reservas de {c.name}. Al hacer una reserva aceptas lo siguiente.</p>
+      <section className="flex flex-col gap-[18px] rounded-ui bg-card p-[clamp(20px,4vw,36px)] text-on-light">
         <h2 className={h2}>Horarios</h2>
         <p>
           Check-in: {c.checkIn}. Check-out: {c.checkOut}.
         </p>
         <h2 className={h2}>Abono, confirmación y saldo</h2>
         <p>
-          La reserva se confirma cuando recibimos el abono del {c.depositPct} % del valor total, o el valor total si prefieres pagarlo de una vez. Las fechas se
-          aseguran con ese pago: mientras no llegue, siguen disponibles y, si otra persona las paga primero, movemos tu reserva a las próximas fechas libres con
-          el mismo valor y te avisamos. Si el abono no llega antes de tu día de llegada, la reserva vence.
+          La reserva queda confirmada al hacerla: la cabaña es tuya para esas fechas y nadie más puede reservarla. Después pagas el abono del {c.depositPct} %
+          del valor total por transferencia, o el valor total si prefieres pagarlo de una vez. El abono no es reembolsable.
         </p>
         <p>El saldo se puede pagar por transferencia antes de llegar o en recepción el día del check-in. El check-out se realiza con el saldo pagado.</p>
         {c.policies.map((p) => (

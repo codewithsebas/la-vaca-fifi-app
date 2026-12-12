@@ -201,6 +201,7 @@ export type Reservation = ReservationInput & {
   demo?: boolean;
   groupCode?: string | null; // reserva con varias cabañas: código de la principal (la principal tiene el suyo)
   companions?: Companion[]; // los demás huéspedes; en un grupo, los mismos en todas las cabañas
+  createdBy?: string | null; // reservas del panel: nombre de quien la creó (registro de actividad); sin valor si no se sabe
 };
 
 // Cuerpo de POST /admin/reservations: reserva tomada por el equipo. Queda confirmada al crearla (aparta las fechas); los

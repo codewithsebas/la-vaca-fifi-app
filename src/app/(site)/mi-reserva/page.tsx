@@ -13,7 +13,7 @@ export default function MyReservationPage() {
   return (
     <main className="flex flex-col gap-5 gutter-1000 pt-6 pb-[72px]">
       <h1 className="page-title">
-        <span>Consulta</span> <span className="text-accent">tu reserva</span>
+        <span>Consulta</span> <span className="text-accent">o cancela tu reserva</span>
       </h1>
       <Suspense>
         <LookupForm />

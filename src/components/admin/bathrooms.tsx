@@ -311,7 +311,7 @@ export function BathroomsPanel() {
                 const now = blockedNow(b);
                 const issue = b.status !== "available" || !!now;
                 return (
-                  <li key={b.id} className={`flex flex-col gap-3 rounded-[20px] p-4 ring-1 ring-line ${issue ? "bg-yellow-soft/70" : "bg-paper"}`}>
+                  <li key={b.id} className={`flex flex-col gap-3 rounded-ui p-4 ring-1 ring-line ${issue ? "bg-yellow-soft/70" : "bg-paper"}`}>
                     <div className="flex items-start gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[14.5px] font-bold text-ink">{b.name}</p>
@@ -463,7 +463,7 @@ export function BathroomsPanel() {
                 return (
                   <li
                     key={k.id}
-                    className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[20px] p-4 ring-1 ring-line ${live ? "bg-yellow-soft/70" : "bg-paper"} ${k.to < today ? "opacity-75" : ""}`}
+                    className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-ui p-4 ring-1 ring-line ${live ? "bg-yellow-soft/70" : "bg-paper"} ${k.to < today ? "opacity-75" : ""}`}
                   >
                     <div className="min-w-[200px] flex-1">
                       <p className="flex flex-wrap items-center gap-2 text-[14px] font-semibold text-ink">
@@ -495,7 +495,7 @@ export function BathroomsPanel() {
                 );
               })}
             </ul>
-            <Paginator p={paged} noun="bloqueos" className="rounded-[20px] bg-paper px-4 py-3 ring-1 ring-line xl:hidden" />
+            <Paginator p={paged} noun="bloqueos" className="rounded-ui bg-paper px-4 py-3 ring-1 ring-line xl:hidden" />
           </>
         ) : (
           <Card className="p-4">
@@ -571,7 +571,7 @@ function BathroomEditor({ initial, onClose, onDelete }: { initial: BathDraft; on
   }
 
   return (
-    <Modal onClose={onClose} labelledBy="bt-title" initialFocus="input" className="m-auto w-[calc(100%-32px)] max-w-[540px] rounded-[26px] p-0">
+    <Modal onClose={onClose} labelledBy="bt-title" initialFocus="input" className="m-auto w-[calc(100%-32px)] max-w-[540px] rounded-ui p-0">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -654,7 +654,7 @@ function BathroomEditor({ initial, onClose, onDelete }: { initial: BathDraft; on
           </Field>
           {error && <FieldError>{error}</FieldError>}
         </div>
-        <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:items-center sm:px-6">
+        <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-ui border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:items-center sm:px-6">
           {onDelete && (
             <Button variant="danger-ghost" icon={<TrashIcon size={14} />} onClick={onDelete} className="sm:mr-auto">
               Eliminar
@@ -713,7 +713,7 @@ function BathroomBlockEditor({ initial, onClose, onDelete }: { initial: BlockDra
   }
 
   return (
-    <Modal onClose={onClose} labelledBy="bb-title" initialFocus="#bb-dates" className="m-auto w-[calc(100%-32px)] max-w-[540px] rounded-[26px] p-0">
+    <Modal onClose={onClose} labelledBy="bb-title" initialFocus="#bb-dates" className="m-auto w-[calc(100%-32px)] max-w-[540px] rounded-ui p-0">
       <div className="flex flex-col gap-4 p-5 sm:p-6">
         <div className="flex items-start gap-3.5">
           <span aria-hidden="true" className="grid size-10 flex-none place-items-center rounded-full bg-yellow text-ink">
@@ -780,7 +780,7 @@ function BathroomBlockEditor({ initial, onClose, onDelete }: { initial: BlockDra
         )}
         {error && <FieldError>{error}</FieldError>}
       </div>
-      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:items-center sm:px-6">
+      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-ui border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:items-center sm:px-6">
         {onDelete && (
           <Button variant="danger-ghost" icon={<TrashIcon size={14} />} onClick={onDelete} className="sm:mr-auto">
             Eliminar
@@ -821,7 +821,7 @@ export function CabinBathrooms({ cabinTypeId }: { cabinTypeId: string }) {
       {mine.length ? (
         <ul className="flex flex-col gap-2.5">
           {mine.map((b) => (
-            <li key={b.id} className="flex flex-col gap-2.5 rounded-[18px] bg-paper/60 p-3.5">
+            <li key={b.id} className="flex flex-col gap-2.5 rounded-ui bg-paper/60 p-3.5">
               <p className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[14px] font-semibold text-ink">
                   {b.name}

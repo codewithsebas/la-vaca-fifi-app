@@ -37,7 +37,7 @@ import type {
   Severity,
   Trust,
 } from "@/lib/types";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createServiceClient, hasServiceConfig } from "@/lib/supabase/server";
 import { photoUrl } from "@/lib/server/site";
 
 // Las consultas usan .throwOnError(): un fallo de la base de datos rechaza la promesa (→ 500 en route()).
@@ -334,6 +334,33 @@ export function toReservation(r: ReservationRow & { reservation_notes?: { text: 
     clientKey: r.client_key ?? `${r.guest_doc_type}:${r.guest_doc_number.toUpperCase()}`,
     notes: (r.reservation_notes ?? []).sort((a, b) => (a.created_at < b.created_at ? -1 : 1)).map((n) => ({ at: n.created_at, text: n.text })),
   };
+}
+
+// Quién creó cada reserva del panel: el registro de actividad guarda el nombre de quien la insertó. Solo los
+// superadministradores leen ese registro, así que se consulta con la clave del servidor y solo ese dato (nombres del
+// equipo, que el equipo ya ve). Nunca lanza: sin el nombre, el panel dice «Creada por el equipo».
+export async function withCreators(list: Reservation[]): Promise<Reservation[]> {
+  const codes = list.filter((r) => r.source === "panel").map((r) => r.code);
+  if (!codes.length || !hasServiceConfig()) return list;
+  const names = new Map<string, string>();
+  try {
+    const sb = createServiceClient();
+    for (let i = 0; i < codes.length; i += 150) {
+      const { data } = await sb
+        .from("activity_log")
+        .select("entity_id, actor_name")
+        .eq("entity", "reservations")
+        .eq("action", "insert")
+        .in("entity_id", codes.slice(i, i + 150))
+        .not("actor_name", "is", null)
+        .throwOnError();
+      for (const a of data) if (a.entity_id && a.actor_name) names.set(a.entity_id, a.actor_name);
+    }
+  } catch (err) {
+    console.error("No se pudo leer quién creó las reservas", err);
+    return list;
+  }
+  return list.map((r) => (names.has(r.code) ? { ...r, createdBy: names.get(r.code) } : r));
 }
 
 export const toBathroom = (b: Tables<"bathrooms">): Bathroom => ({

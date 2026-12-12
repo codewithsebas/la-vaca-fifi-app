@@ -55,7 +55,7 @@ export function RangeCalendar({ view, today, checkIn, checkOut, pick, unavailabl
       {loading ? (
         <div role="status" aria-label="Cargando disponibilidad" className="grid grid-cols-7 gap-[3px]">
           {Array.from({ length: 35 }, (_, i) => (
-            <span key={i} className={`skeleton rounded-sm ${compact ? "h-9" : "h-11"}`} />
+            <span key={i} className={`skeleton rounded-ui ${compact ? "h-9" : "h-11"}`} />
           ))}
         </div>
       ) : (
@@ -82,7 +82,7 @@ export function RangeCalendar({ view, today, checkIn, checkOut, pick, unavailabl
                 aria-pressed={end || inRange}
                 aria-label={`${d} de ${MONTHS[m]}${isIn ? ", llegada" : ""}${isOut ? ", salida" : ""}${un ? ", sin disponibilidad" : ""}${past ? ", fecha pasada" : ""}`}
                 onClick={() => onPick(iso)}
-                className={`${day} rounded-full border-0 hover:shadow-[inset_0_0_0_2px_var(--color-on-light)] disabled:opacity-35 disabled:hover:shadow-none ${
+                className={`${day} rounded-ui border-0 hover:shadow-[inset_0_0_0_2px_var(--color-on-light)] disabled:opacity-35 disabled:hover:shadow-none ${
                   end ? "bg-cta text-cta-text" : inRange ? "bg-card-muted text-on-light" : "bg-transparent text-on-light"
                 } ${end || iso === today ? "font-extrabold" : "font-medium"} ${un && !end ? "line-through" : ""}`}
               >

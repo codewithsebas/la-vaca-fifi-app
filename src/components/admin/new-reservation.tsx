@@ -338,7 +338,7 @@ export function NewReservationDialog({ draft, onClose }: { draft: NewReservation
       labelledBy="nr-title"
       dismissOnBackdrop={false}
       initialFocus={range ? "[data-autofocus]" : "[data-dates] button"}
-      className="m-auto w-[calc(100%-32px)] max-w-[1240px] rounded-[26px] p-0"
+      className="m-auto w-[calc(100%-32px)] max-w-[1240px] rounded-ui p-0"
     >
       <div className="flex flex-col gap-5 p-4 pb-0 sm:p-5 sm:pb-0">
         <div className="flex items-start gap-3.5">
@@ -411,7 +411,7 @@ export function NewReservationDialog({ draft, onClose }: { draft: NewReservation
               {extra.map((c, i) => {
                 const t = typeOf(c.type);
                 return (
-                  <fieldset key={i} className="col-span-2 grid grid-cols-2 gap-3 rounded-[18px] border border-line p-3">
+                  <fieldset key={i} className="col-span-2 grid grid-cols-2 gap-3 rounded-ui border border-line p-3">
                     <legend className="flex w-full items-center justify-between gap-2 px-1 text-[13px] font-semibold text-ink">{`Cabaña ${i + 2}`}</legend>
                     <div className="col-span-2 -mt-2 flex items-start justify-end">
                       <Button size="sm" variant="ghost" icon={<CloseIcon size={14} />} onClick={() => setExtra((xs) => xs.filter((_, j) => j !== i))}>
@@ -605,7 +605,7 @@ export function NewReservationDialog({ draft, onClose }: { draft: NewReservation
                 tried={tried}
               />
             ) : (
-              <p className="rounded-[14px] bg-paper/60 px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-muted">
+              <p className="rounded-ui bg-paper/60 px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-muted">
                 La reserva queda <strong>confirmada</strong> y aparta las fechas. El pago se registra en su ficha cuando llegue.
               </p>
             )}
@@ -647,7 +647,7 @@ export function NewReservationDialog({ draft, onClose }: { draft: NewReservation
           </section>
         </div>
       </div>
-      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:px-6">
+      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-ui border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:px-6">
         <Button onClick={onClose}>Cancelar</Button>
         <Button
           variant="primary"
@@ -673,7 +673,7 @@ function Created({ result, payFailed, onClose, onOpen }: { result: ManualReserva
   const r = groupMoney(group.length ? group : [lead]);
   const paid = r.paid > 0;
   return (
-    <Modal onClose={onClose} labelledBy="nr-done" className="m-auto w-[calc(100%-32px)] max-w-[600px] rounded-[26px] p-0">
+    <Modal onClose={onClose} labelledBy="nr-done" className="m-auto w-[calc(100%-32px)] max-w-[600px] rounded-ui p-0">
       <div className="flex flex-col gap-4 p-5 sm:p-6">
         <div className="flex items-start gap-3.5">
           <span aria-hidden="true" className="grid size-10 flex-none place-items-center rounded-full bg-success-soft text-success">
@@ -707,7 +707,7 @@ function Created({ result, payFailed, onClose, onOpen }: { result: ManualReserva
           </p>
         )}
       </div>
-      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:px-6">
+      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-ui border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:px-6">
         <Button onClick={onClose}>Cerrar</Button>
         <Button variant="secondary" onClick={onOpen}>
           Ver la reserva

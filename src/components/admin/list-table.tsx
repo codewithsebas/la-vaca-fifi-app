@@ -11,7 +11,7 @@ export const LIST_CARD = `hidden xl:block ${LIST_CARD_BASE}`;
 export const LIST_ROW = "group cursor-pointer transition-colors";
 export const LIST_ROW_HOVER = "hover:bg-canvas/70";
 export const LIST_ROW_LATEST = "bg-yellow-soft/70 hover:bg-yellow-soft";
-export const LIST_MOBILE_ROW = "flex w-full flex-col gap-1.5 rounded-[20px] p-4 text-left ring-1 ring-line transition-colors";
+export const LIST_MOBILE_ROW = "flex w-full flex-col gap-1.5 rounded-ui p-4 text-left ring-1 ring-line transition-colors";
 
 export function ListTableHead({ columns, right = [] }: { columns: string[]; right?: string[] }) {
   return (

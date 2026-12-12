@@ -14,6 +14,7 @@ import {
   toProof,
   toReservation,
   toSeason,
+  withCreators,
 } from "@/lib/server/db";
 import { fail, json, requireStaff, route } from "@/lib/server/http";
 import { dispatchPush } from "@/lib/server/push";
@@ -27,10 +28,11 @@ type Pulled = { changes: Change[]; cursor: string; hasMore: boolean };
 // Filas actuales de una colección, con la misma forma que /admin/data.
 const LOAD: Record<string, (sb: Db, keys: string[]) => Promise<{ key: string; row: unknown }[]>> = {
   reservations: async (sb, keys) =>
-    (await sb.from("reservations").select("*, reservation_notes(text, created_at)").in("code", keys).throwOnError()).data.map((r) => ({
-      key: r.code,
-      row: toReservation(r),
-    })),
+    (
+      await withCreators(
+        (await sb.from("reservations").select("*, reservation_notes(text, created_at)").in("code", keys).throwOnError()).data.map(toReservation),
+      )
+    ).map((row) => ({ key: row.code, row })),
   blocks: async (sb, keys) => (await sb.from("blocks").select("*").in("id", keys).throwOnError()).data.map((r) => ({ key: r.id, row: toBlock(r) })),
   cabinTypes: async (sb, keys) =>
     (await sb.from("cabin_types").select("*").in("id", keys).throwOnError()).data.map((r) => ({ key: r.id, row: toCabinType(r) })),

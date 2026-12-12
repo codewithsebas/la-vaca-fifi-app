@@ -4,7 +4,7 @@
 // El análisis (tendencias, comparaciones, distribución) vive en Finanzas.
 import Link from "next/link";
 import { ClockIcon, DownloadIcon, FileTextIcon, HomeIcon, TrendIcon, WalletIcon } from "@/components/ui/icons";
-import { balanceDue, finance, pendingOf, paymentsOf, recordsByCode, type Payment } from "@/lib/admin-metrics";
+import { awaitingDeposit, balanceDue, finance, pendingOf, paymentsOf, recordsByCode, type Payment } from "@/lib/admin-metrics";
 import { cop, download, fmtDate, plural } from "@/lib/format";
 import type { Reservation } from "@/lib/types";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -142,7 +142,7 @@ function ProofsTab() {
               <ProofCard key={p.id} p={p} r={byCode.get(p.reservationCode)} showReservation />
             ))}
           </ul>
-          <Paginator p={paged} noun="comprobantes" className="rounded-[20px] bg-panel px-4 py-3" />
+          <Paginator p={paged} noun="comprobantes" className="rounded-ui bg-panel px-4 py-3" />
         </>
       ) : (
         <Card className="p-4">
@@ -257,7 +257,7 @@ function PaymentsTable({ rows, total, reset }: { rows: Payment[]; total: number;
                   <Link
                     href={paths.reserva(p.r.code)}
                     onClick={(e) => e.stopPropagation()}
-                    className="rounded-sm font-bold whitespace-nowrap text-ink underline-offset-2 hover:underline"
+                    className="rounded-ui font-bold whitespace-nowrap text-ink underline-offset-2 hover:underline"
                   >
                     {p.r.code}
                   </Link>
@@ -302,7 +302,7 @@ function PaymentsTable({ rows, total, reset }: { rows: Payment[]; total: number;
           </li>
         ))}
       </ul>
-      <Paginator p={paged} noun="pagos" className="rounded-[20px] bg-paper px-4 py-3 ring-1 ring-line xl:hidden" />
+      <Paginator p={paged} noun="pagos" className="rounded-ui bg-paper px-4 py-3 ring-1 ring-line xl:hidden" />
     </>
   );
 }
@@ -331,7 +331,9 @@ function DueTab({ rows }: { rows: Reservation[] }) {
       ? "Sin confirmar, no aparta las fechas"
       : balanceDue(r)
         ? "En estadía, saldo por cobrar"
-        : "Saldo antes de llegar o en recepción";
+        : awaitingDeposit(r)
+          ? "Confirmada, abono por cobrar"
+          : "Saldo antes de llegar o en recepción";
   };
 
   return (
@@ -375,7 +377,7 @@ function DueTab({ rows }: { rows: Reservation[] }) {
                       <Link
                         href={paths.reserva(r.code)}
                         onClick={(e) => e.stopPropagation()}
-                        className="rounded-sm font-bold whitespace-nowrap text-ink underline-offset-2 hover:underline"
+                        className="rounded-ui font-bold whitespace-nowrap text-ink underline-offset-2 hover:underline"
                       >
                         {r.code}
                       </Link>
@@ -426,7 +428,7 @@ function DueTab({ rows }: { rows: Reservation[] }) {
               </li>
             ))}
           </ul>
-          <Paginator p={paged} noun="reservas" className="rounded-[20px] bg-paper px-4 py-3 ring-1 ring-line xl:hidden" />
+          <Paginator p={paged} noun="reservas" className="rounded-ui bg-paper px-4 py-3 ring-1 ring-line xl:hidden" />
         </>
       ) : (
         <Card className="p-4">

@@ -54,7 +54,7 @@ export function CompanionFields({
   return (
     <div className="col-span-2 flex flex-col gap-3">
       {list.map((c, i) => (
-        <fieldset key={i} className="grid min-w-0 grid-cols-2 gap-3 rounded-[18px] border border-line p-3">
+        <fieldset key={i} className="grid min-w-0 grid-cols-2 gap-3 rounded-ui border border-line p-3">
           <legend className="px-1 text-[13px] font-semibold text-ink">{`Huésped ${i + 2}`}</legend>
           <div className="col-span-2 -mt-2 flex justify-end">
             <Button size="sm" variant="ghost" icon={<CloseIcon size={14} />} onClick={() => remove(i)}>

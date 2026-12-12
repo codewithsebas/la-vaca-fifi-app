@@ -4,6 +4,7 @@ import { BrandName, Logo } from "@/components/brand/logo";
 import { CabinRow } from "@/components/brand/cabin-row";
 import { ArrowRightIcon, ArrowUpIcon, WhatsAppIcon } from "@/components/ui/icons";
 import type { SiteConfig, SiteTexts } from "@/lib/site";
+import { CookieSettingsLink } from "@/components/site/consent-map";
 
 // Pie de página claro. Arriba, la marca con su descripción y, a la derecha, el atajo para reservar por WhatsApp; luego
 // cuatro columnas (reservas, visítanos, escríbenos y redes); el año, el RNT y «Volver arriba»; y al pie, la fila de
@@ -82,7 +83,7 @@ export function SiteFooterView({ c, texts, tall = false }: { c: SiteConfig; text
               href={wa(c.whatsapp, "Hola, quiero información para reservar.")}
               target="_blank"
               rel="noopener"
-              className="group flex min-h-12 items-stretch overflow-hidden rounded-xl border border-on-dark/15 bg-card no-underline"
+              className="group flex min-h-12 items-stretch overflow-hidden rounded-ui border border-on-dark/15 bg-card no-underline"
             >
               <span className="flex flex-1 items-center gap-2 px-4 text-[.92rem] text-on-light-muted">
                 <WhatsAppIcon size={17} />
@@ -116,6 +117,7 @@ export function SiteFooterView({ c, texts, tall = false }: { c: SiteConfig; text
                 {label}
               </Link>
             ))}
+            <CookieSettingsLink className={`${row} ${link}`} />
           </nav>
           <div className="flex flex-col text-[.86rem] sm:text-[.92rem]">
             <h2 className={heading}>Visítanos</h2>
@@ -146,7 +148,7 @@ export function SiteFooterView({ c, texts, tall = false }: { c: SiteConfig; text
                       rel="noopener"
                       aria-label={name}
                       title={name}
-                      className="grid size-11 place-items-center rounded-full bg-card text-cta shadow-[0_4px_14px_-6px_rgb(36_26_20/0.3)] transition-transform hover:-translate-y-0.5"
+                      className="grid size-11 place-items-center rounded-ui bg-card text-cta shadow-[0_4px_14px_-6px_rgb(36_26_20/0.3)] transition-transform hover:-translate-y-0.5"
                     >
                       {SOCIAL_ICONS[name]}
                     </a>
@@ -165,7 +167,7 @@ export function SiteFooterView({ c, texts, tall = false }: { c: SiteConfig; text
           </p>
           <a href="#" className="group flex min-h-10 items-center gap-2 font-bold transition-colors hover:text-cta">
             Volver arriba
-            <span className="grid size-7 place-items-center rounded-full border border-current transition-transform duration-200 group-hover:-translate-y-0.5">
+            <span className="grid size-7 place-items-center rounded-ui border border-current transition-transform duration-200 group-hover:-translate-y-0.5">
               <ArrowUpIcon size={13} />
             </span>
           </a>

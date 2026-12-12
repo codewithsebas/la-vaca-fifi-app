@@ -92,7 +92,7 @@ export function SettingsView() {
               title="Tiempo real"
               subtitle="Reservas, comprobantes y bloqueos se actualizan sin recargar la página."
             />
-            <p className="flex items-center gap-2.5 rounded-[16px] bg-canvas/70 px-4 py-3 text-[13.5px] font-semibold text-ink">
+            <p className="flex items-center gap-2.5 rounded-ui bg-canvas/70 px-4 py-3 text-[13.5px] font-semibold text-ink">
               <LiveDot status={live} />
               {LIVE_LABEL[live]}
             </p>

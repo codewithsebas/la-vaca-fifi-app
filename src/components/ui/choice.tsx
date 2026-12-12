@@ -7,9 +7,9 @@ import type { ReactNode } from "react";
 // Pista del interruptor (solo visual: el control accesible es el botón o la casilla que lo contiene).
 export function SwitchTrack({ on }: { on: boolean }) {
   return (
-    <span aria-hidden="true" className={`relative h-[30px] w-[52px] flex-none rounded-full transition-colors duration-200 ${on ? "bg-cta" : "bg-on-light/20"}`}>
+    <span aria-hidden="true" className={`relative h-[30px] w-[52px] flex-none rounded-ui transition-colors duration-200 ${on ? "bg-cta" : "bg-on-light/20"}`}>
       <span
-        className={`absolute top-1 left-1 size-[22px] rounded-full bg-card shadow-[0_1px_2px_rgb(0_0_0/0.18)] transition-transform duration-200 ${on ? "translate-x-[22px]" : ""}`}
+        className={`absolute top-1 left-1 size-[22px] rounded-ui bg-card shadow-[0_1px_2px_rgb(0_0_0/0.18)] transition-transform duration-200 ${on ? "translate-x-[22px]" : ""}`}
       />
     </span>
   );
@@ -29,7 +29,7 @@ type ToggleCardProps = {
 export function ToggleCard({ id, icon, title, description, checked, onChange, children }: ToggleCardProps) {
   return (
     <div
-      className={`rounded-md border-2 transition-[border-color,background-color] duration-200 ${checked ? "border-on-light/25 bg-card" : "border-transparent bg-card-muted"}`}
+      className={`rounded-ui border-2 transition-[border-color,background-color] duration-200 ${checked ? "border-on-light/25 bg-card" : "border-transparent bg-card-muted"}`}
     >
       <button
         id={id}
@@ -37,11 +37,11 @@ export function ToggleCard({ id, icon, title, description, checked, onChange, ch
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className="flex min-h-[76px] w-full items-center gap-4 rounded-md px-4 py-3 text-left sm:px-5"
+        className="flex min-h-[76px] w-full items-center gap-4 rounded-ui px-4 py-3 text-left sm:px-5"
       >
         <span
           aria-hidden="true"
-          className={`grid size-11 flex-none place-items-center rounded-full transition-colors duration-200 ${checked ? "bg-cta text-cta-text" : "bg-card text-on-light"}`}
+          className={`grid size-11 flex-none place-items-center rounded-ui transition-colors duration-200 ${checked ? "bg-cta text-cta-text" : "bg-card text-on-light"}`}
         >
           {icon}
         </span>
@@ -73,7 +73,7 @@ type CheckOptionProps = {
 // Casilla propia: la nativa queda oculta pero accesible (teclado, lector de pantalla, formularios); la marca se dibuja al activarla.
 export function CheckOption({ id, checked, onChange, invalid, describedBy, note, card = false, className = "", children }: CheckOptionProps) {
   const frame = card
-    ? `rounded-md border-2 px-4 py-3.5 transition-[border-color,background-color] duration-200 ${invalid ? "border-error bg-card" : checked ? "border-on-light/25 bg-card" : "border-card-muted hover:border-on-light/25"}`
+    ? `rounded-ui border-2 px-4 py-3.5 transition-[border-color,background-color] duration-200 ${invalid ? "border-error bg-card" : checked ? "border-on-light/25 bg-card" : "border-card-muted hover:border-on-light/25"}`
     : "py-1.5";
   return (
     <label className={`group flex min-h-11 cursor-pointer items-start gap-3 ${frame} ${className}`}>
@@ -88,7 +88,7 @@ export function CheckOption({ id, checked, onChange, invalid, describedBy, note,
       />
       <span
         aria-hidden="true"
-        className={`mt-px grid size-6 flex-none place-items-center rounded-[8px] border-2 transition-[background-color,border-color,transform] duration-200 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-highlight motion-safe:group-active:scale-90 ${
+        className={`mt-px grid size-6 flex-none place-items-center rounded-ui border-2 transition-[background-color,border-color,transform] duration-200 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-highlight motion-safe:group-active:scale-90 ${
           checked
             ? "border-cta bg-cta"
             : invalid

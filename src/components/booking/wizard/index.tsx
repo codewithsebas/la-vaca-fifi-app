@@ -3,7 +3,7 @@
 import { personRatesText, personSteps } from "@/lib/booking";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api, resetIdem, type ValidationError } from "@/lib/client/api";
 import { touches, useAvailabilitySync, type AvailabilityChanges } from "@/lib/client/availability-sync";
 import { config, isMockApi, type CabinTypeId } from "@/lib/config";
@@ -33,6 +33,7 @@ import {
 } from "@/components/booking/wizard/form";
 import { Counter, Field } from "@/components/booking/wizard/fields";
 import { GroupBuilder, groupProblem, rowQuote, suggestRows, sumQuotes, type GroupRow } from "@/components/booking/wizard/group";
+import { clearDraft, hasProgress, parseDraft, readDraftRaw, saveDraft } from "@/components/booking/wizard/draft";
 
 // Personas en una búsqueda: más de las que caben en una cabaña se reparten en varias.
 const MAX_SEARCH_GUESTS = 40;
@@ -56,6 +57,7 @@ declare global {
   }
 }
 
+const noopSub = () => () => {};
 const stepTitle = "display text-[clamp(1.4rem,3vw,1.8rem)] leading-tight";
 const backBtn = "btn btn-outline-dark min-h-[52px] px-[22px] font-bold";
 const nextBtn = "btn btn-card min-h-14 px-[30px] disabled:opacity-50";
@@ -130,6 +132,59 @@ export function ReservationWizard() {
   const [waiting, setWaiting] = useState(false);
   // Aviso cuando la disponibilidad cambia en tiempo real y afecta lo que el huésped eligió.
   const [liveNotice, setLiveNotice] = useState<{ text: string; action?: "cabana" | "fechas" } | null>(null);
+  // Reserva en curso guardada en este dispositivo (draft.ts): se retoma una sola vez al abrir. Si el enlace trae fechas,
+  // huéspedes o cabaña (desde la portada), ganan esos; los datos de la persona se recuperan siempre.
+  const hydrated = useSyncExternalStore(
+    noopSub,
+    () => true,
+    () => false,
+  );
+  const savedDraft = useSyncExternalStore(noopSub, readDraftRaw, () => null);
+  const [restored, setRestored] = useState<"pending" | "yes" | "done">("pending");
+  // Mes que ya cargó el calendario (al retomar un borrador en otro mes, se carga el suyo).
+  const calView = useRef(init.view);
+  if (hydrated && restored === "pending") {
+    const d = parseDraft(savedDraft);
+    const useful = !!d && hasProgress(d);
+    setRestored(useful ? "yes" : "done");
+    if (d && useful) {
+      setF({ ...d.form, website: "" });
+      const fromUrl = !!(init.ci || init.type || init.paso);
+      if (!fromUrl) {
+        setAdults(d.adults);
+        setChildren(d.children);
+        if (d.ci && d.co) {
+          setCi(d.ci);
+          setCo(d.co);
+          setPick("in");
+          setView(monthStart(d.ci));
+          setType(d.type && cabins.some((x) => x.id === d.type) ? (d.type as CabinTypeId) : null);
+          setRows(d.rows?.length ? d.rows : null);
+          setAvailLoading(true);
+          setStep(d.step);
+        }
+      }
+    }
+  }
+  // Empezar de nuevo: borra lo guardado y vuelve al paso 1 vacío.
+  const restart = () => {
+    clearDraft();
+    setRestored("done");
+    setF({ ...EMPTY_FORM });
+    setErrors({});
+    setShowErrSummary(false);
+    setCi(null);
+    setCo(null);
+    setPick("in");
+    setAdults(2);
+    setChildren(0);
+    setType(null);
+    setRows(null);
+    setAvail(null);
+    setLiveNotice(null);
+    setStep(1);
+  };
+
   // Selección actual para los callbacks asíncronos (respuestas de la API y avisos en tiempo real).
   const sel = useRef({ ci, co, step, type, group: !!rowsState });
   useEffect(() => {
@@ -242,6 +297,20 @@ export function ReservationWizard() {
     fetchCal(init.view);
   }, [init, fetchCal]);
 
+  // Al retomar un borrador con fechas en otro mes, el calendario carga ese mes.
+  useEffect(() => {
+    if (view === calView.current) return;
+    calView.current = view;
+    fetchCal(view);
+  }, [view, fetchCal]);
+
+  // Cada cambio se guarda en este dispositivo (un momento después de dejar de escribir).
+  useEffect(() => {
+    if (!hydrated || restored === "pending") return;
+    const t = setTimeout(() => saveDraft({ ci, co, adults, children, type, rows: rowsState, step, form: f }), 300);
+    return () => clearTimeout(t);
+  }, [hydrated, restored, ci, co, adults, children, type, rowsState, step, f]);
+
   // Con llegada y salida elegidas se consulta la disponibilidad enseguida: la acción del paso 1 ya sabe si hay cupo.
   useEffect(() => {
     if (!ci || !co) return;
@@ -332,6 +401,7 @@ export function ReservationWizard() {
     setRows(null);
   };
   const changeMonth = (v: string) => {
+    calView.current = v;
     setView(v);
     loadCal(v);
   };
@@ -413,12 +483,13 @@ export function ReservationWizard() {
     setSubmitError(null);
     const b = body();
     try {
-      // Se retienen las fechas (la base de datos impide que otra persona tome la misma cabaña). La reserva no queda
-      // confirmada aquí: el huésped paga el abono por transferencia y el equipo la confirma.
+      // La reserva queda confirmada y toma su cabaña (la base de datos impide que otra persona tome la misma cabaña en
+      // esas noches). El abono y el saldo se pagan después, por transferencia o en recepción.
       const r = await api.createReservation(b);
       if (r.status === 201) {
         const held = r.data as PublicReservation;
         saveLastReservation({ res: held, email: b.guest.email, name: b.guest.fullName, adults: b.adults, children: b.children });
+        clearDraft();
         resetIdem();
         router.push("/mi-reserva?code=" + encodeURIComponent(held.code));
         return;
@@ -518,9 +589,14 @@ export function ReservationWizard() {
     { k: "Huéspedes", v: `${plural(adults, "adulto", "adultos")}${children ? ` · ${plural(children, "niño", "niños")}` : ""}` },
   ];
   const sumTotal = q ? cop(q.total) : "—";
-  const depositLine = q
-    ? `Para confirmar: abono de ${cop(q.deposit)} (saldo ${cop(q.balance)}) o el total de una vez.`
-    : "Elige fechas y cabaña para ver el total.";
+  // Lo elegido en cada paso, para la barra de pasos.
+  const stepValues = [
+    ci && co ? `${fmtDate(ci)} → ${fmtDate(co)} · ${guestsTxt}` : "",
+    rows ? plural(rows.length, "cabaña", "cabañas") : type ? cabinName(type) : "",
+    f.fullName.trim().split(/\s+/)[0] ?? "",
+    q ? cop(q.total) : "",
+  ];
+  const depositLine = q ? `Abono de ${cop(q.deposit)} (saldo ${cop(q.balance)}) o el total de una vez.` : "Elige fechas y cabaña para ver el total.";
   const errText = {
     network: "No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
     "429": "Recibimos demasiados intentos seguidos. Espera un momento y vuelve a intentarlo.",
@@ -529,32 +605,57 @@ export function ReservationWizard() {
 
   return (
     <main className="gutter-1240 pt-4 pb-16">
-      <h1 className="display mb-5 text-[clamp(1.9rem,4vw,2.8rem)] leading-[1.1]">
-        <span>Reserva tu cabaña</span> <span className="text-accent">en 4 pasos</span>
-      </h1>
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h1 className="display text-[clamp(1.9rem,4vw,2.6rem)] leading-[1.1]">
+            <span>Reserva tu cabaña</span> <span className="text-accent">en 4 pasos</span>
+          </h1>
+          <p className="mt-1 text-[.95rem] font-semibold opacity-85">Sin pagos en línea: confirmas ahora y pagas el abono por transferencia.</p>
+        </div>
+        {restored === "yes" && (
+          <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-ui bg-card px-4 py-2.5 text-[.9rem] text-on-light">
+            <span className="font-semibold">Retomamos tu reserva donde la dejaste.</span>
+            <button type="button" onClick={restart} className="font-extrabold underline underline-offset-2">
+              Empezar de nuevo
+            </button>
+          </div>
+        )}
+      </header>
 
+      {/* Pasos: cada uno muestra lo ya elegido; los anteriores se pueden abrir para cambiarlos. */}
       <nav aria-label="Progreso de la reserva" className="mb-6">
         <ol className="grid grid-cols-4 gap-2">
           {STEPS.map((label, i) => {
             const n = i + 1;
             const done = n < step;
             const cur = n === step;
+            const value = stepValues[i];
             return (
-              <li key={label} className="flex flex-col gap-2">
-                <span aria-hidden="true" className={`h-1.5 rounded-full ${n <= step ? "bg-accent" : "bg-on-dark/20"}`} />
+              <li key={label} className="min-w-0">
                 <button
                   type="button"
                   onClick={() => done && !submitting && setStep(n)}
                   disabled={!done}
                   aria-current={cur ? "step" : undefined}
-                  className={`flex min-h-11 items-center gap-2.5 text-left text-on-dark disabled:cursor-default ${n > step ? "opacity-60" : ""}`}
+                  aria-label={`Paso ${n}: ${label}${value ? `, ${value}` : ""}${done ? ". Cambiar" : ""}`}
+                  className={`group flex h-full w-full min-w-0 items-center gap-2.5 rounded-ui border-2 px-2.5 py-2 text-left transition-colors disabled:cursor-default sm:px-3.5 sm:py-2.5 ${
+                    cur
+                      ? "border-on-dark bg-card text-on-light"
+                      : done
+                        ? "border-transparent bg-card/70 text-on-light hover:border-on-dark/40"
+                        : "border-dashed border-on-dark/25 text-on-dark/70"
+                  }`}
                 >
                   <span
-                    className={`grid size-8 flex-none place-items-center rounded-full text-[.85rem] font-extrabold ${cur ? "bg-card text-on-light" : done ? "bg-accent text-on-light" : "border-2 border-on-dark/40 text-on-dark"}`}
+                    aria-hidden="true"
+                    className={`grid size-7 flex-none place-items-center rounded-ui text-[.82rem] font-extrabold sm:size-8 ${cur ? "bg-cta text-cta-text" : done ? "bg-accent text-white" : "border-2 border-on-dark/30"}`}
                   >
                     {done ? "✓" : n}
                   </span>
-                  <span className={`text-[.88rem] leading-[1.2] font-bold ${cur ? "max-sm:hidden" : "max-[899px]:hidden"}`}>{label}</span>
+                  <span className="min-w-0 max-sm:hidden">
+                    <span className="block truncate text-[.86rem] leading-tight font-extrabold">{label}</span>
+                    <span className="block truncate text-[.78rem] leading-tight font-semibold opacity-75">{value || (cur ? "En curso" : "Pendiente")}</span>
+                  </span>
                 </button>
               </li>
             );
@@ -562,6 +663,7 @@ export function ReservationWizard() {
         </ol>
         <p aria-live="polite" className="mt-2.5 text-[.85rem] font-semibold">
           Paso {step} de 4: {STEPS[step - 1]}
+          {stepValues[step - 1] ? <span className="sm:hidden">{` · ${stepValues[step - 1]}`}</span> : null}
         </p>
       </nav>
 
@@ -570,7 +672,7 @@ export function ReservationWizard() {
           {liveNotice && (
             <div
               role="status"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[color-mix(in_srgb,var(--color-highlight)_32%,var(--color-card))] px-5 py-3.5 text-on-light"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-ui bg-[color-mix(in_srgb,var(--color-highlight)_32%,var(--color-card))] px-5 py-3.5 text-on-light"
             >
               <p className="min-w-0 flex-[1_1_260px] font-bold">{liveNotice.text}</p>
               <div className="flex items-center gap-2">
@@ -605,7 +707,7 @@ export function ReservationWizard() {
                 1 · Fechas y huéspedes
               </h2>
               {/* Un solo formulario: fechas a la izquierda, huéspedes a la derecha y la acción al pie, con el resultado de la consulta. */}
-              <div className="flex flex-col rounded-lg bg-card text-on-light">
+              <div className="flex flex-col rounded-ui bg-card text-on-light">
                 <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
                   <div className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
                     <div className="grid grid-cols-2 gap-2.5">
@@ -619,7 +721,7 @@ export function ReservationWizard() {
                             disabled={pk === "out" && !ci}
                             aria-pressed={on}
                             onClick={() => setPick(pk)}
-                            className={`flex min-h-[64px] min-w-0 flex-col justify-center gap-0.5 rounded-md border-2 px-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${on ? "border-on-light" : "border-card-muted enabled:hover:border-on-light/45"}`}
+                            className={`flex min-h-[64px] min-w-0 flex-col justify-center gap-0.5 rounded-ui border-2 px-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${on ? "border-on-light" : "border-card-muted enabled:hover:border-on-light/45"}`}
                           >
                             <span className="text-[.72rem] font-extrabold tracking-[.06em] uppercase">{pk === "in" ? "Llegada" : "Salida"}</span>
                             <span className={`truncate text-[1rem] font-bold ${value ? "" : "opacity-60"}`}>
@@ -733,14 +835,14 @@ export function ReservationWizard() {
                         setRows(null);
                       }}
                     />
-                    <p className="mt-auto rounded-sm bg-card-muted px-3 py-2.5 text-[.84rem]">
+                    <p className="mt-auto rounded-ui bg-card-muted px-3 py-2.5 text-[.84rem]">
                       {`Adultos y niños cuentan igual para la capacidad y la tarifa. El precio depende de la cabaña y de cuántas personas se alojan. Máximo ${maxGuests} por cabaña: si son más, se reparten en varias.`}
                     </p>
                   </div>
                 </div>
 
                 {/* Acción del paso: siempre visible (fija al pie en el celular) y con el resultado de la consulta al lado. */}
-                <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 rounded-b-lg border-t-2 border-dotted border-card-muted bg-card px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_-14px_24px_-20px_rgb(0_0_0/0.5)] sm:px-5 sm:py-4">
+                <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 rounded-b-ui border-t-2 border-dotted border-card-muted bg-card px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_-14px_24px_-20px_rgb(0_0_0/0.5)] sm:px-5 sm:py-4">
                   <div aria-live="polite" className="min-w-0">
                     <p className="text-[.74rem] font-extrabold tracking-[.06em] uppercase opacity-80 max-sm:hidden">
                       {ci && co ? `${fmtDate(ci)} → ${fmtDate(co)} · ${nTxt(nights)} · ${guestsTxt}` : "Tu búsqueda"}
@@ -779,17 +881,17 @@ export function ReservationWizard() {
               {availLoading && (
                 <div role="status" aria-label="Consultando disponibilidad" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-4">
                   {[0, 1].map((k) => (
-                    <div key={k} className="flex flex-col gap-3 rounded-lg bg-card p-3.5">
-                      <span className="skeleton aspect-video rounded-md" />
-                      <span className="skeleton h-7 w-[70%] rounded-sm" />
-                      <span className="skeleton h-4 w-[90%] rounded-sm" />
-                      <span className="skeleton h-[52px] w-[45%] rounded-full" />
+                    <div key={k} className="flex flex-col gap-3 rounded-ui bg-card p-3.5">
+                      <span className="skeleton aspect-video rounded-ui" />
+                      <span className="skeleton h-7 w-[70%] rounded-ui" />
+                      <span className="skeleton h-4 w-[90%] rounded-ui" />
+                      <span className="skeleton h-[52px] w-[45%] rounded-ui" />
                     </div>
                   ))}
                 </div>
               )}
               {availError && !availLoading && (
-                <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-card p-5 text-on-light">
+                <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-ui bg-card p-5 text-on-light">
                   <strong>No pudimos consultar la disponibilidad.</strong>
                   <button type="button" onClick={() => ci && co && loadAvail({ ci, co, adults, children })} className="btn btn-cta min-h-12 px-[22px]">
                     Reintentar
@@ -823,9 +925,9 @@ export function ReservationWizard() {
                       return (
                         <article
                           key={op.cabinTypeId}
-                          className={`flex flex-col gap-3 rounded-lg bg-card p-3.5 text-on-light ${sel ? "shadow-[0_0_0_3px_var(--color-highlight)]" : ""} ${op.available ? "" : "opacity-70"}`}
+                          className={`flex flex-col gap-3 rounded-ui bg-card p-3.5 text-on-light ${sel ? "shadow-[0_0_0_3px_var(--color-highlight)]" : ""} ${op.available ? "" : "opacity-70"}`}
                         >
-                          <div className="relative aspect-video overflow-hidden rounded-md bg-card-muted">
+                          <div className="relative aspect-video overflow-hidden rounded-ui bg-card-muted">
                             <PhotoSlot
                               src={cab?.photos[0]}
                               alt={name}
@@ -833,7 +935,7 @@ export function ReservationWizard() {
                               sizes="(min-width: 900px) 400px, 100vw"
                             />
                             {cab?.badge && (
-                              <span className="pointer-events-none absolute top-2.5 left-2.5 rounded-full bg-highlight px-3 py-1.5 text-[.78rem] font-extrabold">
+                              <span className="pointer-events-none absolute top-2.5 left-2.5 rounded-ui bg-highlight px-3 py-1.5 text-[.78rem] font-extrabold">
                                 {cab.badge}
                               </span>
                             )}
@@ -865,7 +967,7 @@ export function ReservationWizard() {
                                 </button>
                               </>
                             ) : (
-                              <p className="mt-1.5 rounded-sm bg-card-muted px-3.5 py-2.5 font-bold">
+                              <p className="mt-1.5 rounded-ui bg-card-muted px-3.5 py-2.5 font-bold">
                                 {op.reason === "capacity" || (ty && total > ty.maxPersonas)
                                   ? `Máximo ${ty?.maxPersonas} personas en esta cabaña`
                                   : "Sin disponibilidad en estas fechas"}
@@ -926,7 +1028,7 @@ export function ReservationWizard() {
                   tabIndex={-1}
                   role="alert"
                   aria-labelledby="err-summary-title"
-                  className="rounded-lg bg-card px-[22px] py-[18px] text-on-light shadow-[inset_0_0_0_3px_var(--color-error)]"
+                  className="rounded-ui bg-card px-[22px] py-[18px] text-on-light shadow-[inset_0_0_0_3px_var(--color-error)]"
                 >
                   <h3 id="err-summary-title" className="mb-2 font-extrabold text-error">
                     {errFromServer
@@ -954,13 +1056,14 @@ export function ReservationWizard() {
               <form
                 noValidate
                 onSubmit={(e) => e.preventDefault()}
-                className="relative flex flex-col gap-[22px] rounded-lg bg-card p-[clamp(18px,3vw,32px)] text-on-light"
+                className="relative flex flex-col gap-[22px] rounded-ui bg-card p-[clamp(18px,3vw,32px)] text-on-light"
               >
                 <div aria-hidden="true" className="absolute -left-[10000px] size-px overflow-hidden">
                   <label htmlFor="f-website">Deja este campo vacío</label>
                   <input id="f-website" name="website" type="text" tabIndex={-1} autoComplete="off" {...bind("website")} />
                 </div>
                 <div className="grid grid-cols-1 gap-x-[18px] gap-y-4 sm:grid-cols-2">
+                  <FormSection n={1} title="¿Quién reserva?" hint="Como aparece en tu documento." />
                   <Field id="f-name" label="Nombre completo" errId="e-name" error={errors.fullName} wide>
                     <input
                       id="f-name"
@@ -998,6 +1101,7 @@ export function ReservationWizard() {
                       className="field-input"
                     />
                   </Field>
+                  <FormSection n={2} title="¿Cómo te contactamos?" hint="Ahí te llega la confirmación y los datos para pagar el abono." />
                   <Field id="f-email" label="Correo electrónico" errId="e-email" error={errors.email}>
                     <input
                       id="f-email"
@@ -1016,7 +1120,7 @@ export function ReservationWizard() {
                     <div className="relative">
                       <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 flex items-center gap-2.5 pl-4 font-bold">
                         +57
-                        <span className="h-6 w-0.5 rounded-full bg-card-muted" />
+                        <span className="h-6 w-0.5 rounded-ui bg-card-muted" />
                       </span>
                       <input
                         id="f-phone"
@@ -1033,6 +1137,7 @@ export function ReservationWizard() {
                       />
                     </div>
                   </Field>
+                  <FormSection n={3} title="Tu llegada" hint={`Check-in: ${c.checkIn}.`} />
                   <Field id="f-city" label="Ciudad de procedencia" errId="e-city" error={errors.city}>
                     <input
                       id="f-city"
@@ -1061,6 +1166,7 @@ export function ReservationWizard() {
                 </div>
 
                 <div className="flex flex-col gap-3">
+                  <FormSection n={4} title="Extras de tu estadía" hint="Opcional." />
                   <ToggleCard
                     id="f-pet"
                     icon={<PawIcon size={20} />}
@@ -1129,7 +1235,9 @@ export function ReservationWizard() {
                 </div>
 
                 <fieldset className="flex min-w-0 flex-col gap-2.5">
-                  <legend className="mb-2 font-extrabold">Autorizaciones</legend>
+                  <legend className="mb-2 w-full">
+                    <FormSection n={5} title="Autorizaciones" hint="Las dos primeras son obligatorias." />
+                  </legend>
                   <div className="flex flex-col gap-1">
                     <CheckOption
                       card
@@ -1195,10 +1303,14 @@ export function ReservationWizard() {
               <h2 id="step-title" tabIndex={-1} className={stepTitle}>
                 4 · Revisa y paga
               </h2>
-              <div className="flex flex-col gap-[18px] rounded-lg bg-card p-[clamp(18px,3vw,32px)] text-on-light">
-                <h3 className="text-[1.05rem] font-extrabold">
-                  {rows ? `Desglose · ${plural(rows.length, "cabaña", "cabañas")}` : `Desglose · ${type ? cabinName(type) : ""}`}
-                </h3>
+              <div className="flex flex-col gap-[18px] rounded-ui bg-card p-[clamp(18px,3vw,32px)] text-on-light">
+                <ReviewHead title="Tu estadía" onEdit={() => setStep(1)} edit="Cambiar fechas" />
+                <p className="-mt-2 text-[.95rem] font-semibold">{ci && co ? `${fmtLong(ci)} → ${fmtLong(co)} · ${nTxt(nights)} · ${guestsTxt}` : ""}</p>
+                <ReviewHead
+                  title={rows ? `Desglose · ${plural(rows.length, "cabaña", "cabañas")}` : `Desglose · ${type ? cabinName(type) : ""}`}
+                  onEdit={() => setStep(2)}
+                  edit="Cambiar cabaña"
+                />
                 <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-5 gap-y-2.5 text-[.95rem]">
                   {rows ? (
                     rows.map((r, i) => (
@@ -1222,10 +1334,9 @@ export function ReservationWizard() {
                   <dt className="dotted-top pt-2.5 font-extrabold">Total</dt>
                   <dd className="dotted-top display pt-2.5 text-right text-[2rem] leading-none">{cop(q?.total)}</dd>
                 </dl>
-                <p className="text-[.92rem] font-semibold">
-                  {`Abono para confirmar (${c.depositPct} %): ${cop(q?.deposit)}. Lo que pagues para confirmar no es reembolsable.`}
-                </p>
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-2.5 rounded-md bg-card-muted px-4 py-3.5 text-[.9rem]">
+                <p className="text-[.92rem] font-semibold">{`Abono (${c.depositPct} %): ${cop(q?.deposit)}. El abono no es reembolsable.`}</p>
+                <ReviewHead title="Tus datos" onEdit={() => setStep(3)} edit="Editar datos" />
+                <div className="-mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-2.5 rounded-ui bg-card-muted px-4 py-3.5 text-[.9rem]">
                   {[
                     { k: "Huésped", v: f.fullName },
                     { k: "Documento", v: `${f.docType} ${f.docNumber}` },
@@ -1242,7 +1353,7 @@ export function ReservationWizard() {
                     </div>
                   ))}
                 </div>
-                <details className="rounded-md bg-card-muted px-4 py-3">
+                <details className="rounded-ui bg-card-muted px-4 py-3">
                   <summary className="min-h-8 font-extrabold">Resumen de políticas</summary>
                   <ul className="mt-2.5 flex list-disc flex-col gap-1.5 pl-[18px] text-[.9rem]">
                     {c.policies.map((p) => (
@@ -1279,7 +1390,7 @@ export function ReservationWizard() {
                 {submitError && (
                   <div
                     role="alert"
-                    className="flex flex-col gap-3 rounded-md bg-[color-mix(in_srgb,var(--color-highlight)_30%,var(--color-card))] px-[18px] py-4"
+                    className="flex flex-col gap-3 rounded-ui bg-[color-mix(in_srgb,var(--color-highlight)_30%,var(--color-card))] px-[18px] py-4"
                   >
                     <strong>{errText[submitError]}</strong>
                     <div className="flex flex-wrap gap-2.5">
@@ -1294,8 +1405,8 @@ export function ReservationWizard() {
                   </div>
                 )}
               </div>
-              <p className="rounded-lg bg-surface px-5 py-4 text-[.92rem] font-semibold">
-                {`Al enviar, registramos tu reserva. Tus fechas se aseguran cuando recibamos el abono por transferencia: envíanos el comprobante y la confirmamos. Si alguien paga esas fechas antes, te movemos a las próximas libres con el mismo valor.`}
+              <p className="rounded-ui bg-surface px-5 py-4 text-[.92rem] font-semibold">
+                {`Al enviar, tu reserva queda confirmada y la cabaña es tuya para esas fechas. Después paga el abono por transferencia y envíanos el comprobante; el saldo, antes de llegar o en recepción.`}
               </p>
               <div className="flex flex-wrap justify-between gap-3">
                 <button type="button" onClick={back} disabled={submitting} className={backBtn}>
@@ -1309,7 +1420,7 @@ export function ReservationWizard() {
                   className={`btn btn-highlight min-h-[60px] gap-3 px-[34px] text-[1.05rem] ${submitting ? "cursor-progress opacity-70" : ""}`}
                 >
                   {submitting && <span aria-hidden="true" className="size-5 animate-spin-fast rounded-full border-3 border-on-light border-r-transparent" />}
-                  {submitting ? "Apartando tus fechas…" : "Apartar mis fechas"}
+                  {submitting ? "Confirmando tu reserva…" : "Confirmar reserva"}
                 </button>
               </div>
             </section>
@@ -1318,7 +1429,7 @@ export function ReservationWizard() {
 
         <aside
           aria-label="Resumen de tu reserva"
-          className="sticky top-4 hidden flex-[0_0_340px] flex-col gap-3.5 rounded-lg bg-surface p-[22px] min-[900px]:flex"
+          className="sticky top-4 hidden flex-[0_0_340px] flex-col gap-3.5 rounded-ui bg-surface p-[22px] min-[900px]:flex"
         >
           <h2 className="display text-[1.35rem] leading-none">Tu reserva</h2>
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-2 text-[.92rem]">
@@ -1334,12 +1445,12 @@ export function ReservationWizard() {
             <strong className="display text-[1.9rem] leading-none">{sumTotal}</strong>
             <span className="text-[.86rem]">{depositLine}</span>
           </div>
-          <p className="text-[.8rem] text-on-dark-muted">{`Tus fechas se aseguran cuando recibimos el abono del ${c.depositPct} % o el total. La reserva se confirma con ese pago.`}</p>
+          <p className="text-[.8rem] text-on-dark-muted">{`Tu reserva queda confirmada al enviarla. El abono del ${c.depositPct} % no es reembolsable.`}</p>
         </aside>
       </div>
 
       <div
-        className={`fixed inset-x-0 bottom-0 z-60 rounded-t-lg bg-surface px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-[0_-12px_30px_-12px_rgb(0_0_0/0.5)] min-[900px]:hidden ${step === 1 ? "hidden" : ""}`}
+        className={`fixed inset-x-0 bottom-0 z-60 rounded-t-ui bg-surface px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-[0_-12px_30px_-12px_rgb(0_0_0/0.5)] min-[900px]:hidden ${step === 1 ? "hidden" : ""}`}
       >
         {sumOpen && (
           <div id="sum-panel" className="max-h-[50vh] overflow-auto px-1 pt-1.5 pb-3.5">
@@ -1378,7 +1489,7 @@ export function ReservationWizard() {
             aria-modal="true"
             aria-labelledby="m409-title"
             aria-describedby="m409-desc"
-            className="flex w-full max-w-[440px] flex-col gap-3.5 rounded-lg bg-card p-7 text-on-light shadow-card"
+            className="flex w-full max-w-[440px] flex-col gap-3.5 rounded-ui bg-card p-7 text-on-light shadow-card"
           >
             <h2 id="m409-title" className="display text-[1.5rem] leading-tight">
               Estas fechas se acaban de ocupar
@@ -1404,5 +1515,32 @@ export function ReservationWizard() {
         </div>
       )}
     </main>
+  );
+}
+
+// Encabezado de un bloque de «Tus datos»: número, título y una ayuda corta.
+function FormSection({ n, title, hint }: { n: number; title: string; hint?: string }) {
+  return (
+    <div className="flex items-center gap-3 border-b-2 border-dotted border-card-muted pb-2 sm:col-span-2">
+      <span aria-hidden="true" className="grid size-7 flex-none place-items-center rounded-ui bg-on-light text-[.8rem] font-extrabold text-card">
+        {n}
+      </span>
+      <span className="min-w-0">
+        <span className="block font-extrabold">{title}</span>
+        {hint && <span className="block text-[.84rem] opacity-75">{hint}</span>}
+      </span>
+    </div>
+  );
+}
+
+// Encabezado de un bloque de la revisión con el enlace para cambiarlo.
+function ReviewHead({ title, edit, onEdit }: { title: string; edit: string; onEdit: () => void }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h3 className="text-[1.05rem] font-extrabold">{title}</h3>
+      <button type="button" onClick={onEdit} className="text-[.88rem] font-extrabold text-accent underline underline-offset-2">
+        {edit}
+      </button>
+    </div>
   );
 }

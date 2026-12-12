@@ -332,7 +332,7 @@ export function EmployeesView() {
             <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:hidden">
               {paged.rows.map((e) => (
                 // En el celular, activar o desactivar va en su propia fila: así el nombre y el correo conservan su espacio.
-                <li key={e.id} className={`overflow-hidden rounded-[20px] ring-1 ring-line ${e.id === newest ? "bg-yellow-soft/70" : "bg-paper"}`}>
+                <li key={e.id} className={`overflow-hidden rounded-ui ring-1 ring-line ${e.id === newest ? "bg-yellow-soft/70" : "bg-paper"}`}>
                   <button
                     type="button"
                     onClick={() => editOf(e)}
@@ -354,7 +354,7 @@ export function EmployeesView() {
                 </li>
               ))}
             </ul>
-            <Paginator p={paged} noun="cuentas" className="rounded-[20px] bg-paper px-4 py-3 ring-1 ring-line xl:hidden" />
+            <Paginator p={paged} noun="cuentas" className="rounded-ui bg-paper px-4 py-3 ring-1 ring-line xl:hidden" />
           </>
         ) : (
           <Card className="p-4">
@@ -387,13 +387,13 @@ export function EmployeesView() {
             {recent.length ? (
               <ul className="flex flex-col gap-2">
                 {recent.slice(0, 6).map((e) => (
-                  <li key={e.id} className="flex items-center gap-3 rounded-[16px] bg-paper/60 px-3 py-2.5">
+                  <li key={e.id} className="flex items-center gap-3 rounded-ui bg-paper/60 px-3 py-2.5">
                     <Avatar user={e} size={34} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13.5px] font-semibold text-ink">{displayName(e)}</span>
                       <span className="block truncate text-[12px] text-ink-muted">{ROLE_LABEL[e.role]}</span>
                     </span>
-                    <span className="flex-none rounded-full bg-paper px-2.5 py-1 text-[12px] font-bold text-ink">{timeAgo(e.lastSignInAt!, now)}</span>
+                    <span className="flex-none rounded-ui bg-paper px-2.5 py-1 text-[12px] font-bold text-ink">{timeAgo(e.lastSignInAt!, now)}</span>
                   </li>
                 ))}
               </ul>
@@ -537,7 +537,7 @@ function EmployeeEditor({
   }
 
   return (
-    <Modal onClose={onClose} labelledBy="em-title" initialFocus="input" className="m-auto w-[calc(100%-32px)] max-w-[560px] rounded-[26px] p-0">
+    <Modal onClose={onClose} labelledBy="em-title" initialFocus="input" className="m-auto w-[calc(100%-32px)] max-w-[560px] rounded-ui p-0">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -588,7 +588,7 @@ function EmployeeEditor({
                 return (
                   <label
                     key={role}
-                    className={`flex cursor-pointer flex-col gap-1 rounded-[18px] border p-3.5 transition-colors ${on ? "border-ink bg-paper" : "border-line-strong hover:bg-paper/60"} ${isSelf && role !== d.role ? "cursor-not-allowed opacity-50" : ""}`}
+                    className={`flex cursor-pointer flex-col gap-1 rounded-ui border p-3.5 transition-colors ${on ? "border-ink bg-paper" : "border-line-strong hover:bg-paper/60"} ${isSelf && role !== d.role ? "cursor-not-allowed opacity-50" : ""}`}
                   >
                     <span className="flex items-center gap-2 text-[14px] font-semibold text-ink">
                       <input
@@ -643,7 +643,7 @@ function EmployeeEditor({
           </Field>
 
           {!isNew && (
-            <div className="rounded-[18px] border border-line px-4 py-3">
+            <div className="rounded-ui border border-line px-4 py-3">
               <Switch
                 checked={d.active}
                 onChange={(v) => set({ active: v })}
@@ -655,7 +655,7 @@ function EmployeeEditor({
           )}
           {error && <FieldError>{error}</FieldError>}
         </div>
-        <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:items-center sm:px-6">
+        <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-ui border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:items-center sm:px-6">
           {onDelete && (
             <Button variant="danger-ghost" icon={<TrashIcon size={14} />} onClick={onDelete} className="sm:mr-auto">
               Borrar cuenta

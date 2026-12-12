@@ -752,7 +752,7 @@ function TestLink({ href, label }: { href: string; label: string }) {
       rel="noopener noreferrer"
       aria-label={label}
       title={label}
-      className="grid size-11 flex-none place-items-center rounded-full bg-canvas text-ink-muted transition-colors hover:text-ink"
+      className="grid size-11 flex-none place-items-center rounded-ui bg-canvas text-ink-muted transition-colors hover:text-ink"
     >
       <ExternalLinkIcon size={16} />
     </a>
@@ -924,13 +924,13 @@ function PoliciesEditor() {
         {f.policies.map((p, i) => {
           const open = openId === p.id || incomplete(p);
           return (
-            <li key={p.id} className="rounded-[16px] bg-canvas/60">
+            <li key={p.id} className="rounded-ui bg-canvas/60">
               <div className="flex items-center gap-1 pr-1.5">
                 <button
                   type="button"
                   aria-expanded={open}
                   onClick={() => setOpenId(open ? null : p.id)}
-                  className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-[16px] px-3.5 py-2 text-left text-[14px] font-semibold text-ink"
+                  className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-ui px-3.5 py-2 text-left text-[14px] font-semibold text-ink"
                 >
                   <ChevronDownIcon size={16} className={`flex-none text-ink-muted transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
                   <span className={`min-w-0 truncate ${p.q.trim() ? "" : "text-ink-muted"}`}>{p.q.trim() || "Política sin título"}</span>
@@ -1086,7 +1086,7 @@ function PhotoCard({
   return (
     <li
       {...dragProps}
-      className={`flex flex-col overflow-hidden rounded-[20px] border bg-panel transition-[border-color,box-shadow] duration-150 ${wide ? "col-span-2" : ""} ${over ? "border-focus ring-4 ring-focus/15" : "border-transparent"}`}
+      className={`flex flex-col overflow-hidden rounded-ui border bg-panel transition-[border-color,box-shadow] duration-150 ${wide ? "col-span-2" : ""} ${over ? "border-focus ring-4 ring-focus/15" : "border-transparent"}`}
     >
       <div className={`relative bg-canvas ${wide ? "max-h-[260px]" : ""}`} style={{ aspectRatio: s.aspect }}>
         {shown ? (
@@ -1098,7 +1098,7 @@ function PhotoCard({
           </div>
         )}
         <span
-          className={`absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-bold shadow-panel ${low ? "bg-warning-soft text-warning" : src ? "bg-panel/95 text-success" : "bg-panel/95 text-ink-muted"}`}
+          className={`absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-ui px-2 py-0.5 text-[11.5px] font-bold shadow-panel ${low ? "bg-warning-soft text-warning" : src ? "bg-panel/95 text-success" : "bg-panel/95 text-ink-muted"}`}
         >
           {low ? <WarningIcon size={13} /> : src ? <CheckIcon size={12} /> : null}
           {low ? "Se verá borrosa" : src ? "Publicada" : shown ? "Foto automática" : "Falta foto"}

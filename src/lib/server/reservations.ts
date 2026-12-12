@@ -14,7 +14,7 @@ function onlyUnit(occ: Occupancy, units: number, typeId: string, unit: number, c
   return { reservations: occ.reservations, blocks: [...occ.blocks, ...others.map((u) => ({ cabinTypeId: typeId, unit: u, from: ci, to: addDays(co, -1) }))] };
 }
 
-// Retiene una cabaña para una reserva nueva (del sitio o del panel) y la inserta pendiente de abono.
+// Toma una cabaña libre para una reserva nueva (del sitio o del panel) y la inserta con el estado que trae (confirmada).
 // La restricción de exclusión resuelve reservas simultáneas: si otra solicitud tomó la unidad, se recalcula y se intenta de nuevo.
 export async function holdReservation(sb: Db, row: NewReservation, opts: { units: number; unit?: number | null; code?: string }): Promise<HoldResult> {
   const typeId = row.cabin_type_id;

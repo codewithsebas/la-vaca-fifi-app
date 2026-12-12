@@ -346,7 +346,7 @@ export function BlocksView() {
                   );
                 })}
               </ul>
-              <Paginator p={paged} noun="bloqueos" className="rounded-[20px] bg-paper px-4 py-3 ring-1 ring-line xl:hidden" />
+              <Paginator p={paged} noun="bloqueos" className="rounded-ui bg-paper px-4 py-3 ring-1 ring-line xl:hidden" />
             </>
           ) : (
             <Card className="p-4">
@@ -461,7 +461,7 @@ function BlockEditor({ initial, onClose, onDelete }: { initial: Draft; onClose: 
   const cabins = data.cabinTypes.filter((c) => c.units > 0);
 
   return (
-    <Modal onClose={onClose} labelledBy="bk-title" initialFocus="#bk-dates" className="m-auto w-[calc(100%-32px)] max-w-[540px] rounded-[26px] p-0">
+    <Modal onClose={onClose} labelledBy="bk-title" initialFocus="#bk-dates" className="m-auto w-[calc(100%-32px)] max-w-[540px] rounded-ui p-0">
       <div className="flex flex-col gap-4 p-5 sm:p-6">
         <div className="flex items-start gap-3.5">
           <span aria-hidden="true" className="grid size-10 flex-none place-items-center rounded-full text-ink" style={{ background: BG }}>
@@ -561,7 +561,7 @@ function BlockEditor({ initial, onClose, onDelete }: { initial: Draft; onClose: 
           ))}
         {error && <FieldError>{error}</FieldError>}
       </div>
-      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:items-center sm:px-6">
+      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-ui border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:items-center sm:px-6">
         {onDelete && (
           <Button variant="danger-ghost" icon={<TrashIcon size={14} />} onClick={onDelete} className="sm:mr-auto">
             Eliminar

@@ -236,7 +236,7 @@ export function Tag({ children, tone = "tag", className = "" }: { children: Reac
         />
       </svg>
       <span
-        className={`relative -ml-px flex items-center gap-2 rounded-r-[10px] border-y-[2.5px] border-r-[2.5px] border-on-dark py-1 pr-3.5 pl-2 leading-tight font-extrabold ${text}`}
+        className={`relative -ml-px flex items-center gap-2 rounded-r-ui border-y-[2.5px] border-r-[2.5px] border-on-dark py-1 pr-3.5 pl-2 leading-tight font-extrabold ${text}`}
         style={{ background: fill }}
       >
         <span aria-hidden="true" className="absolute top-1/2 -left-[9px] size-[7px] -translate-y-1/2 rounded-full bg-bg ring-2 ring-on-dark" />

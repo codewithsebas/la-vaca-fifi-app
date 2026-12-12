@@ -5,8 +5,9 @@
 // derecha, el mes, la agenda de hoy y las próximas llegadas. Las cifras de dinero del negocio solo las ve quien tiene el
 // permiso de Finanzas (recepción ve lo que falta por cobrar, como antes, pero no lo generado).
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
+  BookingIcon,
   ArrowRightIcon,
   CalendarIcon,
   ChevronLeftIcon,
@@ -25,12 +26,14 @@ import {
 } from "@/components/ui/icons";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Combobox } from "@/components/ui/combobox";
-import { balanceDue, delta, paymentsOf, pendingOf, recordsByCode, valueOf } from "@/lib/admin-metrics";
+import { awaitingDeposit, balanceDue, delta, paymentsOf, pendingOf, recordsByCode, valueOf } from "@/lib/admin-metrics";
 import { can } from "@/lib/permissions";
-import { BLOCKING_STATUSES, busyBlocks, isFromBooking, staysWithoutData } from "@/lib/booking";
+import { BLOCKING_STATUSES, CHANNEL_NAME, bookingOnlyStays, busyBlocks, isFromBooking, staysWithoutData } from "@/lib/booking";
 import { MONTHS, MS, addDays, cop, countdown, fmtDate, fmtFullDate, nightsBetween, parseISO, plural, waTo } from "@/lib/format";
-import type { Reservation } from "@/lib/types";
+import type { ChannelStay, Reservation } from "@/lib/types";
+import { BookingStayDialog } from "@/components/admin/booking-stay";
 import { useAdmin } from "@/components/admin/context";
+import { PREF, usePref, writePref } from "@/components/admin/prefs";
 import { displayName } from "@/components/admin/account";
 import { Delta, MonthBars, PartsBar, RankBars, money } from "@/components/admin/board";
 import { Count, useTweened } from "@/components/admin/motion";
@@ -58,6 +61,11 @@ import {
 
 type Data = ReturnType<typeof useAdmin>["data"];
 
+// Ocupación de una noche. Para que los días pasados digan cómo nos fue de verdad, cuenta también las estadías ya
+// finalizadas y las noches de Booking que el calendario de Booking dejó de enviar después de pasar (Booking quita del iCal
+// las estadías ya cumplidas; si la quitó antes de la noche, fue una cancelación y no cuenta).
+const OCCUPYING = [...BLOCKING_STATUSES, "completed"];
+const bogotaDay = (iso: string) => new Date(Date.parse(iso) - 5 * 3600e3).toISOString().slice(0, 10);
 function occupancy(d: Data, date: string) {
   let busy = 0;
   let total = 0;
@@ -65,8 +73,19 @@ function occupancy(d: Data, date: string) {
     if (!c.activa && !d.reservations.some((r) => r.cabinTypeId === c.id)) continue;
     total += c.units;
     const set = new Set<number>();
-    d.reservations.forEach((r) => r.cabinTypeId === c.id && BLOCKING_STATUSES.includes(r.status) && r.checkIn <= date && date < r.checkOut && set.add(r.unit));
+    d.reservations.forEach((r) => r.cabinTypeId === c.id && OCCUPYING.includes(r.status) && r.checkIn <= date && date < r.checkOut && set.add(r.unit));
     busyBlocks(d).forEach((b) => b.cabinTypeId === c.id && b.from <= date && date <= b.to && set.add(b.unit));
+    (d.channelStays ?? []).forEach(
+      (s) =>
+        s.cabinTypeId === c.id &&
+        s.removedAt &&
+        !s.echo &&
+        !s.reservationCode &&
+        s.checkIn <= date &&
+        date < s.checkOut &&
+        date < bogotaDay(s.removedAt) &&
+        set.add(s.unit),
+    );
     busy += set.size;
   }
   return { busy, total, pc: total ? Math.round((busy / total) * 100) : 0 };
@@ -102,16 +121,20 @@ export function Dashboard() {
   const calTip = useLabelTip("Abrir el calendario");
   const R = data.reservations;
   const arr = R.filter((r) => r.checkIn === today && ARRIVING.includes(r.status));
+  // Llegadas de Booking que aún no tienen los datos del huésped (solo el iCal): también llegan hoy.
+  const bookingArr = bookingOnlyStays(data.channelStays ?? []).filter((s) => s.checkIn === today);
+  const arrivals = arr.length + bookingArr.length;
   const dep = R.filter((r) => r.checkOut === today && DEPARTING.includes(r.status));
   const upcoming = R.filter((r) => r.checkIn > today && r.checkIn <= addDays(today, 7) && ARRIVING.includes(r.status)).sort((a, b) =>
     a.checkIn < b.checkIn ? -1 : 1,
   );
-  // Pagos por completar: abonos de reservas sin confirmar (la llegada más cercana primero) y saldos de huéspedes en estadía.
-  const deadlineOf = (r: Reservation) => (r.status === "pending_deposit" ? r.depositDueAt : "");
-  const pend = R.filter((r) => r.status === "pending_deposit" || balanceDue(r)).sort((a, b) => (deadlineOf(a) < deadlineOf(b) ? -1 : 1));
+  // Pagos por completar: abonos (de reservas sin confirmar o confirmadas sin pagos, la llegada más cercana primero) y saldos
+  // de huéspedes en estadía.
+  const deadlineOf = (r: Reservation) => (r.status === "pending_deposit" ? r.depositDueAt : awaitingDeposit(r) ? r.checkIn : "");
+  const pend = R.filter((r) => r.status === "pending_deposit" || awaitingDeposit(r) || balanceDue(r)).sort((a, b) => (deadlineOf(a) < deadlineOf(b) ? -1 : 1));
 
   const todo = [
-    arr.length ? plural(arr.length, "llegada por recibir", "llegadas por recibir") : "",
+    arrivals ? plural(arrivals, "llegada por recibir", "llegadas por recibir") : "",
     dep.length ? plural(dep.length, "salida por entregar", "salidas por entregar") : "",
     pend.length ? plural(pend.length, "pago por completar", "pagos por completar") : "",
   ].filter(Boolean);
@@ -143,10 +166,10 @@ export function Dashboard() {
               }
             />
           </div>
-          <Highlights arr={arr} dep={dep} pend={pend} />
+          <Highlights arrivals={arrivals} dep={dep} pend={pend} />
           <Business />
           <div {...enter(5)}>
-            <TodayBoard arr={arr} dep={dep} />
+            <TodayBoard arr={arr} bookingArr={bookingArr} dep={dep} />
           </div>
           <div {...enter(6)}>
             <PendingList pend={pend} />
@@ -214,7 +237,7 @@ export function Dashboard() {
 
 // Etiqueta blanca de hora o fecha al final de una fila.
 function Chip({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <span className={`flex-none rounded-full bg-paper px-2.5 py-1 text-[12px] font-bold text-ink tabular-nums ${className}`}>{children}</span>;
+  return <span className={`flex-none rounded-ui bg-paper px-2.5 py-1 text-[12px] font-bold text-ink tabular-nums ${className}`}>{children}</span>;
 }
 
 // Cifra pequeña con su rótulo; la destacada lleva la línea debajo.
@@ -251,7 +274,7 @@ function Highlight({
     <section
       aria-labelledby={id}
       {...enter(order, "pop")}
-      className={`relative isolate flex min-h-[200px] min-w-0 flex-col gap-4 overflow-hidden rounded-[24px] p-5 ${ACCENT[accent].bg} ${className}`}
+      className={`relative isolate flex min-h-[200px] min-w-0 flex-col gap-4 overflow-hidden rounded-ui p-5 ${ACCENT[accent].bg} ${className}`}
     >
       <Deco accent={accent} shape={shape} className="-top-7 -right-7 size-[140px] rotate-[16deg]" />
       <div className="flex items-start justify-between gap-3">
@@ -270,7 +293,7 @@ function Highlight({
 const DATA_DELAY = { today: 440, occ: 500, pay: 550, week: 610 };
 const pct = (n: number) => `${n} %`;
 
-function Highlights({ arr, dep, pend }: { arr: Reservation[]; dep: Reservation[]; pend: Reservation[] }) {
+function Highlights({ arrivals, dep, pend }: { arrivals: number; dep: Reservation[]; pend: Reservation[] }) {
   const { data, today } = useAdmin();
   const tip = useTip();
   const tonight = occupancy(data, today);
@@ -279,7 +302,8 @@ function Highlights({ arr, dep, pend }: { arr: Reservation[]; dep: Reservation[]
   // Llegadas por día en las próximas dos semanas (barras); los días sin llegadas, punteados.
   const next = Array.from({ length: 14 }, (_, i) => {
     const day = addDays(today, i);
-    return { day, n: data.reservations.filter((r) => r.checkIn === day && ARRIVING.concat(["checked_in"]).includes(r.status)).length };
+    const own = data.reservations.filter((r) => r.checkIn === day && ARRIVING.concat(["checked_in"]).includes(r.status)).length;
+    return { day, n: own + bookingOnlyStays(data.channelStays ?? []).filter((s) => s.checkIn === day).length };
   });
   const maxN = Math.max(1, ...next.map((d) => d.n));
   // Las barras crecen desde la base una tras otra; si cambian los datos, suben o bajan a su nueva altura.
@@ -289,13 +313,54 @@ function Highlights({ arr, dep, pend }: { arr: Reservation[]; dep: Reservation[]
   );
 
   // Ocupación de dos semanas atrás a dos semanas adelante (línea), con hoy marcado.
-  const span = Array.from({ length: 29 }, (_, i) => ({ day: addDays(today, i - 14), ...occupancy(data, addDays(today, i - 14)) }));
+  // Los días ya pasados no bajan: se queda la ocupación más alta que se vio de cada noche (guardada en este navegador),
+  // aunque después se borre o se cancele algo. Pueden subir si aparece una estadía que faltaba.
+  const historyRaw = usePref(PREF.occupancyHistory, "{}");
+  const history = useMemo(() => {
+    try {
+      return JSON.parse(historyRaw) as Record<string, [number, number]>;
+    } catch {
+      return {};
+    }
+  }, [historyRaw]);
+  const span = Array.from({ length: 29 }, (_, i) => {
+    const day = addDays(today, i - 14);
+    const o = occupancy(data, day);
+    const kept = day < today ? history[day] : undefined;
+    if (!kept || kept[0] <= o.busy) return { day, ...o };
+    const total = Math.max(o.total, kept[1]);
+    return { day, busy: kept[0], total, pc: total ? Math.round((kept[0] / total) * 100) : 0 };
+  });
+  // Guarda lo visto de las noches pasadas (y la de hoy, que mañana ya será pasada). Conserva 400 días.
+  const toKeep = span
+    .filter((d) => d.day <= today && d.busy > 0)
+    .map((d) => `${d.day}:${d.busy}:${d.total}`)
+    .join(",");
+  useEffect(() => {
+    if (!toKeep) return;
+    const next: Record<string, [number, number]> = { ...history };
+    let changed = false;
+    for (const x of toKeep.split(",")) {
+      const [day, busy, total] = x.split(":");
+      if ((next[day]?.[0] ?? -1) < Number(busy)) {
+        next[day] = [Number(busy), Number(total)];
+        changed = true;
+      }
+    }
+    const oldest = addDays(today, -400);
+    for (const day of Object.keys(next))
+      if (day < oldest) {
+        delete next[day];
+        changed = true;
+      }
+    if (changed) writePref(PREF.occupancyHistory, JSON.stringify(next));
+  }, [toKeep, history, today]);
   const week = span.slice(14, 21);
   const avg7 = Math.round(week.reduce((s, d) => s + d.pc, 0) / week.length);
   const max30 = Math.max(...span.slice(14).map((d) => d.pc));
 
-  const deposits = pend.filter((r) => r.status === "pending_deposit");
-  const balances = pend.filter((r) => r.status !== "pending_deposit");
+  const deposits = pend.filter((r) => !balanceDue(r));
+  const balances = pend.filter((r) => balanceDue(r));
   const proofs = data.proofs.filter((p) => p.status === "pending").length;
   const toCollect = data.reservations.reduce((s, r) => s + pendingOf(r).total, 0);
   const depositSum = data.reservations.reduce((s, r) => s + pendingOf(r).deposit, 0);
@@ -314,11 +379,11 @@ function Highlights({ arr, dep, pend }: { arr: Reservation[]; dep: Reservation[]
   ).length;
 
   return (
-    <div data-tour="pulse" className="flex flex-col gap-4 rounded-[24px]">
+    <div data-tour="pulse" className="flex flex-col gap-4 rounded-ui">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <Highlight id="d-hl-today" order={1} accent="yellow" shape="sun" title="Hoy:">
           <div className="grid grid-cols-3 gap-3 pr-10">
-            <Stat value={<Count value={arr.length} delay={DATA_DELAY.today} />} label="Llegan" strong />
+            <Stat value={<Count value={arrivals} delay={DATA_DELAY.today} />} label="Llegan" strong />
             <Stat value={<Count value={dep.length} delay={DATA_DELAY.today} />} label="Salen" />
             <Stat value={<Count value={inHouse} delay={DATA_DELAY.today} />} label="En estadía" />
           </div>
@@ -376,7 +441,7 @@ function Highlights({ arr, dep, pend }: { arr: Reservation[]; dep: Reservation[]
           action={
             <Link
               href={paths.pagos({ vista: "por-cobrar" })}
-              className="rounded-full bg-paper/70 px-3 py-1 text-[12.5px] font-semibold text-ink transition-colors hover:bg-paper"
+              className="rounded-ui bg-paper/70 px-3 py-1 text-[12.5px] font-semibold text-ink transition-colors hover:bg-paper"
             >
               Ver pagos
             </Link>
@@ -409,10 +474,7 @@ function Highlights({ arr, dep, pend }: { arr: Reservation[]; dep: Reservation[]
           shape="calendar"
           title="Próximos 7 días:"
           action={
-            <Link
-              href={paths.calendario()}
-              className="rounded-full bg-paper/70 px-3 py-1 text-[12.5px] font-semibold text-ink transition-colors hover:bg-paper"
-            >
+            <Link href={paths.calendario()} className="rounded-ui bg-paper/70 px-3 py-1 text-[12.5px] font-semibold text-ink transition-colors hover:bg-paper">
               Calendario
             </Link>
           }
@@ -524,7 +586,7 @@ function Business() {
           shape="coin"
           title={`Dinero generado en ${m.monthLabel}:`}
           action={
-            <Link href={paths.finanzas()} className="rounded-full bg-paper/70 px-3 py-1 text-[12.5px] font-semibold text-ink transition-colors hover:bg-paper">
+            <Link href={paths.finanzas()} className="rounded-ui bg-paper/70 px-3 py-1 text-[12.5px] font-semibold text-ink transition-colors hover:bg-paper">
               Finanzas
             </Link>
           }
@@ -722,7 +784,7 @@ function Row({
   meta: string;
   right?: ReactNode;
 }) {
-  const cls = `group flex w-full min-w-0 items-center gap-3 rounded-[18px] py-2.5 pr-3 pl-2.5 text-left transition-colors duration-150 ${selected ? "bg-pink" : "bg-panel hover:bg-line/80"}`;
+  const cls = `group flex w-full min-w-0 items-center gap-3 rounded-ui py-2.5 pr-3 pl-2.5 text-left transition-colors duration-150 ${selected ? "bg-pink" : "bg-panel hover:bg-line/80"}`;
   const body = (
     <>
       <span aria-hidden="true" className={`grid size-10 flex-none place-items-center rounded-full text-ink ${selected ? "bg-paper/70" : ACCENT[accent].bg}`}>
@@ -760,11 +822,13 @@ const MOVE_META: Record<Move["kind"], { label: string; accent: Accent; icon: Rea
 };
 
 // Quién llega, quién sale y quién está alojado hoy, con el detalle de la reserva elegida al lado.
-function TodayBoard({ arr, dep }: { arr: Reservation[]; dep: Reservation[] }) {
+function TodayBoard({ arr, bookingArr, dep }: { arr: Reservation[]; bookingArr: ChannelStay[]; dep: Reservation[] }) {
   const { data, today, cabinLabel } = useAdmin();
   const s = data.site.settings;
   const [filter, setFilter] = useState<MoveFilter>("todo");
   const [picked, setPicked] = useState<string | null>(null);
+  const [stay, setStay] = useState<ChannelStay | null>(null);
+  const showBooking = filter === "todo" || filter === "llegada";
   const staying = data.reservations.filter((r) => r.status === "checked_in" && r.checkIn < today && r.checkOut > today);
   const moves: Move[] = [
     ...arr.map((r) => ({ r, kind: "llegada" as const, time: r.estimatedArrival || s.checkInStart })),
@@ -773,13 +837,13 @@ function TodayBoard({ arr, dep }: { arr: Reservation[]; dep: Reservation[] }) {
   ].sort((a, b) => ((a.time || "99") < (b.time || "99") ? -1 : 1));
   const list = moves.filter((m) => filter === "todo" || m.kind === filter);
   const sel = list.find((m) => `${m.kind}:${m.r.code}` === picked) ?? list[0];
-  const count = (k: Move["kind"]) => moves.filter((m) => m.kind === k).length;
+  const count = (k: Move["kind"]) => moves.filter((m) => m.kind === k).length + (k === "llegada" ? bookingArr.length : 0);
 
   return (
     <section aria-labelledby="d-moves" className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 id="d-moves" className="flex items-center gap-2 text-[18px] leading-tight font-semibold tracking-[-0.015em] text-ink">
-          Movimiento de hoy <CountBadge n={moves.length} />
+          Movimiento de hoy <CountBadge n={moves.length + bookingArr.length} />
         </h2>
         <Segmented
           label="Mostrar"
@@ -794,9 +858,23 @@ function TodayBoard({ arr, dep }: { arr: Reservation[]; dep: Reservation[] }) {
           ]}
         />
       </div>
-      {list.length ? (
+      <ModalPresence>{stay && <BookingStayDialog stay={stay} onClose={() => setStay(null)} />}</ModalPresence>
+      {list.length || (showBooking && bookingArr.length) ? (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1fr)]">
           <ul className="flex min-w-0 flex-col gap-2">
+            {/* Llegadas de Booking sin datos del huésped: al abrirlas se completan. */}
+            {showBooking &&
+              bookingArr.map((b) => (
+                <Row
+                  key={`booking:${b.id}`}
+                  onClick={() => setStay(b)}
+                  icon={<BookingIcon size={17} />}
+                  accent="blue"
+                  title={CHANNEL_NAME}
+                  meta={`Llegada · ${cabinLabel(b.cabinTypeId, b.unit)} · sin datos del huésped`}
+                  right={<Chip>Completar</Chip>}
+                />
+              ))}
             {list.map((m) => {
               const meta = MOVE_META[m.kind];
               return (
@@ -813,7 +891,13 @@ function TodayBoard({ arr, dep }: { arr: Reservation[]; dep: Reservation[] }) {
               );
             })}
           </ul>
-          {sel && <MoveDetail m={sel} />}
+          {sel ? (
+            <MoveDetail m={sel} />
+          ) : (
+            <p className="rounded-ui bg-panel p-5 text-[13px] text-ink-muted">
+              Las reservas de Booking llegan sin los datos del huésped: ábrelas para completarlos desde el extranet.
+            </p>
+          )}
         </div>
       ) : (
         <EmptyState
@@ -840,7 +924,7 @@ function MoveDetail({ m }: { m: Move }) {
   ];
   if (r.specialRequests) rows.push({ k: "Solicitudes", v: r.specialRequests });
   return (
-    <article aria-labelledby="d-move-title" className="flex min-w-0 flex-col gap-4 rounded-[22px] bg-pink p-5 motion-safe:animate-fade-in">
+    <article aria-labelledby="d-move-title" className="flex min-w-0 flex-col gap-4 rounded-ui bg-pink p-5 motion-safe:animate-fade-in">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 id="d-move-title" className="truncate text-[16px] font-bold text-ink">
@@ -850,21 +934,21 @@ function MoveDetail({ m }: { m: Move }) {
           </h3>
           <p className="mt-0.5 truncate text-[12.5px] font-medium text-ink/75">{cabinLabel(r.cabinTypeId, r.unit)}</p>
         </div>
-        <span className="flex-none rounded-full bg-paper px-2.5 py-1 text-[11.5px] font-bold tracking-[.04em] text-ink tabular-nums">{r.code}</span>
+        <span className="flex-none rounded-ui bg-paper px-2.5 py-1 text-[11.5px] font-bold tracking-[.04em] text-ink tabular-nums">{r.code}</span>
       </div>
       <div className="flex flex-wrap gap-1.5">
         <StatusPill status={r.status} size="sm" className="ring-1 ring-ink/10" />
         {r.pet?.hasPet && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-pink-deep/60 px-2.5 py-0.5 text-[12px] font-semibold text-ink">
+          <span className="inline-flex items-center gap-1 rounded-ui bg-pink-deep/60 px-2.5 py-0.5 text-[12px] font-semibold text-ink">
             <PawIcon size={13} /> Mascota
           </span>
         )}
         {r.decoration?.requested && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-pink-deep/60 px-2.5 py-0.5 text-[12px] font-semibold text-ink">
+          <span className="inline-flex items-center gap-1 rounded-ui bg-pink-deep/60 px-2.5 py-0.5 text-[12px] font-semibold text-ink">
             <GiftIcon size={13} /> Decoración
           </span>
         )}
-        {due > 0 && <span className="rounded-full bg-pink-deep/60 px-2.5 py-0.5 text-[12px] font-semibold text-ink">{`Saldo ${cop(due)}`}</span>}
+        {due > 0 && <span className="rounded-ui bg-pink-deep/60 px-2.5 py-0.5 text-[12px] font-semibold text-ink">{`Saldo ${cop(due)}`}</span>}
       </div>
       <dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-2.5 text-[13px]">
         {rows.map((x) => (
@@ -930,9 +1014,11 @@ function PendingList({ pend }: { pend: Reservation[] }) {
                 </Badge>
               ) : bd ? (
                 <Chip>{cop(bd.amount)}</Chip>
+              ) : !deadline ? (
+                <Chip>{x.deposit}</Chip>
               ) : (
                 <span
-                  className={`inline-flex flex-none items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold tabular-nums ${minutes < 10 ? "bg-error-soft text-error" : "bg-paper text-ink"}`}
+                  className={`inline-flex flex-none items-center gap-1 rounded-ui px-2.5 py-1 text-[12px] font-bold tabular-nums ${minutes < 10 ? "bg-error-soft text-error" : "bg-paper text-ink"}`}
                 >
                   <ClockIcon size={13} />
                   <span className="sr-only">La retención vence en </span>
@@ -985,7 +1071,7 @@ function MiniCalendar() {
           type="button"
           onClick={() => setMonth(today.slice(0, 7) + "-01")}
           {...todayTip}
-          className="rounded-full bg-ink px-3.5 py-1 text-[13px] font-semibold text-paper first-letter:uppercase"
+          className="rounded-ui bg-sidebar px-3.5 py-1 text-[13px] font-semibold text-white first-letter:uppercase"
         >
           {label}
         </button>
@@ -995,7 +1081,7 @@ function MiniCalendar() {
       </div>
       <div className="grid grid-cols-7 gap-y-1 text-center">
         {WEEKDAYS.map((w) => (
-          <span key={w} aria-hidden="true" className="mx-auto mb-1 rounded-full bg-panel px-1.5 py-0.5 text-[11px] font-semibold text-ink-muted">
+          <span key={w} aria-hidden="true" className="mx-auto mb-1 rounded-ui bg-panel px-1.5 py-0.5 text-[11px] font-semibold text-ink-muted">
             {w}
           </span>
         ))}
@@ -1014,7 +1100,7 @@ function MiniCalendar() {
                 aria-label={`${fmtDate(day)}${n ? `: ${plural(n, "llegada", "llegadas")}${booking ? `, ${booking} de Booking` : ""}` : ""}`}
                 className={`relative mx-auto grid size-9 place-items-center rounded-full text-[13px] tabular-nums transition-colors ${
                   isToday
-                    ? "bg-ink font-bold text-paper"
+                    ? "bg-sidebar font-bold text-white"
                     : inMonth
                       ? day < today
                         ? "text-ink-subtle hover:bg-panel"
@@ -1110,7 +1196,7 @@ function Agenda({ arr, dep, pend }: { arr: Reservation[]; dep: Reservation[]; pe
   const marker = (
     <li key="now" aria-label={`Hora actual: ${nowTime}`} className="flex items-center gap-2 py-1">
       <span className="w-[46px] flex-none">
-        <span className="rounded-full bg-pink px-1.5 py-0.5 text-[11px] font-bold text-ink tabular-nums">{nowTime}</span>
+        <span className="rounded-ui bg-pink px-1.5 py-0.5 text-[11px] font-bold text-ink tabular-nums">{nowTime}</span>
       </span>
       <span aria-hidden="true" className="h-0 flex-1 border-t-[1.5px] border-dashed border-ink/50" />
     </li>
@@ -1139,7 +1225,7 @@ function Agenda({ arr, dep, pend }: { arr: Reservation[]; dep: Reservation[]; pe
             { value: "salida", label: "Salidas" },
             { value: "plazo", label: "Plazos" },
           ]}
-          className="min-h-8! w-auto! min-w-[112px] rounded-full! border-ink! bg-ink! py-0! pr-3! pl-3.5! text-[12.5px]! font-semibold text-paper! hover:border-ink! focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-ink)_18%,transparent)]!"
+          className="min-h-8! w-auto! min-w-[112px] rounded-ui! border-sidebar! bg-sidebar! py-0! pr-3! pl-3.5! text-[12.5px]! font-semibold text-white! hover:border-sidebar! focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-ink)_18%,transparent)]!"
         />
       </div>
       {items.length ? (
@@ -1152,7 +1238,7 @@ function Agenda({ arr, dep, pend }: { arr: Reservation[]; dep: Reservation[]; pe
                 <span className="w-[46px] flex-none pt-3 text-[12px] font-semibold text-ink-muted tabular-nums">{x.time}</span>
                 <Link
                   href={paths.reserva(x.r.code)}
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-[18px] bg-panel p-3 transition-colors hover:bg-line/80"
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-ui bg-panel p-3 transition-colors hover:bg-line/80"
                 >
                   <span aria-hidden="true" className={`grid size-9 flex-none place-items-center rounded-full text-ink ${ACCENT[x.accent].bg}`}>
                     {x.icon}

@@ -103,7 +103,7 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "danger-ghost" | "
 type Size = "sm" | "md" | "lg";
 
 const VARIANT: Record<Variant, string> = {
-  primary: "bg-ink text-paper hover:not-disabled:bg-ink/85",
+  primary: "bg-sidebar text-white hover:not-disabled:bg-[color-mix(in_srgb,var(--color-sidebar)_86%,#000)]",
   secondary: "bg-paper/55 text-ink ring-1 ring-line-strong ring-inset hover:not-disabled:bg-paper hover:not-disabled:ring-ink-subtle",
   ghost: "bg-transparent text-ink hover:not-disabled:bg-ink/6",
   danger: "bg-error text-paper hover:not-disabled:bg-[color-mix(in_srgb,var(--color-error)_86%,#000)]",
@@ -120,7 +120,7 @@ const PRESS = "transition-[background-color,color,box-shadow,transform] duration
 
 // Clases de botón para usar también en enlaces (<a>): píldora, sin borde salvo la variante secundaria.
 export const buttonClass = (variant: Variant = "secondary", size: Size = "md", extra = "") =>
-  `inline-flex items-center justify-center rounded-full ${VARIANT[variant]} ${SIZE[size]} font-semibold whitespace-nowrap select-none ${PRESS} disabled:cursor-not-allowed disabled:opacity-45 ${extra}`;
+  `inline-flex items-center justify-center rounded-ui ${VARIANT[variant]} ${SIZE[size]} font-semibold whitespace-nowrap select-none ${PRESS} disabled:cursor-not-allowed disabled:opacity-45 ${extra}`;
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; loading?: boolean; icon?: ReactNode };
 
@@ -153,7 +153,7 @@ export function Button({
 
 // Clases de un botón redondo solo con icono (también para enlaces).
 export const iconButtonClass = (variant: Variant = "ghost", size: Size = "md", extra = "") =>
-  `inline-grid flex-none place-items-center rounded-full ${VARIANT[variant]} ${ICON_SIZE[size]} ${PRESS} disabled:cursor-not-allowed disabled:opacity-40 ${extra}`;
+  `inline-grid flex-none place-items-center rounded-ui ${VARIANT[variant]} ${ICON_SIZE[size]} ${PRESS} disabled:cursor-not-allowed disabled:opacity-40 ${extra}`;
 
 // Botón solo con icono: siempre con nombre accesible y, al pasar el ratón o con el teclado, el tooltip del panel.
 export function IconButton({
@@ -265,7 +265,7 @@ export function FieldError({ id, children }: { id?: string; children: ReactNode 
 // Tarjeta del panel: arena sobre el fondo crema, sin borde ni sombra.
 export function Card({ className = "", children, ...rest }: HTMLAttributes<HTMLElement>) {
   return (
-    <section className={`rounded-[22px] bg-panel [--surface:var(--color-panel)] ${className}`} {...rest}>
+    <section className={`rounded-ui bg-panel [--surface:var(--color-panel)] ${className}`} {...rest}>
       {children}
     </section>
   );
@@ -324,7 +324,7 @@ export function EmptyState({
 }) {
   return (
     <div
-      className={`flex flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-line-strong text-center ${compact ? "px-4 py-6" : "px-6 py-12"}`}
+      className={`flex flex-col items-center justify-center gap-2 rounded-ui border border-dashed border-line-strong text-center ${compact ? "px-4 py-6" : "px-6 py-12"}`}
     >
       <span aria-hidden="true" className="mb-1 grid size-11 place-items-center rounded-full bg-paper text-ink-muted">
         {icon}
@@ -349,7 +349,7 @@ export function ErrorState({
   action?: ReactNode;
 }) {
   return (
-    <div role="alert" className="flex flex-col items-center justify-center gap-2 rounded-[22px] bg-error-soft/55 px-6 py-12 text-center">
+    <div role="alert" className="flex flex-col items-center justify-center gap-2 rounded-ui bg-error-soft/55 px-6 py-12 text-center">
       <span aria-hidden="true" className="mb-1 grid size-11 place-items-center rounded-full bg-paper text-error">
         <AlertIcon size={19} />
       </span>
@@ -379,10 +379,10 @@ export function PageSkeleton() {
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-[120px] rounded-[22px]" />
+          <Skeleton key={i} className="h-[120px] rounded-ui" />
         ))}
       </div>
-      <Skeleton className="h-[320px] rounded-[22px]" />
+      <Skeleton className="h-[320px] rounded-ui" />
     </div>
   );
 }
@@ -406,7 +406,7 @@ export function Callout({
   role?: "alert" | "status";
 }) {
   return (
-    <div role={role} className={`flex items-start gap-2.5 rounded-[16px] px-4 py-3 text-[13.5px] leading-snug ${CALLOUT[tone].cls} ${className}`}>
+    <div role={role} className={`flex items-start gap-2.5 rounded-ui px-4 py-3 text-[13.5px] leading-snug ${CALLOUT[tone].cls} ${className}`}>
       <span aria-hidden="true" className="mt-px flex-none">
         {CALLOUT[tone].icon}
       </span>
@@ -420,7 +420,7 @@ export function Callout({
 export function CountBadge({ n, tone = "muted", label }: { n: number; tone?: "muted" | "attention"; label?: string }) {
   return (
     <span
-      className={`inline-grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11.5px] font-bold tabular-nums ${tone === "attention" ? "bg-pink text-ink" : "bg-ink/8 text-ink-muted"}`}
+      className={`inline-grid h-5 min-w-5 place-items-center rounded-ui px-1.5 text-[11.5px] font-bold tabular-nums ${tone === "attention" ? "bg-pink text-ink" : "bg-ink/8 text-ink-muted"}`}
     >
       <span>
         {n}
@@ -600,7 +600,7 @@ export function Toasts({ toast, onDismiss }: { toast: ToastMsg | null; onDismiss
         <div
           key={toast.id}
           role={toast.kind === "error" ? "alert" : "status"}
-          className="pointer-events-auto flex max-w-[420px] items-center gap-3 rounded-[18px] bg-ink py-2.5 pr-2 pl-3 text-[14px] font-medium text-paper shadow-overlay motion-safe:animate-slide-up"
+          className="pointer-events-auto flex max-w-[420px] items-center gap-3 rounded-ui bg-sidebar py-2.5 pr-2 pl-3 text-[14px] font-medium text-white shadow-overlay motion-safe:animate-slide-up"
         >
           <span
             aria-hidden="true"
@@ -616,7 +616,7 @@ export function Toasts({ toast, onDismiss }: { toast: ToastMsg | null; onDismiss
                 toast.action!.onClick();
                 onDismiss();
               }}
-              className="rounded-full px-3 py-1 text-[13px] font-bold text-pink transition-colors [--ring:var(--color-pink)] hover:bg-paper/12"
+              className="rounded-ui px-3 py-1 text-[13px] font-bold text-pink transition-colors [--ring:var(--color-pink)] hover:bg-paper/12"
             >
               {toast.action.label}
             </button>
@@ -625,7 +625,7 @@ export function Toasts({ toast, onDismiss }: { toast: ToastMsg | null; onDismiss
             type="button"
             onClick={onDismiss}
             aria-label="Cerrar aviso"
-            className="grid size-8 flex-none place-items-center rounded-full text-paper/70 transition-colors [--ring:var(--color-pink)] hover:bg-paper/12 hover:text-paper"
+            className="grid size-8 flex-none place-items-center rounded-ui text-paper/70 transition-colors [--ring:var(--color-pink)] hover:bg-paper/12 hover:text-paper"
           >
             <CloseIcon size={16} />
           </button>
@@ -659,7 +659,7 @@ export function Breadcrumbs({ items, className = "" }: { items: Crumb[]; classNa
                   {c.label}
                 </span>
               ) : (
-                <Link href={c.href} className="truncate rounded-full px-1.5 py-0.5 transition-colors hover:bg-ink/6 hover:text-ink">
+                <Link href={c.href} className="truncate rounded-ui px-1.5 py-0.5 transition-colors hover:bg-ink/6 hover:text-ink">
                   <span aria-hidden="true" className="mr-0.5 sm:hidden">
                     ‹
                   </span>
@@ -729,13 +729,13 @@ export function Segmented<T extends string>({
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => move(e, i)}
-            className={`inline-flex flex-none items-center gap-1.5 rounded-full border font-semibold whitespace-nowrap transition-[background-color,color,border-color] duration-150 ${
+            className={`inline-flex flex-none items-center gap-1.5 rounded-ui border font-semibold whitespace-nowrap transition-[background-color,color,border-color] duration-150 ${
               size === "sm" ? "h-7 px-3 text-[12.5px]" : "h-8 px-3.5 text-[13px] pointer-coarse:h-9"
-            } ${on ? "border-ink bg-ink text-paper" : "border-dashed border-line-strong text-ink-muted hover:border-ink-subtle hover:text-ink"}`}
+            } ${on ? "border-sidebar bg-sidebar text-white" : "border-dashed border-line-strong text-ink-muted hover:border-ink-subtle hover:text-ink"}`}
           >
             {o.icon}
             {o.label}
-            {o.count !== undefined && <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${on ? "bg-paper/20" : "bg-ink/7"}`}>{o.count}</span>}
+            {o.count !== undefined && <span className={`rounded-ui px-1.5 text-[11px] tabular-nums ${on ? "bg-paper/20" : "bg-ink/7"}`}>{o.count}</span>}
           </button>
         );
       })}
@@ -756,11 +756,11 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs:
             role="tab"
             aria-selected={on}
             onClick={() => onChange(t.value)}
-            className={`inline-flex h-9 flex-none items-center gap-2 rounded-full px-4 text-[13.5px] font-semibold whitespace-nowrap transition-colors duration-150 ${on ? "bg-ink text-paper" : "text-ink-muted hover:bg-panel hover:text-ink"}`}
+            className={`inline-flex h-9 flex-none items-center gap-2 rounded-ui px-4 text-[13.5px] font-semibold whitespace-nowrap transition-colors duration-150 ${on ? "bg-sidebar text-white" : "text-ink-muted hover:bg-panel hover:text-ink"}`}
           >
             {t.icon}
             {t.label}
-            {t.count !== undefined && t.count > 0 && <span className="rounded-full bg-pink px-1.5 text-[11px] text-ink tabular-nums">{t.count}</span>}
+            {t.count !== undefined && t.count > 0 && <span className="rounded-ui bg-pink px-1.5 text-[11px] text-ink tabular-nums">{t.count}</span>}
           </button>
         );
       })}
@@ -796,7 +796,7 @@ export function GroupedNavTabs({
           <p id={`${uid}-${i}`} className="px-1 text-[12px] font-semibold text-ink-muted">
             {g.label}
           </p>
-          <div className="flex gap-1 rounded-full bg-panel p-1">
+          <div className="flex gap-1 rounded-ui bg-panel p-1">
             {g.tabs.map((t) => {
               const on = t.id === current;
               return (
@@ -804,11 +804,11 @@ export function GroupedNavTabs({
                   key={t.id}
                   href={t.href}
                   aria-current={on ? "page" : undefined}
-                  className={`inline-flex h-8 flex-none items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap transition-[background-color,color] duration-150 pointer-coarse:h-9 ${on ? "bg-ink text-paper" : "text-ink-muted hover:bg-paper/70 hover:text-ink"}`}
+                  className={`inline-flex h-8 flex-none items-center gap-1.5 rounded-ui px-3 text-[13px] font-semibold whitespace-nowrap transition-[background-color,color] duration-150 pointer-coarse:h-9 ${on ? "bg-sidebar text-white" : "text-ink-muted hover:bg-paper/70 hover:text-ink"}`}
                 >
                   {t.icon}
                   {t.label}
-                  {t.count !== undefined && t.count > 0 && <span className="rounded-full bg-pink px-1.5 text-[11px] text-ink tabular-nums">{t.count}</span>}
+                  {t.count !== undefined && t.count > 0 && <span className="rounded-ui bg-pink px-1.5 text-[11px] text-ink tabular-nums">{t.count}</span>}
                   {t.changed && !t.count && (
                     <span title="Con cambios sin publicar" className="size-2 rounded-full bg-pink-deep">
                       <span className="sr-only"> (con cambios sin publicar)</span>
@@ -853,7 +853,7 @@ export function Switch({
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative h-6 w-11 flex-none rounded-full transition-colors duration-150 disabled:opacity-50 ${checked ? "bg-ink" : "bg-line-strong"}`}
+        className={`relative h-6 w-11 flex-none rounded-ui transition-colors duration-150 disabled:opacity-50 ${checked ? "bg-sidebar" : "bg-line-strong"}`}
       >
         <span
           aria-hidden="true"
@@ -868,7 +868,7 @@ export function Switch({
 export const enter = (i: number, kind: "rise" | "pop" | "side" | "down" = "rise") => ({ "data-enter": kind, style: { "--i": i } as CSSProperties }) as const;
 
 export const Skeleton = ({ className = "" }: { className?: string }) => (
-  <span aria-hidden="true" className={`block animate-pulse-soft rounded-[14px] bg-ink/7 ${className}`} />
+  <span aria-hidden="true" className={`block animate-pulse-soft rounded-ui bg-ink/7 ${className}`} />
 );
 
 const TONE = {
@@ -884,7 +884,7 @@ export type Tone = keyof typeof TONE;
 export function Badge({ tone = "neutral", children, icon, className = "" }: { tone?: Tone; children: ReactNode; icon?: ReactNode; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] leading-[1.5] font-semibold whitespace-nowrap ${TONE[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-ui px-2.5 py-0.5 text-[12px] leading-[1.5] font-semibold whitespace-nowrap ${TONE[tone]} ${className}`}
     >
       {icon}
       {children}
@@ -918,7 +918,7 @@ export function StatCard({
 }) {
   const up = (delta ?? 0) >= 0;
   return (
-    <div className={`relative isolate flex min-w-0 flex-col gap-1.5 overflow-hidden rounded-[22px] p-4 sm:p-5 ${accent ? ACCENT[accent].bg : "bg-panel"}`}>
+    <div className={`relative isolate flex min-w-0 flex-col gap-1.5 overflow-hidden rounded-ui p-4 sm:p-5 ${accent ? ACCENT[accent].bg : "bg-panel"}`}>
       {accent && <Deco accent={accent} className="-top-5 -right-5 size-[104px] rotate-12" />}
       <div className="flex items-center justify-between gap-2">
         <p className={`truncate text-[13.5px] font-semibold ${accent ? "text-ink" : "text-ink-muted"}`}>{label}</p>
@@ -935,7 +935,7 @@ export function StatCard({
       {(delta !== undefined || hint) && (
         <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] ${accent ? "text-ink/75" : "text-ink-muted"}`}>
           {delta !== undefined && delta !== null && (
-            <span className={`inline-flex items-center rounded-full bg-paper/75 px-1.5 font-semibold tabular-nums ${up ? "text-success" : "text-error"}`}>
+            <span className={`inline-flex items-center rounded-ui bg-paper/75 px-1.5 font-semibold tabular-nums ${up ? "text-success" : "text-error"}`}>
               <span aria-hidden="true">{up ? "▲" : "▼"}</span>
               <span className="sr-only">{up ? "Sube" : "Baja"}</span>&nbsp;
               {Math.abs(delta).toLocaleString("es-CO", { maximumFractionDigits: deltaUnit === "pp" || Math.abs(delta) >= 10 ? 0 : 1 })}
@@ -981,7 +981,7 @@ export function Stars({ value, onChange, size = 16 }: { value: number | null; on
             if (e.key === "ArrowRight" || e.key === "ArrowUp") onChange(Math.min(5, v + 1));
             if (e.key === "ArrowLeft" || e.key === "ArrowDown") onChange(Math.max(1, v - 1));
           }}
-          className="rounded-md p-0.5 transition-transform duration-150 motion-safe:hover:scale-110"
+          className="rounded-ui p-0.5 transition-transform duration-150 motion-safe:hover:scale-110"
         >
           <svg
             width={size}
@@ -1122,13 +1122,13 @@ export function RangeSlider({
 // Número pequeño con botones − / + (capacidad, unidades, huéspedes).
 export function Stepper({ id, value, onChange, min = 0, max = 99, unit, describedBy }: NumProps & { min?: number; max?: number; unit?: string }) {
   return (
-    <div className="flex h-[42px] items-center rounded-[14px] border border-line-strong bg-paper px-0.5 transition-[border-color,box-shadow] focus-within:border-focus focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-focus)_12%,transparent)] pointer-coarse:h-11">
+    <div className="flex h-[42px] items-center rounded-ui border border-line-strong bg-paper px-0.5 transition-[border-color,box-shadow] focus-within:border-focus focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-focus)_12%,transparent)] pointer-coarse:h-11">
       <button
         type="button"
         aria-label="Restar"
         disabled={value <= min}
         onClick={() => onChange(Math.max(min, value - 1))}
-        className="grid size-9 flex-none place-items-center rounded-full text-ink-muted transition-colors hover:bg-ink/6 hover:text-ink disabled:opacity-35"
+        className="grid size-9 flex-none place-items-center rounded-ui text-ink-muted transition-colors hover:bg-ink/6 hover:text-ink disabled:opacity-35"
       >
         −
       </button>
@@ -1150,7 +1150,7 @@ export function Stepper({ id, value, onChange, min = 0, max = 99, unit, describe
         aria-label="Sumar"
         disabled={value >= max}
         onClick={() => onChange(Math.min(max, value + 1))}
-        className="grid size-9 flex-none place-items-center rounded-full text-ink-muted transition-colors hover:bg-ink/6 hover:text-ink disabled:opacity-35"
+        className="grid size-9 flex-none place-items-center rounded-ui text-ink-muted transition-colors hover:bg-ink/6 hover:text-ink disabled:opacity-35"
       >
         +
       </button>

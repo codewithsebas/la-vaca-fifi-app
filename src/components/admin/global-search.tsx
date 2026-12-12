@@ -193,13 +193,13 @@ export function GlobalSearch({ autoFocus = false, onDone, className = "" }: { au
       ref={form}
       role="search"
       onSubmit={submit}
-      className={`flex h-12 min-w-0 items-center gap-2 rounded-full border border-line-strong bg-paper/70 py-1 pr-4 pl-1 transition-[border-color,background-color,box-shadow] duration-150 focus-within:border-ink focus-within:bg-paper focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-ink)_10%,transparent)] ${className}`}
+      className={`flex h-12 min-w-0 items-center gap-2 rounded-ui border border-line-strong bg-paper/70 py-1 pr-4 pl-1 transition-[border-color,background-color,box-shadow] duration-150 focus-within:border-ink focus-within:bg-paper focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-ink)_10%,transparent)] ${className}`}
     >
       <button
         type="submit"
         aria-label="Buscar"
         data-gesture="search"
-        className="grid size-10 flex-none place-items-center rounded-full bg-ink text-paper transition-colors hover:bg-ink/85"
+        className="grid size-10 flex-none place-items-center rounded-ui bg-sidebar text-white transition-colors hover:bg-ink/85"
       >
         <SearchIcon size={18} />
       </button>
@@ -227,7 +227,7 @@ export function GlobalSearch({ autoFocus = false, onDone, className = "" }: { au
       />
       <kbd
         aria-hidden="true"
-        className="hidden h-6 flex-none place-items-center rounded-md border border-line-strong px-1.5 font-body text-[11.5px] text-ink-subtle lg:grid"
+        className="hidden h-6 flex-none place-items-center rounded-ui border border-line-strong px-1.5 font-body text-[11.5px] text-ink-subtle lg:grid"
       >
         /
       </kbd>
@@ -256,7 +256,7 @@ export function GlobalSearch({ autoFocus = false, onDone, className = "" }: { au
                 onMouseEnter={() => setActive(i)}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => go(h.href)}
-                className={`flex cursor-pointer items-center gap-3 rounded-[12px] px-2.5 py-2 text-ink ${i === activeIdx ? "bg-ink/6" : ""}`}
+                className={`flex cursor-pointer items-center gap-3 rounded-ui px-2.5 py-2 text-ink ${i === activeIdx ? "bg-ink/6" : ""}`}
               >
                 {h.render(text)}
               </div>

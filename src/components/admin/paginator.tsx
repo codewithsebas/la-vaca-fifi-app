@@ -80,7 +80,7 @@ export function Paginator<T>({ p, noun = "registros", className = "" }: { p: Pag
     setCustom(false);
   };
   const pageBtn =
-    "h-8 min-w-8 rounded-full px-2 text-[13px] font-semibold tabular-nums transition-colors duration-150 pointer-coarse:h-10 pointer-coarse:min-w-10";
+    "h-8 min-w-8 rounded-ui px-2 text-[13px] font-semibold tabular-nums transition-colors duration-150 pointer-coarse:h-10 pointer-coarse:min-w-10";
 
   return (
     <nav aria-label={`Páginas de ${noun}`} className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-3 text-[13px] text-ink-muted ${className}`}>
@@ -150,7 +150,7 @@ export function Paginator<T>({ p, noun = "registros", className = "" }: { p: Pag
                   aria-label={`Página ${n}`}
                   aria-current={n === p.page ? "page" : undefined}
                   onClick={() => p.setPage(n)}
-                  className={`${pageBtn} ${n === p.page ? "bg-ink text-paper" : "text-ink-muted hover:bg-ink/6 hover:text-ink"}`}
+                  className={`${pageBtn} ${n === p.page ? "bg-sidebar text-white" : "text-ink-muted hover:bg-ink/6 hover:text-ink"}`}
                 >
                   {n}
                 </button>

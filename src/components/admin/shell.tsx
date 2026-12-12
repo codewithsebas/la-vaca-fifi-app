@@ -214,7 +214,7 @@ function ConfirmDialog({
       labelledBy="cf-title"
       describedBy="cf-text"
       initialFocus={cf.reschedule || cf.noteLabel ? "#cf-first" : "#cf-ok"}
-      className="m-auto w-[calc(100%-32px)] max-w-[460px] rounded-[26px] p-0"
+      className="m-auto w-[calc(100%-32px)] max-w-[460px] rounded-ui p-0"
     >
       <div className="flex flex-col gap-4 p-5 sm:p-6">
         <div className="flex gap-3.5">
@@ -234,7 +234,7 @@ function ConfirmDialog({
           </div>
         </div>
         {cf.details && cf.details.length > 0 && (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-[16px] bg-panel px-4 py-3 text-[13.5px]">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-ui bg-panel px-4 py-3 text-[13.5px]">
             {cf.details.map((d) => (
               <div key={d.k} className="contents">
                 <dt className="text-ink-muted">{d.k}</dt>
@@ -276,7 +276,7 @@ function ConfirmDialog({
           </Field>
         )}
         {cf.optionLabel && (
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-[16px] border border-line px-4 py-3 text-[14px] text-ink transition-colors hover:bg-panel">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-ui border border-line px-4 py-3 text-[14px] text-ink transition-colors hover:bg-panel">
             <input
               type="checkbox"
               checked={!!cf.option}
@@ -288,7 +288,7 @@ function ConfirmDialog({
         )}
         {cf.error && <FieldError>{cf.error}</FieldError>}
       </div>
-      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
+      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-ui border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
         <Button onClick={onCancel}>Volver</Button>
         <Button
           id="cf-ok"
@@ -311,7 +311,7 @@ type Badges = Partial<Record<ModuleId, { n: number; label: string }>>;
 // Elemento del menú de la barra lateral negra. `mini`: solo el icono (barra contraída), con el nombre en el título y
 // para lectores de pantalla.
 const navItem = (mini: boolean) =>
-  `group relative flex items-center rounded-full text-left text-[14px] leading-tight font-medium transition-colors duration-150 ${
+  `group relative flex items-center rounded-ui text-left text-[14px] leading-tight font-medium transition-colors duration-150 ${
     mini ? "mx-auto size-10 justify-center" : "min-h-[38px] w-full gap-3 px-3.5 py-1.5 pointer-coarse:min-h-11"
   }`;
 const navIcon = "text-white/55 transition-colors group-hover:text-white/90";
@@ -327,7 +327,7 @@ function NavTip({ label, badge }: { label: string; badge?: { n: number; label: s
     <span className="flex flex-col gap-0.5 whitespace-nowrap">
       <span className="flex items-center gap-2 text-[13px] font-semibold">
         {label}
-        {badge?.n ? <span className="rounded-full bg-pink px-1.5 text-[11px] font-bold text-ink tabular-nums">{badge.n}</span> : null}
+        {badge?.n ? <span className="rounded-ui bg-pink px-1.5 text-[11px] font-bold text-ink tabular-nums">{badge.n}</span> : null}
       </span>
       {badge?.n ? <span className="text-[11.5px] opacity-70">{`${badge.n} ${badge.label}`}</span> : null}
     </span>
@@ -431,13 +431,13 @@ function Sidebar({
     <aside {...enter(0, "side")} className="sticky top-0 z-40 hidden h-dvh w-(--admin-sidebar) flex-none p-3 transition-[width] duration-200 lg:block">
       <div
         data-tip-edge
-        className="admin-dark relative flex h-full flex-col rounded-[28px] bg-sidebar text-white [[data-admin-theme=dark]_&]:ring-1 [[data-admin-theme=dark]_&]:ring-white/8"
+        className="admin-dark relative flex h-full flex-col rounded-ui bg-sidebar text-white [[data-admin-theme=dark]_&]:ring-1 [[data-admin-theme=dark]_&]:ring-white/8"
       >
         <Link
           href={paths.dashboard}
           aria-label={mini ? `${config.name}: ir al dashboard` : undefined}
           {...(mini ? tip(() => <NavTip label="Ir al dashboard" />, SIDE_TIP) : {})}
-          className={`flex min-w-0 items-center gap-3 rounded-[20px] pt-6 pb-5 ${mini ? "justify-center px-2" : "px-5"}`}
+          className={`flex min-w-0 items-center gap-3 rounded-ui pt-6 pb-5 ${mini ? "justify-center px-2" : "px-5"}`}
         >
           {mini ? <Logo size={32} eager /> : <Brand size={40} wordSize="1.1rem" eyebrowSize=".47rem" eyebrow="cabañas · restaurante" eager />}
         </Link>
@@ -451,7 +451,7 @@ function Sidebar({
           data-gesture={mini ? "next" : "prev"}
           {...tip(() => <NavTip label={mini ? "Expandir el menú" : "Contraer el menú"} />, SIDE_TIP)}
           aria-expanded={!mini}
-          className={`absolute grid size-7 ${mini ? "top-[26px] -right-[18px]" : "top-7.5 -right-3.5"} place-items-center rounded-full bg-[#f5d462] text-[#171614] ring-[3px] ring-canvas transition-colors hover:bg-[#e9bf38]`}
+          className={`absolute grid size-7 ${mini ? "top-[26px] -right-[18px]" : "top-7.5 -right-3.5"} place-items-center rounded-ui bg-[#f5d462] text-[#171614] ring-[3px] ring-canvas transition-colors hover:bg-[#e9bf38]`}
         >
           {mini ? <ChevronRightIcon size={15} /> : <ChevronLeftIcon size={15} />}
         </button>
@@ -770,7 +770,7 @@ function Panel({
                   <IconButton label="Abrir el menú" variant="primary" aria-expanded={menu} onClick={() => setMenu(true)}>
                     <MenuIcon size={19} />
                   </IconButton>
-                  <Link href={paths.dashboard} className="flex min-w-0 items-center gap-2.5 rounded-full py-1 pr-2 text-ink">
+                  <Link href={paths.dashboard} className="flex min-w-0 items-center gap-2.5 rounded-ui py-1 pr-2 text-ink">
                     <Logo size={32} eager />
                     {/* En el celular solo el nombre (el lema no cabe junto a los botones); en los más angostos, solo el logo. */}
                     <BrandName wordSize="1rem" eyebrowSize=".5rem" className="max-[400px]:hidden max-sm:[&_.brand-eyebrow]:hidden" />
@@ -852,7 +852,7 @@ function Panel({
                 dismissOnBackdrop
                 initialFocus="#mn-close"
                 motion="drawer"
-                className="m-0 mr-auto h-dvh max-h-none w-[min(300px,86vw)] rounded-r-[28px] bg-sidebar! p-0 lg:hidden"
+                className="m-0 mr-auto h-dvh max-h-none w-[min(300px,86vw)] rounded-r-ui bg-sidebar! p-0 lg:hidden"
               >
                 <div className="admin-dark flex h-full flex-col bg-sidebar text-white">
                   <div className="flex items-center justify-between gap-2 px-5 pt-5 pb-5">

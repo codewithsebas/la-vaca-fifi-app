@@ -36,9 +36,14 @@
   --color-status-block: #8a8f86;
   /* Noches ocupadas en Booking.com (calendario del panel). */
 
-  --radius-sm: 10px;
-  --radius-md: 18px;
-  --radius-lg: 28px;
+  /* Un solo radio para todo (tarjetas, botones, campos, chips y barras del calendario); solo los círculos (avatares,
+     puntos y el logo) siguen redondos. Para cambiarlo, basta con --radius-ui. */
+  --radius-ui: 10px;
+  --radius-sm: var(--radius-ui);
+  --radius-md: var(--radius-ui);
+  --radius-lg: var(--radius-ui);
+  --radius-pill: var(--radius-ui);
+  --radius-bar: var(--radius-ui);
 
   --shadow-card: 0 22px 44px -20px rgb(0 0 0 / 0.35);
   --shadow-pop: 0 30px 60px -24px rgb(0 0 0 / 0.35), 0 0 0 1px #f3e6d2;
@@ -707,7 +712,7 @@
     justify-content: center;
     gap: 10px;
     border: 2.5px solid var(--color-on-dark);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     box-shadow: 3px 3px 0 var(--color-on-dark);
     font: inherit;
     font-weight: 800;
@@ -763,7 +768,7 @@
   .btn-icon {
     display: grid;
     place-items: center;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     flex: none;
   }
 
@@ -806,7 +811,7 @@
     padding: 0 14px;
     border-width: 1px;
     border-color: var(--color-line-strong);
-    border-radius: 14px;
+    border-radius: var(--radius-pill);
     background-color: var(--color-paper);
     color: var(--color-ink);
     font-size: 13px;
@@ -898,9 +903,9 @@
      redondeadas sin contorno grueso, esquinas más moderadas (los radios del tema son de calcomanía) y la letra del
      sitio (Plus Jakarta Sans). */
   .site-ui {
-    --radius-sm: 8px;
-    --radius-md: 12px;
-    --radius-lg: 18px;
+    --radius-sm: var(--radius-ui);
+    --radius-md: var(--radius-ui);
+    --radius-lg: var(--radius-ui);
     /* Paneles suaves (resumen de la reserva, avisos): crema claro en lugar del arena. */
     --color-surface: #fbf5ea;
     --line: color-mix(in srgb, var(--color-on-dark) 11%, transparent);
@@ -920,7 +925,7 @@
   /* Títulos de las páginas internas y líneas que los presentan, en la letra del sitio y sin ladear. */
   /* Paneles blancos de las páginas internas (formularios, resúmenes, políticas) sobre el fondo blanco: filo fino y sombra
      suave. Los que traen su propio marco (seleccionado, error) lo conservan: las utilidades ganan a esta capa. */
-  .site-ui main .rounded-lg.bg-card {
+  .site-ui main .rounded-ui.bg-card {
     border: 1px solid var(--line);
     box-shadow: var(--shadow-soft);
   }
@@ -944,7 +949,7 @@
   .site-ui .btn {
     gap: 8px;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: var(--radius-ui);
     box-shadow: none;
     font-weight: 800;
     transition:
@@ -971,7 +976,7 @@
     background: var(--color-card);
   }
   .site-ui .btn-icon {
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
   }
   .site-ui :is(.sticker, .sticker-sm) {
     border: 1px solid var(--line);

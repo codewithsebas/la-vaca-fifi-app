@@ -86,12 +86,12 @@ function track(anchor: HTMLElement | null, f: HTMLElement | null, { placement = 
 }
 
 const sheetCls =
-  "data-[sheet]:inset-x-0 data-[sheet]:top-auto data-[sheet]:bottom-0 data-[sheet]:w-full data-[sheet]:max-w-none data-[sheet]:rounded-t-2xl data-[sheet]:rounded-b-none data-[sheet]:pb-[max(12px,env(safe-area-inset-bottom))]";
+  "data-[sheet]:inset-x-0 data-[sheet]:top-auto data-[sheet]:bottom-0 data-[sheet]:w-full data-[sheet]:max-w-none data-[sheet]:rounded-t-ui data-[sheet]:rounded-b-none data-[sheet]:pb-[max(12px,env(safe-area-inset-bottom))]";
 
 // Aspecto según dónde se usa: el panel (superficie blanca) o el sitio (tarjeta crema de la marca).
 const TONE = {
-  panel: "admin-surface rounded-[18px] border border-line bg-paper text-ink shadow-overlay",
-  site: "rounded-md border-2 border-card-muted bg-card text-on-light shadow-pop",
+  panel: "admin-surface rounded-ui border border-line bg-paper text-ink shadow-overlay",
+  site: "rounded-ui border-2 border-card-muted bg-card text-on-light shadow-pop",
 };
 export type Tone = keyof typeof TONE;
 
@@ -251,7 +251,7 @@ export function TipProvider({ children }: { children: ReactNode }) {
         ref={ref}
         popover="manual"
         role="tooltip"
-        className="admin-surface group/tip pointer-events-none fixed inset-auto m-0 w-max max-w-[300px] overflow-visible rounded-[12px] border-0 bg-ink p-0 text-paper shadow-overlay motion-safe:open:animate-fade-in"
+        className="admin-surface group/tip pointer-events-none fixed inset-auto m-0 w-max max-w-[300px] overflow-visible rounded-ui border-0 bg-ink p-0 text-paper shadow-overlay motion-safe:open:animate-fade-in"
       >
         {tip && (
           <>

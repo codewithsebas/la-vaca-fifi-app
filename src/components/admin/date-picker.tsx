@@ -88,14 +88,14 @@ function MonthGrid({ month, from, to, preview, focus, today, isDisabled, marks =
               onKeyDown={(e) => onKey(e, iso)}
               className={`relative grid h-9 place-items-center text-[13px] tabular-nums transition-colors duration-100 disabled:cursor-not-allowed disabled:text-ink-subtle/70 disabled:line-through aria-disabled:cursor-not-allowed ${
                 isStart || isEnd
-                  ? "z-1 rounded-full bg-ink font-bold text-paper"
+                  ? "z-1 rounded-ui bg-sidebar font-bold text-white"
                   : inRange
-                    ? `bg-ink/8 font-semibold text-ink ${col === 0 ? "rounded-l-full" : ""} ${col === 6 ? "rounded-r-full" : ""}`
-                    : `rounded-full ${mark ? MARK_CELL[mark] : reason ? "text-ink-subtle/70" : "text-ink enabled:hover:bg-ink/6"} ${iso === today ? "font-bold" : ""}`
+                    ? `bg-ink/8 font-semibold text-ink ${col === 0 ? "rounded-l-ui" : ""} ${col === 6 ? "rounded-r-ui" : ""}`
+                    : `rounded-ui ${mark ? MARK_CELL[mark] : reason ? "text-ink-subtle/70" : "text-ink enabled:hover:bg-ink/6"} ${iso === today ? "font-bold" : ""}`
               }`}
             >
               {i + 1}
-              {iso === today && !isStart && !isEnd && <span aria-hidden="true" className="absolute bottom-1 h-0.5 w-3 rounded-full bg-ink/50" />}
+              {iso === today && !isStart && !isEnd && <span aria-hidden="true" className="absolute bottom-1 h-0.5 w-3 rounded-ui bg-ink/50" />}
               {/* Dentro del rango elegido el día ya no lleva su color: un punto recuerda cómo estaba. */}
               {mark && mark !== "blocked" && (isStart || isEnd || inRange) && (
                 <span aria-hidden="true" className={`absolute top-1 right-1 size-1.5 rounded-full ring-1 ring-paper ${MARK_DOT[mark]}`} />
@@ -286,7 +286,7 @@ export function DatePicker({
               type="button"
               disabled={k.isDisabled(k.today)}
               onClick={() => pick(k.today)}
-              className="rounded-full px-2.5 py-1 text-[13px] font-semibold text-ink transition-colors hover:bg-ink/6 disabled:opacity-40"
+              className="rounded-ui px-2.5 py-1 text-[13px] font-semibold text-ink transition-colors hover:bg-ink/6 disabled:opacity-40"
             >
               Hoy
             </button>
@@ -294,7 +294,7 @@ export function DatePicker({
               <button
                 type="button"
                 onClick={() => pick(null)}
-                className="rounded-full px-2.5 py-1 text-[13px] font-semibold text-ink-muted transition-colors hover:bg-ink/6 hover:text-ink"
+                className="rounded-ui px-2.5 py-1 text-[13px] font-semibold text-ink-muted transition-colors hover:bg-ink/6 hover:text-ink"
               >
                 Quitar fecha
               </button>
@@ -429,7 +429,7 @@ export function DateRangePicker({ from, to, onChange, mode = "days", clearable =
                   setDraft({ from: null, to: null });
                   onChange(null, null);
                 }}
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold text-ink-muted transition-colors hover:bg-ink/6 hover:text-ink"
+                className="inline-flex items-center gap-1 rounded-ui px-2.5 py-1 text-[13px] font-semibold text-ink-muted transition-colors hover:bg-ink/6 hover:text-ink"
               >
                 <CloseIcon size={13} />
                 Limpiar

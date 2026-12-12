@@ -62,7 +62,7 @@ export function PaymentTermsView() {
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col gap-4">
           {/* Abono: el porcentaje en grande, sobre la tarjeta amarilla, con su ejemplo en pesos. */}
-          <section aria-labelledby="pt-deposit" className="relative isolate flex flex-col gap-5 overflow-hidden rounded-[22px] bg-yellow p-5 sm:p-6">
+          <section aria-labelledby="pt-deposit" className="relative isolate flex flex-col gap-5 overflow-hidden rounded-ui bg-yellow p-5 sm:p-6">
             <Deco accent="yellow" className="-top-6 -right-6 size-[130px] rotate-12" />
             <div>
               <h2 id="pt-deposit" className="text-[16px] font-bold tracking-[-0.01em] text-ink">
@@ -101,7 +101,7 @@ export function PaymentTermsView() {
                     type="button"
                     aria-pressed={f.depositPct === v}
                     onClick={() => setF((x) => ({ ...x, depositPct: v }))}
-                    className={`h-9 rounded-full px-3.5 text-[13px] font-semibold transition-colors ${f.depositPct === v ? "bg-ink text-paper" : "bg-paper/60 text-ink hover:bg-paper"}`}
+                    className={`h-9 rounded-ui px-3.5 text-[13px] font-semibold transition-colors ${f.depositPct === v ? "bg-sidebar text-white" : "bg-paper/60 text-ink hover:bg-paper"}`}
                   >
                     {v === 100 ? "Total" : `${v} %`}
                   </button>
@@ -130,7 +130,7 @@ export function PaymentTermsView() {
               className="flex h-7 gap-[3px]"
             >
               <span
-                className="flex h-full items-center rounded-full bg-ink px-3 text-[12px] font-bold text-paper transition-[width] duration-300"
+                className="flex h-full items-center rounded-full bg-sidebar px-3 text-[12px] font-bold text-white transition-[width] duration-300"
                 style={{ width: `${f.depositPct}%` }}
               >
                 {f.depositPct >= 14 ? `Abono ${f.depositPct} %` : ""}
@@ -141,7 +141,7 @@ export function PaymentTermsView() {
                 </span>
               )}
             </div>
-            <dl className="grid grid-cols-1 gap-2 rounded-[18px] bg-paper/55 px-4 py-3 text-[13.5px] min-[520px]:grid-cols-3">
+            <dl className="grid grid-cols-1 gap-2 rounded-ui bg-paper/55 px-4 py-3 text-[13.5px] min-[520px]:grid-cols-3">
               <div>
                 <dt className="text-[11px] font-semibold tracking-[.06em] text-ink/60 uppercase">Reserva de ejemplo</dt>
                 <dd className="font-bold text-ink tabular-nums">{cop(SAMPLE)}</dd>
@@ -212,14 +212,14 @@ export function PaymentTermsView() {
               </h2>
               <p className="mt-0.5 text-[13px] text-ink-muted">En «Mi reserva», mientras su reserva espera el abono.</p>
             </div>
-            <div className="flex flex-col gap-3 rounded-[18px] bg-paper p-4">
+            <div className="flex flex-col gap-3 rounded-ui bg-paper p-4">
               <div className="flex items-center justify-between gap-3 text-[13.5px]">
                 <span className="text-ink-muted">Valor total</span>
                 <span className="font-semibold text-ink tabular-nums">{cop(SAMPLE)}</span>
               </div>
               <div className="flex items-center justify-between gap-3 text-[13.5px]">
                 <span className="font-semibold text-ink">{`Abono para confirmar (${f.depositPct} %)`}</span>
-                <span className="rounded-full bg-yellow px-3 py-1 text-[13px] font-bold text-ink tabular-nums">{cop(deposit)}</span>
+                <span className="rounded-ui bg-yellow px-3 py-1 text-[13px] font-bold text-ink tabular-nums">{cop(deposit)}</span>
               </div>
               <div className="h-px bg-line" aria-hidden="true" />
               {f.instructions.trim() ? (
@@ -288,7 +288,7 @@ function ByCabin({ pct }: { pct: number }) {
           return (
             <li
               key={c.id}
-              className="grid grid-cols-2 items-center gap-x-4 gap-y-2 rounded-[18px] bg-paper/60 px-4 py-3 sm:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]"
+              className="grid grid-cols-2 items-center gap-x-4 gap-y-2 rounded-ui bg-paper/60 px-4 py-3 sm:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]"
             >
               <div className="col-span-2 min-w-0 sm:col-span-1">
                 <p className="truncate text-[14px] font-semibold text-ink">{c.nombre}</p>
@@ -385,7 +385,7 @@ function Collection() {
           { k: "Esperando abono hoy", v: String(waiting.length), h: plural(waiting.length, "reserva", "reservas") },
           { k: "Abonos por recibir", v: money(waitingValue), h: "si todas pagan" },
         ].map((x) => (
-          <div key={x.k} className="min-w-0 rounded-[16px] bg-paper/60 px-3.5 py-2.5">
+          <div key={x.k} className="min-w-0 rounded-ui bg-paper/60 px-3.5 py-2.5">
             <dt className="truncate text-[12px] text-ink-muted">{x.k}</dt>
             <dd className="text-[16px] font-bold tracking-[-0.02em] text-ink tabular-nums">{x.v}</dd>
             <dd className="truncate text-[11.5px] text-ink-subtle">{x.h}</dd>

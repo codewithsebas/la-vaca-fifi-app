@@ -41,6 +41,12 @@ export function pendingOf(r: Reservation) {
   return { deposit, balance, total: deposit + balance };
 }
 
+// Confirmada desde que se hizo (web o panel) y todavía sin ningún pago: el equipo debe cobrar el abono antes de la llegada.
+// Las importadas no cuentan: llegan confirmadas sin pagos registrados porque se pagaron por otro canal.
+export function awaitingDeposit(r: Reservation) {
+  return (r.status === "confirmed" || r.status === "rescheduled") && r.source !== "import" && !r.depositPaidAt && !r.paid;
+}
+
 // Saldo de una estadía en curso: null si no aplica (aún sin check-in o ya pagado).
 export function balanceDue(r: Reservation): { amount: number } | null {
   if (r.status !== "checked_in" || r.balancePaidAt) return null;
@@ -53,6 +59,7 @@ export function paymentState(r: Reservation): { label: string; tone: "success" |
   if (r.status === "expired") return { label: "Sin abono", tone: "danger" };
   if (r.status === "cancelled") return r.depositPaidAt ? { label: "Abono retenido", tone: "neutral" } : { label: "Sin pago", tone: "neutral" };
   if (balanceDue(r)) return { label: "Saldo por pagar", tone: "warning" };
+  if (awaitingDeposit(r)) return { label: "Confirmada sin abono", tone: "warning" };
   if (r.balancePaidAt || r.status === "completed" || r.status === "checked_in") return { label: "Pagada", tone: "success" };
   if (r.depositPaidAt || SECURED.includes(r.status)) return { label: "Abono recibido", tone: "success" };
   return { label: "Esperando el abono", tone: "warning" };

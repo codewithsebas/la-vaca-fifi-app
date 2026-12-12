@@ -139,7 +139,7 @@ export function CabinList() {
               const n = count(c.id);
               const bathAlerts = cabinBathroomAlerts(data, c.id, today);
               return (
-                <li key={c.id} className={`flex flex-col overflow-hidden rounded-[20px] bg-panel transition-opacity ${c.activa ? "" : "opacity-80"}`}>
+                <li key={c.id} className={`flex flex-col overflow-hidden rounded-ui bg-panel transition-opacity ${c.activa ? "" : "opacity-80"}`}>
                   <div className="relative aspect-[16/9] bg-canvas">
                     {c.fotos[0] ? (
                       <Image src={c.fotos[0]} alt={c.nombre} fill sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" className="object-cover" />
@@ -157,7 +157,7 @@ export function CabinList() {
                       </Badge>
                       {/* La etiqueta de la cabaña, como en el sitio. No usa Badge: su fondo neutro le gana al resaltado y no se lee sobre la foto. */}
                       {c.badge && (
-                        <span className="inline-flex items-center rounded-full bg-yellow px-2.5 py-0.5 text-[12px] leading-[1.5] font-bold whitespace-nowrap text-ink shadow-panel">
+                        <span className="inline-flex items-center rounded-ui bg-yellow px-2.5 py-0.5 text-[12px] leading-[1.5] font-bold whitespace-nowrap text-ink shadow-panel">
                           {c.badge}
                         </span>
                       )}
@@ -169,15 +169,15 @@ export function CabinList() {
                       {c.descripcion && <p className="mt-1 line-clamp-2 text-[12.5px] text-ink-muted">{c.descripcion}</p>}
                     </div>
                     <dl className="grid grid-cols-3 gap-1.5 text-[12px]">
-                      <div className="min-w-0 rounded-[12px] bg-canvas/70 px-2.5 py-1.5">
+                      <div className="min-w-0 rounded-ui bg-canvas/70 px-2.5 py-1.5">
                         <dt className="text-ink-muted">Capacidad</dt>
                         <dd className="font-semibold text-ink">{plural(c.maxPersonas, "persona", "personas")}</dd>
                       </div>
-                      <div className="min-w-0 rounded-[12px] bg-canvas/70 px-2.5 py-1.5">
+                      <div className="min-w-0 rounded-ui bg-canvas/70 px-2.5 py-1.5">
                         <dt className="text-ink-muted">Cabañas</dt>
                         <dd className="font-semibold text-ink">{Array.from({ length: c.units }, (_, i) => unitLabel(c, i + 1)).join(", ") || "Ninguna"}</dd>
                       </div>
-                      <div className="min-w-0 rounded-[12px] bg-canvas/70 px-2.5 py-1.5">
+                      <div className="min-w-0 rounded-ui bg-canvas/70 px-2.5 py-1.5">
                         <dt className="text-ink-muted">{`Noche para ${rateFrom(c).guests}`}</dt>
                         <dd className="font-semibold text-ink tabular-nums">{cop(rateFrom(c).price)}</dd>
                       </div>
@@ -187,7 +187,7 @@ export function CabinList() {
                       {plural(n, "reserva", "reservas")}
                     </p>
                     {bathAlerts.length > 0 && (
-                      <p className="flex items-center gap-2 rounded-[14px] bg-yellow-soft px-3 py-2 text-[12.5px] font-semibold text-warning">
+                      <p className="flex items-center gap-2 rounded-ui bg-yellow-soft px-3 py-2 text-[12.5px] font-semibold text-warning">
                         <BathIcon size={14} />
                         {bathAlerts.length === 1 ? `${bathAlerts[0].name}: fuera de servicio hoy` : `${bathAlerts.length} baños fuera de servicio hoy`}
                       </p>
@@ -511,7 +511,7 @@ export function CabinEditor({ id }: { id?: string }) {
             {v.caracteristicas.length > 0 && (
               <ul className="flex flex-wrap gap-1.5">
                 {v.caracteristicas.map((f) => (
-                  <li key={f} className="inline-flex items-center gap-1 rounded-full bg-canvas py-1 pr-1 pl-3 text-[13px] font-semibold text-ink">
+                  <li key={f} className="inline-flex items-center gap-1 rounded-ui bg-canvas py-1 pr-1 pl-3 text-[13px] font-semibold text-ink">
                     {f}
                     <button
                       type="button"
@@ -552,7 +552,7 @@ export function CabinEditor({ id }: { id?: string }) {
                   key={s}
                   type="button"
                   onClick={() => addFeature(s)}
-                  className="rounded-full border border-dashed border-line-strong px-2.5 py-0.5 text-[12.5px] text-ink-muted transition-colors hover:border-ink hover:text-ink"
+                  className="rounded-ui border border-dashed border-line-strong px-2.5 py-0.5 text-[12.5px] text-ink-muted transition-colors hover:border-ink hover:text-ink"
                 >
                   + {s}
                 </button>
@@ -691,18 +691,18 @@ function PhotoManager({ c }: { c: CabinType }) {
         }}
       />
       {c.fotos.length ? (
-        <ul className={`grid grid-cols-2 gap-2 rounded-[16px] transition-shadow ${over ? "ring-4 ring-focus/15" : ""}`}>
+        <ul className={`grid grid-cols-2 gap-2 rounded-ui transition-shadow ${over ? "ring-4 ring-focus/15" : ""}`}>
           {c.fotos.map((url, i) => (
-            <li key={url} className="group relative aspect-4/3 overflow-hidden rounded-[16px] bg-canvas">
+            <li key={url} className="group relative aspect-4/3 overflow-hidden rounded-ui bg-canvas">
               <Image src={url} alt={`Foto ${i + 1} de ${c.nombre}`} fill sizes="200px" className="object-cover" />
               {i === 0 && (
-                <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-panel px-2 py-0.5 text-[12px] leading-[1.5] font-semibold whitespace-nowrap text-ink shadow-panel">
+                <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-ui bg-panel px-2 py-0.5 text-[12px] leading-[1.5] font-semibold whitespace-nowrap text-ink shadow-panel">
                   <StarOutlineIcon size={11} />
                   Portada
                 </span>
               )}
               <div className="absolute inset-x-1.5 bottom-1.5 flex justify-between gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
-                <span className="flex gap-1 rounded-full bg-paper/95 p-0.5 shadow-panel">
+                <span className="flex gap-1 rounded-ui bg-paper/95 p-0.5 shadow-panel">
                   <IconButton label="Mover a la izquierda" size="sm" disabled={i === 0} onClick={() => move(i, -1)}>
                     <ArrowLeftIcon size={14} />
                   </IconButton>
@@ -715,7 +715,7 @@ function PhotoManager({ c }: { c: CabinType }) {
                     </IconButton>
                   )}
                 </span>
-                <span className="rounded-full bg-paper/95 p-0.5 shadow-panel">
+                <span className="rounded-ui bg-paper/95 p-0.5 shadow-panel">
                   <IconButton
                     label={`Quitar foto ${i + 1}`}
                     size="sm"
@@ -742,7 +742,7 @@ function PhotoManager({ c }: { c: CabinType }) {
         <button
           type="button"
           onClick={() => input.current?.click()}
-          className={`flex flex-col items-center gap-2 rounded-[18px] border-2 border-dashed px-4 py-8 text-center transition-colors ${over ? "border-focus bg-green-soft" : "border-line-strong hover:bg-canvas/60"}`}
+          className={`flex flex-col items-center gap-2 rounded-ui border-2 border-dashed px-4 py-8 text-center transition-colors ${over ? "border-focus bg-green-soft" : "border-line-strong hover:bg-canvas/60"}`}
         >
           <UploadIcon size={22} className="text-ink-muted" />
           <span className="text-[14px] font-semibold text-ink">Arrastra fotos aquí o haz clic para elegirlas</span>
@@ -768,15 +768,15 @@ function Preview({ v, photo, tiers }: { v: CabinInput; photo?: string; tiers?: P
       <article
         aria-hidden="true"
         style={themeStyle(data.site.theme)}
-        className="pointer-events-none flex flex-col gap-3 rounded-lg bg-card p-2.5 text-on-light"
+        className="pointer-events-none flex flex-col gap-3 rounded-ui bg-card p-2.5 text-on-light"
       >
-        <div className="relative aspect-4/3 overflow-hidden rounded-md bg-card-muted">
+        <div className="relative aspect-4/3 overflow-hidden rounded-ui bg-card-muted">
           {photo ? (
             <Image src={photo} alt="" fill sizes="400px" className="object-cover" />
           ) : (
             <div className="absolute inset-0 grid place-items-center text-[12px] opacity-60">Sin foto de portada</div>
           )}
-          {v.badge && <span className="absolute top-2.5 left-2.5 rounded-full bg-highlight px-3 py-1 text-[.72rem] font-extrabold">{v.badge}</span>}
+          {v.badge && <span className="absolute top-2.5 left-2.5 rounded-ui bg-highlight px-3 py-1 text-[.72rem] font-extrabold">{v.badge}</span>}
         </div>
         <div className="flex flex-col gap-2 px-1.5 pb-1.5">
           <h3 className="display text-[1.9rem] leading-none">{v.nombre || "Nombre de la cabaña"}</h3>
@@ -784,7 +784,7 @@ function Preview({ v, photo, tiers }: { v: CabinInput; photo?: string; tiers?: P
           {v.caracteristicas.length > 0 && (
             <ul className="flex flex-wrap gap-1">
               {v.caracteristicas.slice(0, 6).map((f) => (
-                <li key={f} className="rounded-full bg-card-muted px-2.5 py-0.5 text-[.72rem] font-semibold">
+                <li key={f} className="rounded-ui bg-card-muted px-2.5 py-0.5 text-[.72rem] font-semibold">
                   {f}
                 </li>
               ))}

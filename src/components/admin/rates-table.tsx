@@ -152,7 +152,7 @@ export function RatesTable({ toolbar }: { toolbar?: ReactNode }) {
     <section aria-label="Lista de precios" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {toolbar}
-        <fieldset className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-[20px] bg-panel px-3 py-1 max-sm:w-full">
+        <fieldset className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-ui bg-panel px-3 py-1 max-sm:w-full">
           <legend className="sr-only">Días de fin de semana</legend>
           <p aria-hidden="true" className="text-[13px] font-semibold text-ink">
             Fin de semana
@@ -170,7 +170,7 @@ export function RatesTable({ toolbar }: { toolbar?: ReactNode }) {
                   title={WD_FULL[d]}
                   disabled={lock}
                   onClick={() => setWeekend(on ? weekend.filter((x) => x !== d) : WEEK.filter((x) => x === d || weekend.includes(x)))}
-                  className={`grid size-8 place-items-center rounded-full text-[12.5px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${on ? "bg-sidebar text-white" : "text-ink-muted hover:not-disabled:bg-paper hover:not-disabled:text-ink"}`}
+                  className={`grid size-8 place-items-center rounded-ui text-[12.5px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${on ? "bg-sidebar text-white" : "text-ink-muted hover:not-disabled:bg-paper hover:not-disabled:text-ink"}`}
                 >
                   {WD_MIN[d]}
                 </button>
@@ -266,7 +266,7 @@ export function RatesTable({ toolbar }: { toolbar?: ReactNode }) {
             (n) => n <= c.maxPersonas && cellOf(c, d, bands[0].prices, n).price !== null && !cellOf(c, d, bands[0].prices, n).below,
           );
           return (
-            <li key={c.id} className="flex flex-col gap-3 rounded-[20px] bg-paper p-4 ring-1 ring-line">
+            <li key={c.id} className="flex flex-col gap-3 rounded-ui bg-paper p-4 ring-1 ring-line">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2 font-bold text-ink">
@@ -382,7 +382,7 @@ function cellOf(c: CabinType, d: Draft, p: Prices, n: number): { price: number |
 
 function DayTag({ weekend, children }: { weekend: boolean; children: ReactNode }) {
   return (
-    <span className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold ${weekend ? "bg-sidebar text-white" : "bg-ink/7 text-ink"}`}>
+    <span className={`inline-flex rounded-ui px-2 py-0.5 text-[12px] font-semibold ${weekend ? "bg-sidebar text-white" : "bg-ink/7 text-ink"}`}>
       {children}
     </span>
   );
@@ -392,7 +392,7 @@ function Step({ n, title, help, children }: { n: number; title: string; help?: s
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-start gap-2.5">
-        <span aria-hidden="true" className="grid size-6 flex-none place-items-center rounded-full bg-ink text-[12px] font-bold text-paper">
+        <span aria-hidden="true" className="grid size-6 flex-none place-items-center rounded-full bg-sidebar text-[12px] font-bold text-white">
           {n}
         </span>
         <div className="min-w-0">
@@ -462,7 +462,7 @@ function PriceEditor({
 
   return (
     // Es un formulario de precios: un clic afuera por error no debe borrar lo escrito.
-    <Modal onClose={onCancel} labelledBy="pe-title" dismissOnBackdrop={false} className="m-auto w-[calc(100%-32px)] max-w-[600px] rounded-[26px] p-0">
+    <Modal onClose={onCancel} labelledBy="pe-title" dismissOnBackdrop={false} className="m-auto w-[calc(100%-32px)] max-w-[600px] rounded-ui p-0">
       <div className="flex flex-col gap-5 p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -488,7 +488,7 @@ function PriceEditor({
                     role="radio"
                     aria-checked={on}
                     onClick={() => pickMode(m.byPeople)}
-                    className={`rounded-[16px] p-3 text-left ring-1 transition-colors ${on ? "bg-canvas ring-2 ring-ink" : "ring-line hover:bg-canvas/60"}`}
+                    className={`rounded-ui p-3 text-left ring-1 transition-colors ${on ? "bg-canvas ring-2 ring-ink" : "ring-line hover:bg-canvas/60"}`}
                   >
                     <span className="block text-[13.5px] font-bold text-ink">{m.title}</span>
                     <span className="block text-[12.5px] text-ink-muted">{m.text}</span>
@@ -570,14 +570,14 @@ function PriceEditor({
           {error && <FieldError>{error}</FieldError>}
         </Step>
 
-        <p className="rounded-[16px] bg-canvas px-4 py-3 text-[13.5px] text-ink">
+        <p className="rounded-ui bg-canvas px-4 py-3 text-[13.5px] text-ink">
           <strong className="font-semibold">Así queda: </strong>
           {d.weekend
             ? `${plural(sample, "persona paga", "personas pagan")} ${pay(d.weekday)} la noche de ${daysText(weekdays)} y ${pay(d.weekend)} de ${daysText(weekend)}.`
             : `${plural(sample, "persona paga", "personas pagan")} ${pay(d.weekday)} la noche, todos los días.`}
         </p>
       </div>
-      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-[26px] border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
+      <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-ui border-t border-line bg-[color-mix(in_srgb,var(--color-canvas)_70%,var(--color-paper))] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-6">
         <Button onClick={onCancel}>Cancelar</Button>
         <Button variant="primary" icon={<CheckIcon size={14} />} disabled={!dirty || !!error} onClick={onSave}>
           Guardar precios

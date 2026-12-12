@@ -4,6 +4,7 @@ import { Nunito, Plus_Jakarta_Sans } from "next/font/google";
 import localFont from "next/font/local";
 import { ServiceWorker } from "@/components/site/service-worker";
 import { SiteProvider } from "@/components/site/site-provider";
+import { CookieConsent } from "@/components/site/cookie-consent";
 import { config } from "@/lib/config";
 import { getSiteCabins } from "@/lib/server/cabins";
 import { getSiteContent } from "@/lib/server/site";
@@ -49,6 +50,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </Script>
         <SiteProvider content={content} cabins={cabins}>
           {children}
+          <CookieConsent />
         </SiteProvider>
         <ServiceWorker />
       </body>

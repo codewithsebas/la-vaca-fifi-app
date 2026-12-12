@@ -387,7 +387,7 @@ export function ActivityView() {
               </ul>
             </Card>
           ))}
-          <Paginator p={pager} noun={view === "sessions" ? "registros" : "movimientos"} className="rounded-[18px] bg-paper px-4 py-3 ring-1 ring-line" />
+          <Paginator p={pager} noun={view === "sessions" ? "registros" : "movimientos"} className="rounded-ui bg-paper px-4 py-3 ring-1 ring-line" />
         </div>
       ) : (
         <Card className="p-5">
@@ -462,7 +462,7 @@ function EntryRow({ e, now }: { e: ActivityEntry; now: number }) {
             <summary className="cursor-pointer text-[12.5px] font-medium text-ink-muted select-none hover:text-ink">
               {fieldsLabel(changes.length, e.action)}
             </summary>
-            <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1.5 rounded-[14px] bg-canvas/70 p-3 text-[12.5px] sm:grid-cols-[minmax(120px,max-content)_1fr]">
+            <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1.5 rounded-ui bg-canvas/70 p-3 text-[12.5px] sm:grid-cols-[minmax(120px,max-content)_1fr]">
               {changes.map(([k, [before, after]]) => (
                 <div key={k} className="contents">
                   <dt className="font-medium text-ink-muted">{FIELD[k] ?? k}</dt>

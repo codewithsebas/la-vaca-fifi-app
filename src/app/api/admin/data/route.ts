@@ -12,6 +12,7 @@ import {
   toPayment,
   toProof,
   toReservation,
+  withCreators,
 } from "@/lib/server/db";
 import { json, requireStaff, route } from "@/lib/server/http";
 import { processOutbox } from "@/lib/server/mailer";
@@ -58,7 +59,7 @@ export const GET = route(async (req: NextRequest) => {
   after(dispatchPush);
   return json({
     cursor,
-    reservations: reservations.map(toReservation),
+    reservations: await withCreators(reservations.map(toReservation)),
     blocks: blocks.map(toBlock),
     cabinTypes: types,
     seasons,

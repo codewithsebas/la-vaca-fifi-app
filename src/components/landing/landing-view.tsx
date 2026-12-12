@@ -10,6 +10,7 @@ import { StickyAside } from "@/components/landing/sticky-aside";
 import { Logo } from "@/components/brand/logo";
 import { PhotoSlot } from "@/components/site/photo-slot";
 import { SiteFooterView } from "@/components/site/footer-view";
+import { ConsentMap } from "@/components/site/consent-map";
 import { CheckIcon, ChevronDownIcon, GridIcon, LoginIcon, LogoutIcon, PhoneIcon, PinIcon, WhatsAppFabIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { highlightIcon, serviceIconPath } from "@/lib/service-icons";
 import { config, type Cabin } from "@/lib/config";
@@ -123,7 +124,7 @@ const tint = (i: number) => `color-mix(in srgb, ${tone(i)} 13%, var(--color-card
 function CabinCard({ c, i }: { c: Cabin; i: number }) {
   return (
     <article className="flex h-full flex-col gap-3 text-on-light">
-      <div className="relative aspect-[20/19] overflow-hidden rounded-xl bg-card-muted">
+      <div className="relative aspect-[20/19] overflow-hidden rounded-ui bg-card-muted">
         <PhotoSlot
           src={c.photos[0]}
           alt={c.full}
@@ -133,7 +134,7 @@ function CabinCard({ c, i }: { c: Cabin; i: number }) {
         />
         {c.badge && (
           <span
-            className="pointer-events-none absolute top-3 left-3 z-2 rounded-full px-3 py-1 text-[.8rem] font-extrabold text-white shadow-[0_2px_8px_rgb(0_0_0/0.25)]"
+            className="pointer-events-none absolute top-3 left-3 z-2 rounded-ui px-3 py-1 text-[.8rem] font-extrabold text-white shadow-[0_2px_8px_rgb(0_0_0/0.25)]"
             style={{ background: tone(i) }}
           >
             {c.badge}
@@ -260,7 +261,7 @@ export function LandingView({
 
           {/* Mosaico. La grande lleva la calificación; las pequeñas, su etiqueta sobre un degradado. */}
           <div data-zone="mosaico" className="relative min-h-0 flex-1">
-            <div className="grid h-full grid-cols-1 gap-2 overflow-hidden rounded-[24px] md:grid-cols-4 md:grid-rows-2">
+            <div className="grid h-full grid-cols-1 gap-2 overflow-hidden rounded-ui md:grid-cols-4 md:grid-rows-2">
               {mosaic.map((t, i) => (
                 <figure
                   key={t.src}
@@ -277,7 +278,7 @@ export function LandingView({
                     />
                   </div>
                   {i === 0 ? (
-                    <span className="pointer-events-none absolute top-4 left-4 z-2 inline-flex items-center gap-1.5 rounded-full bg-card/95 px-3.5 py-1.5 text-[.84rem] font-bold text-on-light shadow-[0_4px_14px_-4px_rgb(0_0_0/0.35)]">
+                    <span className="pointer-events-none absolute top-4 left-4 z-2 inline-flex items-center gap-1.5 rounded-ui bg-card/95 px-3.5 py-1.5 text-[.84rem] font-bold text-on-light shadow-[0_4px_14px_-4px_rgb(0_0_0/0.35)]">
                       <span aria-hidden="true" className="text-[#e0a800]">
                         ★
                       </span>
@@ -302,7 +303,7 @@ export function LandingView({
               type="button"
               data-gallery={mosaic[0]?.src}
               aria-haspopup="dialog"
-              className="absolute bottom-[clamp(12px,1.6vw,18px)] z-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-card px-4 text-[.88rem] font-bold text-on-light shadow-[0_6px_18px_-6px_rgb(0_0_0/0.45)] transition-colors hover:bg-bg max-md:left-[clamp(12px,1.6vw,18px)] md:right-[clamp(12px,1.6vw,18px)]"
+              className="absolute bottom-[clamp(12px,1.6vw,18px)] z-3 inline-flex min-h-10 items-center gap-2 rounded-ui bg-card px-4 text-[.88rem] font-bold text-on-light shadow-[0_6px_18px_-6px_rgb(0_0_0/0.45)] transition-colors hover:bg-bg max-md:left-[clamp(12px,1.6vw,18px)] md:right-[clamp(12px,1.6vw,18px)]"
             >
               <GridIcon size={15} />
               <span>
@@ -339,7 +340,7 @@ export function LandingView({
               {/* Calificación destacada. */}
               <div
                 data-zone="calificacion"
-                className="mt-8 flex items-center gap-5 rounded-2xl border border-[color-mix(in_srgb,var(--c-yellow)_45%,transparent)] bg-[color-mix(in_srgb,var(--c-yellow)_12%,var(--color-card))] px-6 py-5"
+                className="mt-8 flex items-center gap-5 rounded-ui border border-[color-mix(in_srgb,var(--c-yellow)_45%,transparent)] bg-[color-mix(in_srgb,var(--c-yellow)_12%,var(--color-card))] px-6 py-5"
               >
                 <p className="flex flex-col items-center">
                   <strong className="h-pro text-[2rem] leading-none">{rating.score}</strong>
@@ -357,7 +358,7 @@ export function LandingView({
               <ul data-zone="incluye" aria-label="Lo que incluye tu estadía" className="grid gap-x-8 gap-y-5 border-b border-(--line) py-8 sm:grid-cols-2">
                 {highlights.map((h, i) => (
                   <li key={`${i}-${h}`} className="flex items-center gap-4 font-bold">
-                    <span aria-hidden="true" className="grid size-11 flex-none place-items-center rounded-full" style={{ background: tint(i), color: tone(i) }}>
+                    <span aria-hidden="true" className="grid size-11 flex-none place-items-center rounded-ui" style={{ background: tint(i), color: tone(i) }}>
                       <ServiceGlyph icon={highlightIcon(h)} size={22} />
                     </span>
                     {h}
@@ -418,19 +419,13 @@ export function LandingView({
                 <ul className="mt-6 grid gap-x-8 gap-y-5 sm:grid-cols-2">
                   {services.map((s, i) => (
                     <li key={s.id} className="flex items-start gap-4">
-                      <span
-                        aria-hidden="true"
-                        className="grid size-10 flex-none place-items-center rounded-full"
-                        style={{ background: tint(i), color: tone(i) }}
-                      >
+                      <span aria-hidden="true" className="grid size-10 flex-none place-items-center rounded-ui" style={{ background: tint(i), color: tone(i) }}>
                         <ServiceGlyph icon={s.icon} size={21} />
                       </span>
                       <span className="flex min-w-0 flex-col gap-0.5">
                         <span>{s.title}</span>
                         {s.description && <span className={`text-[.86rem] ${muted}`}>{s.description}</span>}
-                        {s.note && (
-                          <span className="self-start rounded-full bg-accent/10 px-2.5 py-0.5 text-[.74rem] font-extrabold text-accent">{s.note}</span>
-                        )}
+                        {s.note && <span className="self-start rounded-ui bg-accent/10 px-2.5 py-0.5 text-[.74rem] font-extrabold text-accent">{s.note}</span>}
                       </span>
                     </li>
                   ))}
@@ -442,7 +437,7 @@ export function LandingView({
                 <H2 id="restaurante-title">
                   {texts.restaurant.title} {texts.restaurant.highlight && <span className="text-cta">{texts.restaurant.highlight}</span>}
                 </H2>
-                <div className="mt-6 grid grid-cols-2 gap-2 overflow-hidden rounded-2xl">
+                <div className="mt-6 grid grid-cols-2 gap-2 overflow-hidden rounded-ui">
                   <figure className="relative aspect-[4/3] bg-card-muted">
                     <PhotoSlot id="exp-restaurante" src={photos["exp-restaurante"]} sizes="(min-width: 1024px) 340px, 50vw" zoom />
                   </figure>
@@ -483,7 +478,7 @@ export function LandingView({
             {EXPERIENCES.map((e) => (
               <li key={e.id} className="w-[72%] flex-none snap-start sm:w-[44%] md:w-auto">
                 <figure className="flex flex-col gap-2.5">
-                  <div className="relative aspect-square overflow-hidden rounded-xl bg-card-muted">
+                  <div className="relative aspect-square overflow-hidden rounded-ui bg-card-muted">
                     <PhotoSlot id={`exp-${e.id}`} src={photos[`exp-${e.id}`]} sizes="(min-width: 768px) 270px, 72vw" zoom />
                   </div>
                   <figcaption className="font-bold">{e.label}</figcaption>
@@ -497,14 +492,8 @@ export function LandingView({
         <section id="ubicacion" data-zone="ubicacion" aria-labelledby="ubicacion-title" className="scroll-mt-20 border-t border-(--line) py-12">
           <H2 id="ubicacion-title">Dónde vas a estar</H2>
           <p className={`mt-1.5 ${muted}`}>Vereda Pajonales · Murillo, Tolima</p>
-          <div className="relative mt-6 aspect-[4/3] overflow-hidden rounded-2xl bg-card-muted md:aspect-[16/7]">
-            <iframe
-              title={`Mapa de ubicación de ${config.name}`}
-              src={`https://maps.google.com/maps?q=${config.lat},${config.lng}&z=14&output=embed`}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              className="absolute inset-0 size-full border-0"
-            />
+          <div className="relative mt-6 aspect-[4/3] overflow-hidden rounded-ui bg-card-muted md:aspect-[16/7]">
+            <ConsentMap title={`Mapa de ubicación de ${config.name}`} src={`https://maps.google.com/maps?q=${config.lat},${config.lng}&z=14&output=embed`} />
           </div>
           <div className="mt-6 grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_280px]">
             <div className="flex flex-col gap-3">
@@ -532,7 +521,7 @@ export function LandingView({
             </div>
             {photos.contact && (
               <figure className="flex flex-col gap-2">
-                <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-card-muted">
+                <div className="relative aspect-[4/3] overflow-hidden rounded-ui bg-card-muted">
                   <PhotoSlot id="contact" src={photos.contact} sizes="280px" zoom />
                 </div>
                 <figcaption className={`text-[.88rem] ${muted}`}>Busca este letrero en la entrada</figcaption>
@@ -547,7 +536,7 @@ export function LandingView({
             Conoce a tus anfitriones
           </H2>
           <div className="grid items-start gap-x-16 gap-y-8 md:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-            <div className="relative grid grid-cols-[1fr_auto] items-center gap-6 overflow-hidden rounded-3xl bg-card p-7 pt-8 shadow-[0_6px_20px_rgb(0_0_0/0.18)]">
+            <div className="relative grid grid-cols-[1fr_auto] items-center gap-6 overflow-hidden rounded-ui bg-card p-7 pt-8 shadow-[0_6px_20px_rgb(0_0_0/0.18)]">
               <span aria-hidden="true" className="railing absolute inset-x-0 top-0 h-1.5" />
               <div className="flex flex-col items-center text-center">
                 <Logo size={104} />
@@ -661,12 +650,12 @@ export function LandingView({
         rel="noopener"
         aria-label="Escribir por WhatsApp"
         title="Escríbenos por WhatsApp"
-        className="group fixed right-4 bottom-[88px] z-60 grid size-[58px] place-items-center rounded-full bg-gradient-to-b from-[#2fe476] to-[#1ebe5b] text-white shadow-[0_10px_24px_-8px_rgb(18_140_68/0.7),inset_0_1px_0_rgb(255_255_255/0.35)] ring-4 ring-white/80 transition-transform duration-200 hover:-translate-y-0.5 hover:scale-105 lg:bottom-6"
+        className="group fixed right-4 bottom-[88px] z-60 grid size-[58px] place-items-center rounded-ui bg-gradient-to-b from-[#2fe476] to-[#1ebe5b] text-white shadow-[0_10px_24px_-8px_rgb(18_140_68/0.7),inset_0_1px_0_rgb(255_255_255/0.35)] ring-4 ring-white/80 transition-transform duration-200 hover:-translate-y-0.5 hover:scale-105 lg:bottom-6"
       >
         {/* Pulso suave que invita a escribir (quieto con movimiento reducido). */}
         <span
           aria-hidden="true"
-          className="absolute inset-0 rounded-full bg-[#25d366] opacity-40 motion-safe:animate-ping motion-safe:[animation-duration:2.6s]"
+          className="absolute inset-0 rounded-ui bg-[#25d366] opacity-40 motion-safe:animate-ping motion-safe:[animation-duration:2.6s]"
         />
         <WhatsAppFabIcon size={30} className="relative drop-shadow-[0_1px_1px_rgb(0_0_0/0.18)]" />
       </a>
