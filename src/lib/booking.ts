@@ -16,6 +16,7 @@ import type {
   PersonRates,
   Quote,
   RateSeason,
+  Reservation,
   ReservationInput,
   ReservationStatus,
   SeasonDayRate,
@@ -592,6 +593,18 @@ export const staysWithoutData = (stays: ChannelStay[], today: string) =>
 // todas las vigentes, no solo las recientes. Los cierres largos del extranet (más de 30 noches) no cuentan.
 export const bookingOnlyStays = (stays: ChannelStay[]) =>
   stays.filter((s) => !s.removedAt && !s.echo && !s.reservationCode && nightsBetween(s.checkIn, s.checkOut) <= 30);
+
+// Reservas del panel que vienen de Booking (enlazadas a una noche suya) y que Booking ya no publica: todas sus noches
+// enlazadas se quitaron y la reserva sigue activa y sin terminar. Casi siempre es una cancelación en Booking, pero el iCal no
+// lo asegura: el equipo la revisa en el extranet y la cancela desde aquí.
+export const bookingGone = (reservations: Reservation[], stays: ChannelStay[], today: string) =>
+  reservations
+    .filter((r) => ["pending_deposit", "confirmed", "rescheduled"].includes(r.status) && r.checkOut > today)
+    .filter((r) => {
+      const own = stays.filter((s) => s.reservationCode === r.code);
+      return own.length > 0 && own.every((s) => s.removedAt);
+    })
+    .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
 
 // Datos para completar una noche de Booking: nombre y celular obligatorios; documento y correo, si los hay.
 export function validateStayCompletion(b: ChannelStayCompletion, type: Pick<CabinType, "maxPersonas"> | undefined): FieldErrors {

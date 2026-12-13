@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookingIcon, CalendarIcon, CheckIcon, CloseIcon, ExternalLinkIcon, MailIcon, PhoneIcon, UserIcon } from "@/components/ui/icons";
 import { Combobox } from "@/components/ui/combobox";
-import { busyBlocks, findUnit, isFromBooking, staysWithoutData, unitFree, unitLabel, type Occupancy } from "@/lib/booking";
+import { bookingGone, busyBlocks, findUnit, isFromBooking, staysWithoutData, unitFree, unitLabel, type Occupancy } from "@/lib/booking";
 import { api } from "@/lib/client/api";
 import { can, isAdminRole } from "@/lib/permissions";
 import { addDays, cop, fmtDate, nightsBetween, plural, timeAgo } from "@/lib/format";
@@ -72,6 +72,8 @@ export function BookingView() {
 
       <BookingFigures inbox={list} />
 
+      <BookingGoneCard />
+
       {isAdminRole(data.me.role) && <BookingCalendars offline={offline} />}
 
       {offline && <Callout tone="warning">Sin conexión: para asignar o descartar reservas de Booking necesitas internet.</Callout>}
@@ -129,6 +131,43 @@ export function BookingView() {
         </>
       )}
     </div>
+  );
+}
+
+// Reservas que vinieron de Booking y que Booking ya no publica en su calendario: casi siempre canceladas allá. El panel no
+// las cancela solo (el iCal no distingue una cancelación de una noche escondida): se revisan en el extranet y se cancelan
+// desde el detalle.
+function BookingGoneCard() {
+  const { data, today, cabinLabel, openReservation } = useAdmin();
+  const gone = bookingGone(data.reservations, data.channelStays ?? [], today);
+  if (!gone.length) return null;
+  return (
+    <Card className="flex flex-col gap-4 p-4 sm:p-5">
+      <CardHeader
+        title="Booking ya no las publica"
+        subtitle={`${plural(gone.length, "reserva sigue activa", "reservas siguen activas")} en el panel, pero Booking dejó de ocupar sus noches. Búscalas en el extranet: si están canceladas, cancélalas aquí.`}
+        icon={<BookingIcon size={16} />}
+        accent="pink"
+      />
+      <ul className="divide-y divide-line">
+        {gone.map((r) => (
+          <li key={r.code} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+            <div className="min-w-0">
+              <p className="font-semibold text-ink">
+                {r.guest.fullName} <span className="font-normal text-ink-muted">· {r.code}</span>
+              </p>
+              <p className="text-[13px] text-ink-muted">
+                {`${cabinLabel(r.cabinTypeId, r.unit)} · ${fmtDate(r.checkIn)} → ${fmtDate(r.checkOut)}`}
+                {r.externalRef && !r.externalRef.startsWith("ayenda:") ? ` · Booking n.º ${r.externalRef}` : ""}
+              </p>
+            </div>
+            <Button size="sm" onClick={() => openReservation(r.code)}>
+              Revisar y cancelar
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
