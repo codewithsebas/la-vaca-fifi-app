@@ -19,6 +19,12 @@ type Nights = { uid: string; checkIn: string; checkOut: string };
 const continues = (s: Stay, e: Nights, today: string) =>
   (e.checkOut === s.checkOut && e.checkIn > s.checkIn && e.checkIn <= today) || e.uid === uidOf(s.externalUid);
 
+// Estadía guardada que Booking solo recortó (quitó las noches que ya pasaron): la misma salida, una entrada posterior que
+// ya llegó y ninguna otra noche nueva. Se conserva entera, con su entrada original, en lugar de cambiarla por la recortada.
+export function trimmedFrom<T extends Stay>(e: Nights, candidates: T[], today: string): T | undefined {
+  return candidates.find((s) => e.checkOut === s.checkOut && e.checkIn > s.checkIn && e.checkIn <= today);
+}
+
 // Reserva a la que queda enlazada una noche que llega de Booking: la que ya tenía esa misma clave o la de la noche enlazada
 // que continúa (recortada o con otra salida).
 export function linkFor(key: string, e: Nights, existing: Stay[], today: string): string | null {
