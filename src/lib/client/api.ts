@@ -4,6 +4,7 @@ import { formOf, request, upload } from "@/lib/client/http";
 import type { CabinTypeId } from "@/lib/config";
 import { cachedFile, cachedGet, mutate, onlineOnly } from "@/lib/offline/runtime";
 import type {
+  BookingPending,
   ActivityPage,
   AdminAction,
   AdminData,
@@ -185,6 +186,7 @@ export const api = {
     // Calendarios de Booking.com, uno por cabaña (solo con conexión: los enlaces se prueban contra Booking).
     channels: {
       list: () => request<Channels>("GET", "/admin/channels"),
+      pending: () => request<BookingPending[]>("GET", "/admin/channels/pending"),
       setUrl: (id: string, importUrl: string | null) => request<Channels | ApiError>("PATCH", "/admin/channels", { body: { id, importUrl } }),
       sync: (id?: string) => request<Channels | ApiError>("POST", "/admin/channels", { body: { id } }),
       // Depende de lo que Booking tenga ahora: siempre con conexión.

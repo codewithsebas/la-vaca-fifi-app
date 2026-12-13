@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { channelStayIdOf } from "@/lib/booking";
-import { nightState, occupancyOf, withoutReservedNights } from "@/lib/occupancy";
+import { bookingClashes, needsBookingClose, nightState, occupancyOf, withoutReservedNights } from "@/lib/occupancy";
 import type { ReservationStatus } from "@/lib/types";
 
 const U = { cabinTypeId: "doble", unit: 1 };
@@ -103,5 +103,108 @@ describe("withoutReservedNights: Booking no se dibuja encima de una reserva", ()
     const cancelled = res("2026-12-27", "2026-12-29", "cancelled");
     const panelBlock = { id: "b1", ...U, from: "2026-12-27", to: "2026-12-28" };
     expect(withoutReservedNights([bk("2026-12-27", "2026-12-28"), panelBlock], [other, cancelled, res("2026-12-27", "2026-12-29")])).toEqual([panelBlock]);
+  });
+});
+
+describe("bookingClashes: Booking vende una noche que el panel ya vendió", () => {
+  const cabins = [
+    { id: "doble", units: 2, maxPersonas: 2 },
+    { id: "familiar", units: 1, maxPersonas: 4 },
+  ];
+  const r = (code: string, checkIn: string, checkOut: string, over = {}) => ({
+    ...res(checkIn, checkOut),
+    code,
+    source: "panel" as const,
+    adults: 2,
+    children: 0,
+    ...over,
+  });
+  const stay = (id: string, checkIn: string, checkOut: string, over = {}) => ({
+    id,
+    ...U,
+    checkIn,
+    checkOut,
+    echo: false,
+    removedAt: null,
+    reservationCode: null,
+    ...over,
+  });
+  const today = "2026-12-20";
+  it("detecta el choque y propone las cabañas libres", () => {
+    const out = bookingClashes(
+      { reservations: [r("VF-A", "2026-12-26", "2026-12-28")], blocks: [], channelStays: [stay("s1", "2026-12-27", "2026-12-29")] },
+      cabins,
+      today,
+    );
+    expect(out).toEqual([
+      {
+        stayId: "s1",
+        code: "VF-A",
+        cabinTypeId: "doble",
+        unit: 1,
+        from: "2026-12-27",
+        to: "2026-12-28",
+        free: [
+          { cabinTypeId: "doble", unit: 2 },
+          { cabinTypeId: "familiar", unit: 1 },
+        ],
+      },
+    ]);
+  });
+  it("no propone cabañas donde no cabe el grupo ni las ocupadas", () => {
+    const out = bookingClashes(
+      {
+        reservations: [
+          r("VF-A", "2026-12-26", "2026-12-28", { adults: 3, children: 1 }),
+          { ...r("VF-B", "2026-12-27", "2026-12-28"), cabinTypeId: "familiar" },
+        ],
+        blocks: [],
+        channelStays: [stay("s1", "2026-12-26", "2026-12-28")],
+      },
+      cabins,
+      today,
+    );
+    expect(out[0].free).toEqual([]);
+  });
+  it("ignora las importadas de Booking, las enlazadas, los ecos, las quitadas y las noches pasadas", () => {
+    const src = {
+      reservations: [r("VF-I", "2026-12-26", "2026-12-28", { source: "import" }), r("VF-P", "2026-12-10", "2026-12-21")],
+      blocks: [],
+      channelStays: [
+        stay("s1", "2026-12-26", "2026-12-28"),
+        stay("s2", "2026-12-10", "2026-12-20"),
+        stay("s3", "2026-12-26", "2026-12-28", { echo: true }),
+        stay("s4", "2026-12-20", "2026-12-21", { removedAt: "2026-12-19T10:00:00Z" }),
+        stay("s5", "2026-12-20", "2026-12-21", { reservationCode: "VF-X" }),
+      ],
+    };
+    expect(bookingClashes(src, cabins, today)).toEqual([]);
+  });
+  it("una reserva cancelada no choca", () => {
+    const src = {
+      reservations: [r("VF-C", "2026-12-26", "2026-12-28", { status: "cancelled" })],
+      blocks: [],
+      channelStays: [stay("s1", "2026-12-26", "2026-12-28")],
+    };
+    expect(bookingClashes(src, cabins, today)).toEqual([]);
+  });
+});
+
+describe("needsBookingClose: cuándo cerrar a mano en Booking", () => {
+  const today = "2026-12-12";
+  const base = { cabinTypeId: "doble", status: "confirmed" as const, source: "panel" as const };
+  const fin = [{ cabinTypeId: "doble", from: "2026-12-20", to: "2027-01-10", activa: true }];
+  it("llegada en los próximos 7 días", () => expect(needsBookingClose({ ...base, checkIn: "2026-12-19", checkOut: "2026-12-20" }, [], today)).toBe(true));
+  it("más adelante, sin temporada", () => expect(needsBookingClose({ ...base, checkIn: "2027-02-01", checkOut: "2027-02-02" }, [], today)).toBe(false));
+  it("en temporada de esa cabaña", () => expect(needsBookingClose({ ...base, checkIn: "2027-01-10", checkOut: "2027-01-11" }, fin, today)).toBe(true));
+  it("temporada de otra cabaña o inactiva no cuenta", () => {
+    expect(needsBookingClose({ ...base, checkIn: "2027-01-05", checkOut: "2027-01-06" }, [{ ...fin[0], cabinTypeId: "familiar" }], today)).toBe(false);
+    expect(needsBookingClose({ ...base, checkIn: "2027-01-05", checkOut: "2027-01-06" }, [{ ...fin[0], activa: false }], today)).toBe(false);
+  });
+  it("sale justo el primer día de la temporada: no cuenta", () =>
+    expect(needsBookingClose({ ...base, checkIn: "2026-12-30", checkOut: "2027-01-01" }, [{ ...fin[0], from: "2027-01-01" }], today)).toBe(false));
+  it("las de Booking y las canceladas no", () => {
+    expect(needsBookingClose({ ...base, source: "import", checkIn: "2026-12-13", checkOut: "2026-12-14" }, [], today)).toBe(false);
+    expect(needsBookingClose({ ...base, status: "cancelled", checkIn: "2026-12-13", checkOut: "2026-12-14" }, [], today)).toBe(false);
   });
 });

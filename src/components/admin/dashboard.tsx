@@ -42,6 +42,7 @@ import { useLabelTip, useTip } from "@/components/ui/floating";
 import { NewReservationDialog } from "@/components/admin/new-reservation";
 import { paths } from "@/components/admin/routes";
 import { ARRIVING, DEPARTING, rowOf } from "@/components/admin/shared";
+import { BookingAlerts } from "@/components/admin/booking-alerts";
 import {
   ACCENT,
   Badge,
@@ -146,6 +147,7 @@ export function Dashboard() {
               }
             />
           </div>
+          <BookingAlerts />
           <Highlights arrivals={arrivals} dep={dep} pend={pend} />
           <Business />
           <div {...enter(5)}>
