@@ -409,7 +409,7 @@ export function balancePaidEmail(c: Cfg, d: BalancePaidEmailData): RenderedEmail
       : h2("Para tu llegada") +
         list([
           "Presenta el <strong>documento de identidad físico</strong> de cada huésped.",
-          `El check-in es de ${fmtTime(c.checkInStart)} a ${fmtTime(c.checkInEnd)}.`,
+          `El check-in es de ${fmtTime(c.checkInStart)} a ${fmtTime(c.checkInEnd)}`,
           "Trae ropa abrigada: las noches en Murillo son frías.",
         ]) +
         btns([

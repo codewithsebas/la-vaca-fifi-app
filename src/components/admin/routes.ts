@@ -215,7 +215,8 @@ export function moduleOf(pathname: string): ModuleId | null {
 
 /* ───────────── Contenido del sitio: una ruta por zona ───────────── */
 
-export type ContentSectionId = "portada" | "restaurante" | "experiencias" | "servicios" | "horarios" | "politicas" | "contacto" | "redes" | "colores";
+export type ContentSectionId =
+  "portada" | "restaurante" | "menu" | "galeria" | "murillo" | "servicios" | "preguntas" | "horarios" | "politicas" | "contacto" | "redes" | "colores";
 
 // Las zonas van agrupadas por lo que son, y así se muestran en las pestañas: lo que se ve en la página de inicio, lo que
 // el huésped necesita saber para reservar y quedarse, los datos del negocio y la apariencia.
@@ -230,12 +231,14 @@ export const CONTENT_SECTIONS: { id: ContentSectionId; label: string; group: (ty
     href: "/#top",
   },
   { id: "restaurante", label: "Restaurante", group: "Página de inicio", where: "Sección «Restaurante y café»: textos, lista y fotos.", href: "/#restaurante" },
+  { id: "menu", label: "Menú", group: "Página de inicio", where: "Menú del restaurante: categorías y platos con foto, descripción y precio.", href: "/#menu" },
+  { id: "galeria", label: "Galería", group: "Página de inicio", where: "Carrusel de fotos «Aquí se descansa en familia».", href: "/#finca" },
   {
-    id: "experiencias",
-    label: "La finca",
+    id: "murillo",
+    label: "Murillo y naturaleza",
     group: "Página de inicio",
-    where: "Sección «Aquí se descansa en familia», con una foto por experiencia.",
-    href: "/#finca",
+    where: "Los atractivos naturales, las experiencias y los lugares para visitar en Murillo.",
+    href: "/#que-hacer-en-murillo",
   },
   { id: "servicios", label: "Servicios", group: "Página de inicio", where: "Sección «Lo que ofrecemos» de la página de inicio.", href: "/#servicios" },
   {
@@ -247,10 +250,17 @@ export const CONTENT_SECTIONS: { id: ContentSectionId; label: string; group: (ty
   },
   {
     id: "politicas",
-    label: "Políticas y preguntas",
+    label: "Políticas",
     group: "Reservas y estadía",
     where: "Sección «Reservas y políticas», la página de políticas y el resumen antes de enviar una reserva.",
     href: "/politicas",
+  },
+  {
+    id: "preguntas",
+    label: "Preguntas frecuentes",
+    group: "Reservas y estadía",
+    where: "Las preguntas y respuestas que se despliegan en la página de inicio. Google también las lee.",
+    href: "/#preguntas",
   },
   {
     id: "contacto",

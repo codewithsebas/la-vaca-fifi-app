@@ -126,6 +126,7 @@ export const POST = syncRoute(async (req: NextRequest) => {
           p_code: current.code,
           p_kind: kind,
           p_note: manualPaymentNote(b.method, b.note),
+          ...(b.method && { p_method: b.method }),
           ...(amount !== null && { p_amount: amount }),
           ...(opId && { p_op_id: opId }),
           ...(occurredAt && { p_occurred_at: occurredAt }),

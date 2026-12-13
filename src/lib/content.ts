@@ -1,13 +1,5 @@
-// Contenido de la página de inicio. Las fotos de cada experiencia se suben desde el panel (hueco exp-<id>); la del
-// restaurante (exp-restaurante) va en su propia sección.
+// Contenido por defecto de la página de inicio. Las listas con fotos (galería, lugares, menú…) están en lib/site-content.ts.
 import type { ServiceIcon } from "@/lib/service-icons";
-
-export const EXPERIENCES = [
-  { id: "desayuno", label: "Desayuno con vista a la montaña" },
-  { id: "parque", label: "Parque infantil" },
-  { id: "jardines", label: "Jardines y flores" },
-  { id: "finca", label: "Ambiente de finca tradicional" },
-];
 
 // Servicios por defecto: los mismos que siembra la migración «servicios_del_sitio». Desde el panel se crean, editan,
 // ocultan, ordenan y eliminan (tabla site_services); estos solo se usan si la base de datos no responde.

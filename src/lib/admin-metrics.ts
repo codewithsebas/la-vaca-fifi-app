@@ -1,14 +1,15 @@
 // Cálculos del panel (clientes y finanzas) sobre los datos ya cargados. Funciones puras: sin red ni estado.
 import { ACTIVE_STATUSES, BLOCKING_STATUSES } from "@/lib/booking";
 import { MS, addDays, dateOf, nightsBetween, parseISO } from "@/lib/format";
-import type { Block, CabinType, ClientProfile, PaymentRecord, Reservation, ReservationStatus } from "@/lib/types";
+import { payMethodOf } from "@/lib/payments";
+import type { Block, CabinType, ClientProfile, PayMethod, PaymentRecord, Reservation, ReservationStatus } from "@/lib/types";
 
 // Reservas que se concretaron (el abono se pagó).
 const SECURED: ReservationStatus[] = ["confirmed", "rescheduled", "checked_in", "completed"];
 
 /* ───────────── Dinero de una reserva ───────────── */
 
-export type Payment = { date: string; amount: number; kind: "deposit" | "balance"; r: Reservation };
+export type Payment = { date: string; amount: number; kind: "deposit" | "balance"; r: Reservation; id?: string; method?: PayMethod | null };
 
 // Pagos registrados aprobados, agrupados por reserva (para los reportes).
 export function recordsByCode(records: PaymentRecord[]) {
@@ -20,7 +21,15 @@ export function recordsByCode(records: PaymentRecord[]) {
 // Pagos recibidos de una reserva: sus pagos registrados (fecha y valor reales, también los parciales; el primero es el abono)
 // o, si no tiene registros (reservas anteriores a los pagos registrados), los que se deducen de sus fechas de abono y saldo.
 export function paymentsOf(r: Reservation, own?: PaymentRecord[]): Payment[] {
-  if (own?.length) return own.map((p) => ({ date: dateOf(p.approvedAt!), amount: p.amount, kind: p.kind === "balance" ? "balance" : "deposit", r }));
+  if (own?.length)
+    return own.map((p) => ({
+      date: dateOf(p.approvedAt!),
+      amount: p.amount,
+      kind: p.kind === "balance" ? "balance" : "deposit",
+      r,
+      id: p.id,
+      method: payMethodOf(p),
+    }));
   const out: Payment[] = [];
   const deposit = r.depositPaidAt ? Math.min(r.quote.deposit, r.paid || r.quote.deposit) : 0;
   if (r.depositPaidAt) out.push({ date: dateOf(r.depositPaidAt), amount: deposit, kind: "deposit", r });

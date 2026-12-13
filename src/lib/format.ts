@@ -84,7 +84,12 @@ export const countdown = (iso: string) => {
   return `${h} h ${String(m).padStart(2, "0")} min ${String(s).padStart(2, "0")} s`;
 };
 
-export const wa = (whatsapp: string, text?: string) => `https://wa.me/${whatsapp}${text ? "?text=" + encodeURIComponent(text) : ""}`;
+// Número para wa.me, que exige el indicativo del país: un celular de Colombia guardado sin él (3142374008) lo recibe.
+const waNumber = (n: string) => {
+  const d = String(n || "").replace(/\D/g, "");
+  return /^3\d{9}$/.test(d) ? `57${d}` : d;
+};
+export const wa = (whatsapp: string, text?: string) => `https://wa.me/${waNumber(whatsapp)}${text ? "?text=" + encodeURIComponent(text) : ""}`;
 export const waTo = (phone: string, text?: string) =>
   `https://wa.me/${String(phone || "").replace(/\D/g, "")}${text ? "?text=" + encodeURIComponent(text) : ""}`;
 export const tel = (p: string) => "tel:+57" + p.replace(/\D/g, "");
@@ -120,7 +125,7 @@ export const ics = (r: Pick<Reservation, "code" | "checkIn" | "checkOut" | "cabi
     `SUMMARY:${config.name} · ${cabin} (${r.code})`,
     `LOCATION:${config.address}`,
     `GEO:${config.lat};${config.lng}`,
-    `DESCRIPTION:Código ${r.code}. Check-in ${c.checkIn}. Check-out ${c.checkOut}. Presenta tu documento de identidad físico. WhatsApp +${c.whatsapp}`,
+    `DESCRIPTION:Código ${r.code}. Check-in ${c.checkIn} · Check-out ${c.checkOut} · Presenta tu documento de identidad físico. WhatsApp +${c.whatsapp}`,
     "END:VEVENT",
     "END:VCALENDAR",
   ].join("\r\n");

@@ -1,4 +1,5 @@
 import { cop, dateOf, fmtClock, fmtDate, mask, nightsBetween, plural } from "@/lib/format";
+import { fmtArrival } from "@/lib/site";
 import type { ApiResult, Reservation } from "@/lib/types";
 import type { DayMark } from "@/components/admin/date-picker";
 import type { Tone } from "@/components/admin/ui";
@@ -42,7 +43,7 @@ export function rowOf(r: Reservation, cabinLabel: (id: string, unit?: number) =>
     nights: plural(nightsBetween(r.checkIn, r.checkOut), "noche", "noches"),
     total: cop(r.quote?.total),
     deposit: cop(r.quote?.deposit),
-    arrival: r.estimatedArrival ? `llega ${r.estimatedArrival}` : "",
+    arrival: r.estimatedArrival ? `llega ${fmtArrival(r.estimatedArrival)}` : "",
   };
 }
 

@@ -33,6 +33,7 @@ import { MOCK_DB_KEY } from "@/lib/mock/keys";
 import { groupMoney, groupOf } from "@/lib/groups";
 import { addDays, sleep, todayISO } from "@/lib/format";
 import { manualPaymentNote, unpaidUntil } from "@/lib/payments";
+import { isListKind, parseItem } from "@/lib/site-content";
 import { defaultContent, defaultTexts, mergeTexts, type SiteContent, type SiteService } from "@/lib/site";
 import { mergeTheme } from "@/lib/theme";
 import type {
@@ -579,6 +580,7 @@ const ACTIVITY_ENTITY: [string, string][] = [
   ["/admin/payment-terms", "site_settings"],
   ["/admin/photos", "site_photos"],
   ["/admin/services", "site_services"],
+  ["/admin/content", "site_highlights"],
   ["/admin/employees", "employees"],
   ["/admin/channels", "channel_calendars"],
   ["/admin/booking", "booking_inbox"],
@@ -722,7 +724,13 @@ async function handle(method: string, path: string, opts: MockRequest): Promise<
           db.reservations.find((r) => r.code === db.idem[key])!,
         ),
       };
-    const f = { ...validateReservation(body, activeTypes(db), todayISO()), ...validateExtraCabins(body.more, activeTypes(db)) };
+    const f = {
+      ...validateReservation(body, activeTypes(db), todayISO(), {
+        start: siteOf(db).settings.checkInStart,
+        end: siteOf(db).settings.checkInEnd,
+      }),
+      ...validateExtraCabins(body.more, activeTypes(db)),
+    };
     if (Object.keys(f).length) return invalid(f);
     const cabins = [{ cabinTypeId: body.cabinTypeId, adults: body.adults, children: body.children }, ...(body.more ?? [])];
     const units = allocateUnits(db, cabins, body.checkIn, body.checkOut);
@@ -849,6 +857,7 @@ async function handle(method: string, path: string, opts: MockRequest): Promise<
     const b = opts.body as SiteInput;
     const prev = siteOf(db);
     db.site = {
+      ...prev,
       settings: { ...b.settings, depositPct: prev.settings.depositPct },
       policies: b.policies,
       photos: {},
@@ -878,6 +887,37 @@ async function handle(method: string, path: string, opts: MockRequest): Promise<
     db.site = site;
     save(db);
     return ok(site.services);
+  }
+  // Elementos de la portada (en modo simulado, solo en este navegador y sin fotos nuevas).
+  if (path === "/admin/content") {
+    const site = siteOf(db);
+    const form = opts.body instanceof FormData ? opts.body : null;
+    const b = (form ? { kind: form.get("kind"), id: form.get("id") } : { ...((opts.body ?? {}) as object), ...q }) as {
+      kind?: unknown;
+      id?: string;
+      order?: string[];
+    };
+    if (!isListKind(b.kind)) return { status: 400, data: { error: "INVALID_BODY" } };
+    const kind = b.kind;
+    const list = site[kind] as { id: string }[];
+    let next = list;
+    if (form) {
+      if (form.get("file")) return { status: 501, data: { error: "NOT_AVAILABLE_IN_MOCK" } };
+      const p = parseItem(kind, JSON.parse(String(form.get("data"))));
+      if ("errors" in p) return invalid(p.errors);
+      const prev = list.find((x) => x.id === b.id);
+      const item = { photo: null, ...prev, ...p.fields, ...(form.get("removePhoto") && { photo: null }), id: String(b.id) };
+      next = prev ? list.map((x) => (x.id === b.id ? item : x)) : [...list, item];
+    } else if (method === "PATCH") {
+      const order = b.order ?? [];
+      next = [...list.filter((x) => !order.includes(x.id)), ...order.map((id) => list.find((x) => x.id === id)).filter((x): x is { id: string } => !!x)];
+    } else if (method === "DELETE") {
+      if (kind === "menuCategories" && site.menuItems.some((i) => i.categoryId === b.id)) return { status: 409, data: { error: "CATEGORY_NOT_EMPTY" } };
+      next = list.filter((x) => x.id !== b.id);
+    }
+    db.site = { ...site, [kind]: next };
+    save(db);
+    return ok(db.site);
   }
   if (path === "/admin/photos" || path === "/admin/cabins/photos" || path === "/admin/profile/photo" || path === "/admin/proofs" || path === "/admin/push")
     return { status: 501, data: { error: "NOT_AVAILABLE_IN_MOCK" } };

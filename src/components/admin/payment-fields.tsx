@@ -88,6 +88,9 @@ export function PaymentFields({
             );
           })}
         </div>
+        <p className="text-[12.5px] text-ink-muted">
+          Cada pago guarda su medio: si paga una parte en efectivo y otra por transferencia, regístralas por separado.
+        </p>
         {tried && !method && <FieldError>Elige si pagó en efectivo o por transferencia.</FieldError>}
       </fieldset>
 

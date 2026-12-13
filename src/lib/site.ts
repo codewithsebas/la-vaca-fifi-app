@@ -1,11 +1,12 @@
 // Contenido editable del sitio (horarios, contacto, políticas, imágenes). Lo usan servidor y navegador.
 import { config, type Policy } from "@/lib/config";
 import { DEFAULT_SERVICES } from "@/lib/content";
+import { DEFAULT_LISTS, type SiteLists } from "@/lib/site-content";
 import { DEFAULT_THEME, type SiteTheme } from "@/lib/theme";
 
 export type SiteSettings = {
   checkInStart: string; // "HH:MM"
-  checkInEnd: string;
+  checkInEnd: string; // menor que checkInStart: madrugada del día siguiente ("01:00")
   checkOutTime: string;
   depositPct: number; // abono para confirmar una reserva (% del total); lo cambian solo los administradores
   phones: string[];
@@ -46,7 +47,7 @@ export type SiteContent = {
   texts: SiteTexts;
   services: SiteService[]; // en el orden en que se muestran
   theme: SiteTheme; // colores del sitio público
-};
+} & SiteLists; // naturaleza, lugares, galería, menú y preguntas (lib/site-content.ts)
 
 // Configuración del negocio con los campos editables ya aplicados (misma forma que `config`).
 export type SiteConfig = Omit<typeof config, "policies"> & { policies: SitePolicy[] };
@@ -215,46 +216,6 @@ export const PHOTO_SLOTS: PhotoSlotDef[] = [
     min: [1200, 900],
   },
   {
-    id: "exp-desayuno",
-    group: "La finca",
-    label: "Desayuno con vista",
-    alt: "Desayuno con vista a la montaña",
-    placeholder: "Foto real: desayuno o balcón con vista",
-    aspect: "3/4.1",
-    hint: "Vertical 3:4",
-    min: [900, 1230],
-  },
-  {
-    id: "exp-parque",
-    group: "La finca",
-    label: "Parque infantil",
-    alt: "Parque infantil",
-    placeholder: "Foto real: el parque infantil",
-    aspect: "3/4.1",
-    hint: "Vertical 3:4",
-    min: [900, 1230],
-  },
-  {
-    id: "exp-jardines",
-    group: "La finca",
-    label: "Jardines y flores",
-    alt: "Jardines y flores",
-    placeholder: "Foto real: los jardines",
-    aspect: "3/4.1",
-    hint: "Vertical 3:4",
-    min: [900, 1230],
-  },
-  {
-    id: "exp-finca",
-    group: "La finca",
-    label: "Ambiente de finca",
-    alt: "Ambiente de finca tradicional",
-    placeholder: "Foto real: los caminos y zonas verdes de la finca",
-    aspect: "3/4.1",
-    hint: "Vertical 3:4",
-    min: [900, 1230],
-  },
-  {
     id: "contact",
     group: "Contacto",
     label: "Imagen de contacto",
@@ -273,8 +234,8 @@ export const photoSlot = (id: string) => PHOTO_SLOTS.find((s) => s.id === id);
 export const MOSAIC_FALLBACK: Record<string, { slot?: string; label: string }> = {
   "portada-2": { label: "la primera foto de la primera cabaña" },
   "portada-3": { slot: "exp-restaurante", label: "la foto 1 del restaurante" },
-  "portada-4": { slot: "exp-desayuno", label: "la foto «Desayuno con vista» de La finca" },
-  "portada-5": { slot: "exp-jardines", label: "la foto «Jardines y flores» de La finca" },
+  "portada-4": { slot: "exp-desayuno", label: "una foto del balcón con vista" },
+  "portada-5": { slot: "exp-jardines", label: "una foto de los jardines" },
 };
 
 // "15:00" → "3:00 p. m."; "12:00" → "12:00 del mediodía".
@@ -285,16 +246,40 @@ export function fmtTime(hhmm: string) {
   return `${h12}:${String(m).padStart(2, "0")} ${h < 12 ? "a. m." : "p. m."}`;
 }
 
-// Horas de llegada cada 30 minutos dentro de la ventana de check-in.
+/* ───────────── Hora de llegada ───────────── */
+
+// La ventana del check-in puede pasar de la medianoche: "14:00" a "01:00" termina la madrugada siguiente (hasta las 6:00).
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const DAY = 24 * 60;
+const NIGHT_END = "06:00";
+const toMin = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
+export const isTime = (v: unknown): v is string => typeof v === "string" && TIME_RE.test(v);
+export const isCheckInWindow = (start: string, end: string) => isTime(start) && isTime(end) && (end > start || (end < start && end <= NIGHT_END));
+
+// Minutos desde el comienzo de la ventana hasta su fin.
+const windowLength = (start: string, end: string) => (toMin(end) - toMin(start) + DAY) % DAY;
+
+// Horas de llegada cada 30 minutos dentro de la ventana de check-in. Las de después de medianoche lo dicen: son de la misma noche.
 export function arrivalOptions(start: string, end: string): [value: string, label: string][] {
-  const toMin = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
   const out: [string, string][] = [];
-  for (let t = toMin(start); t <= toMin(end); t += 30) {
+  if (!isCheckInWindow(start, end)) return out;
+  for (let m = 0; m <= windowLength(start, end); m += 30) {
+    const t = (toMin(start) + m) % DAY;
     const v = `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
-    out.push([v, fmtTime(v)]);
+    out.push([v, v < start ? `${fmtTime(v)} (madrugada)` : fmtTime(v)]);
   }
   return out;
 }
+
+// ¿Esa hora cae dentro de la ventana de check-in?
+export const arrivalAllowed = (v: string, start: string, end: string) =>
+  isTime(v) && isCheckInWindow(start, end) && (toMin(v) - toMin(start) + DAY) % DAY <= windowLength(start, end);
+
+// Hora de llegada para el equipo: "8:30 p. m." o, si es de madrugada, "1:00 a. m. (madrugada)".
+export const fmtArrival = (v: string) => (isTime(v) ? (v <= NIGHT_END ? `${fmtTime(v)} (madrugada)` : fmtTime(v)) : v);
+
+// Para ordenar las llegadas de un día: la 1:00 a. m. va después de las 11:00 p. m.
+export const arrivalOrder = (v: string) => (isTime(v) && v <= NIGHT_END ? `${Number(v.slice(0, 2)) + 24}${v.slice(2)}` : v);
 
 // Foto de cabaña: lado mayor y mínimo (horizontal 4:3), igual que los huecos del sitio.
 export const CABIN_PHOTO = { aspect: "4/3", hint: "Horizontal 4:3", min: [1600, 1200] as const };
@@ -334,7 +319,7 @@ export const DEFAULT_PHOTOS: Record<string, string> = {
 export const defaultContent: SiteContent = {
   settings: {
     checkInStart: "14:00",
-    checkInEnd: "22:00",
+    checkInEnd: "01:00",
     checkOutTime: "12:00",
     depositPct: config.depositPct,
     phones: [...config.phones],
@@ -353,4 +338,5 @@ export const defaultContent: SiteContent = {
     visible: true,
   })),
   theme: DEFAULT_THEME,
+  ...DEFAULT_LISTS,
 };

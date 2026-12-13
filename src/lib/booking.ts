@@ -1,6 +1,7 @@
 // Reglas de reserva compartidas por el servidor (Supabase) y el modo simulado.
 import { config, type CabinTypeId } from "@/lib/config";
 import { unpaidUntil } from "@/lib/payments";
+import { arrivalAllowed, fmtTime, isTime } from "@/lib/site";
 import { WD, WD_FULL, addDays, cop, fmtDate, isISO, nightsBetween, parseISO } from "@/lib/format";
 import type {
   Availability,
@@ -387,7 +388,7 @@ export function validateManualReservation(b: ManualReservationInput, types: Cabi
     f["guest.email"] = "Escribe un correo válido: ahí le llega la confirmación.";
   if (!/^\+\d{8,15}$/.test(normalizePhone(g.phone))) f["guest.phone"] = "Escribe el celular (WhatsApp) con indicativo si no es de Colombia.";
   if ((g.city ?? "").length > 80) f["guest.city"] = "La ciudad es demasiado larga.";
-  if (b.estimatedArrival && !/^\d{2}:\d{2}$/.test(b.estimatedArrival)) f.estimatedArrival = "Hora de llegada no válida.";
+  if (b.estimatedArrival && !isTime(b.estimatedArrival)) f.estimatedArrival = "Hora de llegada no válida.";
   if ((b.specialRequests ?? "").length > 1000) f.specialRequests = "El texto es demasiado largo.";
   if (b.total !== null && (!Number.isInteger(b.total) || b.total < SPECIAL_TOTAL.min || b.total > SPECIAL_TOTAL.max)) f.total = "Escribe un precio válido.";
   // Todas las personas de la reserva (la primera cabaña y las demás): el titular y hasta ese total menos uno acompañantes.
@@ -462,7 +463,8 @@ export function availability(
 }
 
 // Validación del lado del servidor. Las claves siguen las rutas del contrato (p. ej. "guest.email").
-export function validateReservation(b: ReservationInput, types: CabinType[], today: string): FieldErrors {
+// `window`: horas de llegada que ofrece el sitio (Contenido del sitio → Horarios); puede pasar de la medianoche.
+export function validateReservation(b: ReservationInput, types: CabinType[], today: string, window?: { start: string; end: string }): FieldErrors {
   const f: FieldErrors = {};
   const g = b.guest ?? ({} as ReservationInput["guest"]);
   if (!isISO(b.checkIn) || !isISO(b.checkOut) || b.checkOut <= b.checkIn) f.checkIn = "Fechas no válidas.";
@@ -480,7 +482,9 @@ export function validateReservation(b: ReservationInput, types: CabinType[], tod
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g.email || "") || g.email.length > 160) f["guest.email"] = "Escribe un correo válido.";
   if (!/^\+\d{8,15}$/.test((g.phone || "").replace(/[^\d+]/g, ""))) f["guest.phone"] = "Escribe un celular válido.";
   if (!g.city || g.city.length > 80) f["guest.city"] = "Escribe tu ciudad de procedencia.";
-  if (!/^\d{2}:\d{2}$/.test(b.estimatedArrival || "")) f.estimatedArrival = "Elige la hora estimada de llegada.";
+  if (!isTime(b.estimatedArrival)) f.estimatedArrival = "Elige la hora estimada de llegada.";
+  else if (window && !arrivalAllowed(b.estimatedArrival, window.start, window.end))
+    f.estimatedArrival = `Elige una hora entre las ${fmtTime(window.start)} y las ${fmtTime(window.end)}`;
   if (b.pet?.hasPet && !b.pet.smallBreedConfirmed) f["pet.smallBreedConfirmed"] = "Confirma que te haces responsable de tu mascota.";
   if (b.decoration?.requested && !["aniversario", "cumpleanos", "propuesta", "otra"].includes(b.decoration.occasion))
     f["decoration.occasion"] = "Elige la ocasión.";

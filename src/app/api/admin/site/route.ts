@@ -2,11 +2,10 @@ import { revalidatePath } from "next/cache";
 import type { NextRequest } from "next/server";
 import { baseVersionOf, fail, json, readJson, requireAdmin, syncRoute } from "@/lib/server/http";
 import { loadSiteContent } from "@/lib/server/site";
-import { TEXT_LIMITS, lines, listIssue, mergeTexts } from "@/lib/site";
+import { TEXT_LIMITS, isCheckInWindow, isTime, lines, listIssue, mergeTexts } from "@/lib/site";
 import { DEFAULT_THEME, THEME_KEYS, mergeTheme, normalizeHex, sameTheme } from "@/lib/theme";
 import type { SiteInput } from "@/lib/types";
 
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const URL_OK = /^https:\/\/[^\s]+$/;
@@ -23,9 +22,9 @@ export const PUT = syncRoute(async (req: NextRequest) => {
   const phones = (Array.isArray(s.phones) ? s.phones : []).map((p) => String(p).trim()).filter(Boolean);
   const whatsapp = String(s.whatsapp ?? "").replace(/\D/g, "");
   const errors: Record<string, string> = {};
-  if (!TIME.test(s.checkInStart) || !TIME.test(s.checkInEnd) || s.checkInEnd <= s.checkInStart)
-    errors.checkIn = "La hora final del check-in debe ser posterior a la inicial.";
-  if (!TIME.test(s.checkOutTime)) errors.checkOut = "Hora de check-out no válida.";
+  if (!isCheckInWindow(s.checkInStart, s.checkInEnd))
+    errors.checkIn = "La hora final del check-in debe ser posterior a la inicial (o de la madrugada siguiente, hasta las 6:00 a. m.).";
+  if (!isTime(s.checkOutTime)) errors.checkOut = "Hora de check-out no válida.";
   if (!phones.length || phones.length > 5 || phones.some((p) => !/^[\d\s()+-]{7,20}$/.test(p)))
     errors.phones = "Escribe entre 1 y 5 teléfonos (solo números y espacios).";
   if (!/^\d{10,15}$/.test(whatsapp)) errors.whatsapp = "El WhatsApp debe incluir el indicativo del país, por ejemplo 573144001279.";

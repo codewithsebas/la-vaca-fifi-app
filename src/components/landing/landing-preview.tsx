@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { LandingView } from "@/components/landing/landing-view";
 import { SiteProvider } from "@/components/site/site-provider";
 import { mergeSite } from "@/lib/site";
+import { publicLists, withLists } from "@/lib/site-content";
 import { themeCss } from "@/lib/theme";
 import { isPreviewZone, type FromPreview, type PreviewData, type PreviewZone, type ToPreview } from "@/lib/site-preview";
 
@@ -81,7 +82,14 @@ export function LandingPreview() {
       <style>{STYLES}</style>
       {/* Los colores del borrador, por encima de los publicados (html:root pesa más que :root). */}
       <style>{`html${themeCss(data.content.theme)}`}</style>
-      <LandingView cabins={data.cabins} site={site} photos={data.content.photos} texts={data.content.texts} services={data.content.services} />
+      <LandingView
+        cabins={data.cabins}
+        site={site}
+        photos={data.content.photos}
+        texts={data.content.texts}
+        services={data.content.services}
+        lists={publicLists(withLists(data.content))}
+      />
     </SiteProvider>
   );
 }

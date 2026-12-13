@@ -39,6 +39,11 @@ export const ENTITY_LABEL: Record<string, string> = {
   site_policies: "Política del sitio",
   site_photos: "Foto del sitio",
   site_services: "Servicio del sitio",
+  site_highlights: "Lugar o experiencia del sitio",
+  site_gallery: "Foto de la galería",
+  site_menu_categories: "Categoría del menú",
+  site_menu_items: "Plato del menú",
+  site_faqs: "Pregunta frecuente",
   channel_calendars: "Calendario de Booking",
   channel_stays: "Estadía de Booking",
   booking_inbox: "Reserva de Booking por correo (Ayenda)",
@@ -135,6 +140,11 @@ function linkOf(e: ActivityEntry): { href: string; label: string } | null {
     case "site_policies":
     case "site_photos":
     case "site_services":
+    case "site_highlights":
+    case "site_gallery":
+    case "site_menu_categories":
+    case "site_menu_items":
+    case "site_faqs":
       return { href: paths.contenido(), label: "Contenido del sitio" };
     case "channel_calendars":
     case "channel_stays":

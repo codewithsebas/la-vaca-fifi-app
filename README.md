@@ -101,7 +101,9 @@ Convenciones: archivos en kebab-case, imports con el alias `@/` (nunca rutas rel
 
 - `src/lib/config.ts`: datos del negocio (teléfonos, dirección, tarifas, capacidad, horarios, políticas, % de abono, modo de pago del abono).
 - Fotos: se suben desde el panel (Contenido del sitio y la ficha de cada cabaña) a Supabase Storage. Mientras un hueco o una cabaña no tenga foto subida, el sitio muestra la del diseño, de `public/fotos/` (`DEFAULT_PHOTOS` en `src/lib/site.ts` y las fotos de cada cabaña en `src/lib/config.ts`).
-- `src/lib/content.ts`: fotos de «La finca» (experiencias) y servicios por defecto de la portada.
+- Portada por elementos (Contenido del sitio → Menú, Galería, Murillo y naturaleza, Preguntas frecuentes): tablas `site_highlights`, `site_gallery`, `site_menu_*` y `site_faqs`, con la ruta `api/admin/content` y las reglas en `src/lib/site-content.ts`. Se publica al instante y necesita conexión.
+- SEO: `src/lib/server/seo.ts` (dirección oficial, imagen al compartir y datos estructurados), `src/app/robots.ts` y `src/app/sitemap.ts`. El sitio de QA no se indexa.
+- `src/lib/content.ts`: servicios por defecto de la portada.
 - `src/lib/emails.ts`: correos (HTML + texto plano). La confirmación de reserva y el mensaje del equipo se envían con Resend (`src/lib/server/mailer.ts`).
 - `src/lib/payments.ts`: reglas de pago compartidas (plazos para pagar el abono, etapas que ve el huésped).
 - `src/app/globals.css`: tokens de color, tipografía y componentes base (paleta "Letrero"; las demás están en `src/lib/theme.ts` y se eligen en el panel).

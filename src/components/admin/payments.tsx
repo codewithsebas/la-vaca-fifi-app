@@ -6,7 +6,8 @@ import Link from "next/link";
 import { ClockIcon, DownloadIcon, FileTextIcon, HomeIcon, TrendIcon, WalletIcon } from "@/components/ui/icons";
 import { awaitingDeposit, balanceDue, finance, pendingOf, paymentsOf, recordsByCode, type Payment } from "@/lib/admin-metrics";
 import { cop, download, fmtDate, plural } from "@/lib/format";
-import type { Reservation } from "@/lib/types";
+import { PAY_METHODS, payMethodLabel } from "@/lib/payments";
+import type { PayMethod, Reservation } from "@/lib/types";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Combobox } from "@/components/ui/combobox";
 import { useAdmin, useParam } from "@/components/admin/context";
@@ -163,6 +164,7 @@ function ReceivedTab() {
   const { data, cabin } = useAdmin();
   const period = usePeriod("30");
   const [cabinId, setCabinId] = useParam("cabana", "");
+  const [method, setMethod] = useParam<"" | PayMethod>("medio", "");
   const [q, setQ] = useParam("q", "");
   const nq = norm(q.trim());
   const records = recordsByCode(data.payments);
@@ -173,7 +175,7 @@ function ReceivedTab() {
         (!nq || [r.code, r.guest.fullName, r.guest.phone, r.guest.docNumber].some((v) => norm(v || "").includes(nq))),
     )
     .flatMap((r) => paymentsOf(r, records.get(r.code)))
-    .filter((p) => p.date >= period.range.from && p.date <= period.range.to)
+    .filter((p) => p.date >= period.range.from && p.date <= period.range.to && (!method || p.method === method))
     .sort((a, b) => (a.date < b.date ? 1 : -1));
   const total = rows.reduce((s, p) => s + p.amount, 0);
 
@@ -181,13 +183,14 @@ function ReceivedTab() {
     download(
       `pagos-${period.range.from}-a-${period.range.to}.csv`,
       csv([
-        ["Fecha", "Reserva", "Huésped", "Cabaña", "Concepto", "Valor"],
+        ["Fecha", "Reserva", "Huésped", "Cabaña", "Concepto", "Medio", "Valor"],
         ...rows.map((p) => [
           p.date,
           p.r.code,
           p.r.guest.fullName,
           cabin(p.r.cabinTypeId)?.nombre ?? p.r.cabinTypeId,
           p.kind === "deposit" ? "Abono" : "Saldo",
+          p.method ? payMethodLabel(p.method) : "",
           p.amount,
         ]),
       ]),
@@ -214,6 +217,19 @@ function ReceivedTab() {
             icon={<HomeIcon size={14} className="text-ink-muted" />}
           />
         </div>
+        <div className="w-full sm:w-[190px]">
+          <label htmlFor="pg-medio" className="sr-only">
+            Medio de pago
+          </label>
+          <Combobox
+            id="pg-medio"
+            value={method}
+            onChange={(v) => setMethod(v as "" | PayMethod)}
+            searchable={false}
+            options={[{ value: "", label: "Todos los medios" }, ...PAY_METHODS]}
+            icon={<WalletIcon size={14} className="text-ink-muted" />}
+          />
+        </div>
         {rows.length > 0 && (
           <Button icon={<DownloadIcon size={14} />} onClick={exportCsv} className="ml-auto">
             Descargar CSV
@@ -221,7 +237,7 @@ function ReceivedTab() {
         )}
       </div>
       {rows.length ? (
-        <PaymentsTable rows={rows} total={total} reset={`${period.range.from}|${period.range.to}|${cabinId}|${nq}`} />
+        <PaymentsTable rows={rows} total={total} reset={`${period.range.from}|${period.range.to}|${cabinId}|${method}|${nq}`} />
       ) : (
         <Card className="p-4">
           <EmptyState icon={<WalletIcon size={18} />} title="No hay pagos con esos filtros" text="Prueba con un periodo más largo u otra búsqueda." />
@@ -245,11 +261,11 @@ function PaymentsTable({ rows, total, reset }: { rows: Payment[]; total: number;
     <>
       <Card className={LIST_CARD}>
         <table className="w-full text-[14px]">
-          <ListTableHead columns={["Reserva", "Huésped", "Cabaña", "Fecha", "Concepto", "Valor", "Acciones"]} right={["Valor", "Acciones"]} />
+          <ListTableHead columns={["Reserva", "Huésped", "Cabaña", "Fecha", "Concepto", "Medio", "Valor", "Acciones"]} right={["Valor", "Acciones"]} />
           <tbody className="divide-y divide-line">
             {paged.rows.map((p) => (
               <tr
-                key={`${p.r.code}-${p.kind}`}
+                key={p.id ?? `${p.r.code}-${p.kind}`}
                 onClick={() => openReservation(p.r.code)}
                 className={`${LIST_ROW} ${p === latest ? LIST_ROW_LATEST : LIST_ROW_HOVER}`}
               >
@@ -266,6 +282,7 @@ function PaymentsTable({ rows, total, reset }: { rows: Payment[]; total: number;
                 <td className="px-4 py-3 text-ink">{cabinLabel(p.r.cabinTypeId, p.r.unit)}</td>
                 <td className="px-4 py-3 whitespace-nowrap text-ink">{fmtDate(p.date)}</td>
                 <td className="px-4 py-3">{concept(p)}</td>
+                <td className="px-4 py-3 text-ink">{p.method ? payMethodLabel(p.method) : <span className="text-ink-subtle">—</span>}</td>
                 <td className="px-4 py-3 text-right font-semibold text-ink tabular-nums">{cop(p.amount)}</td>
                 <td className="px-4 py-3">
                   <RowActions r={p.r} only={[]} />
@@ -275,7 +292,7 @@ function PaymentsTable({ rows, total, reset }: { rows: Payment[]; total: number;
           </tbody>
           <tfoot className="border-t border-line bg-canvas/70">
             <tr>
-              <td colSpan={5} className="px-4 py-2.5 text-right text-[13px] font-semibold text-ink-muted">
+              <td colSpan={6} className="px-4 py-2.5 text-right text-[13px] font-semibold text-ink-muted">
                 Total recibido
               </td>
               <td className="px-4 py-2.5 text-right font-bold text-ink tabular-nums">{cop(total)}</td>
@@ -287,7 +304,7 @@ function PaymentsTable({ rows, total, reset }: { rows: Payment[]; total: number;
       </Card>
       <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:hidden">
         {paged.rows.map((p) => (
-          <li key={`${p.r.code}-${p.kind}`}>
+          <li key={p.id ?? `${p.r.code}-${p.kind}`}>
             <Link href={paths.reserva(p.r.code)} className={`${LIST_MOBILE_ROW} ${p === latest ? "bg-yellow-soft/70" : "bg-paper"}`}>
               <span className="flex w-full items-center justify-between gap-2">
                 <strong className="text-[13px] font-bold text-ink-muted">{p.r.code}</strong>
@@ -295,7 +312,7 @@ function PaymentsTable({ rows, total, reset }: { rows: Payment[]; total: number;
               </span>
               <span className="font-semibold text-ink">{p.r.guest.fullName}</span>
               <span className="flex w-full items-center justify-between gap-2 text-[13px] text-ink-muted">
-                <span>{`${cabinLabel(p.r.cabinTypeId, p.r.unit)} · ${fmtDate(p.date)}`}</span>
+                <span>{[cabinLabel(p.r.cabinTypeId, p.r.unit), fmtDate(p.date), p.method && payMethodLabel(p.method)].filter(Boolean).join(" · ")}</span>
                 {concept(p)}
               </span>
             </Link>

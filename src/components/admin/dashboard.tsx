@@ -31,6 +31,7 @@ import { can } from "@/lib/permissions";
 import { CHANNEL_NAME, bookingOnlyStays, isFromBooking, staysWithoutData } from "@/lib/booking";
 import { occupancyOf } from "@/lib/occupancy";
 import { MONTHS, MS, addDays, cop, countdown, fmtDate, fmtFullDate, nightsBetween, parseISO, plural, waTo } from "@/lib/format";
+import { arrivalOrder, fmtArrival } from "@/lib/site";
 import type { ChannelStay, Reservation } from "@/lib/types";
 import { BookingStayDialog } from "@/components/admin/booking-stay";
 import { useAdmin } from "@/components/admin/context";
@@ -101,7 +102,11 @@ export function Dashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const calTip = useLabelTip("Abrir el calendario");
   const R = data.reservations;
-  const arr = R.filter((r) => r.checkIn === today && ARRIVING.includes(r.status));
+  // De madrugada siguen en la lista quienes avisaron que llegaban después de medianoche: son de la noche anterior.
+  const lastNight = hhmm(new Date(now).toISOString()) < "06:00" ? addDays(today, -1) : null;
+  const arr = R.filter(
+    (r) => ARRIVING.includes(r.status) && (r.checkIn === today || (r.checkIn === lastNight && arrivalOrder(r.estimatedArrival) !== r.estimatedArrival)),
+  );
   // Llegadas de Booking que aún no tienen los datos del huésped (solo el iCal): también llegan hoy.
   const bookingArr = bookingOnlyStays(data.channelStays ?? []).filter((s) => s.checkIn === today);
   const arrivals = arr.length + bookingArr.length;
@@ -796,6 +801,8 @@ function Row({
 }
 
 type Move = { r: Reservation; kind: "llegada" | "salida" | "estadia"; time: string };
+// Turno de una llegada en el día de hoy: la 1:00 a. m. es la última de la noche, salvo que sea de la noche anterior.
+const arrivalTurn = (r: Reservation, time: string, today: string) => (r.checkIn < today ? time : arrivalOrder(time));
 type MoveFilter = "todo" | "llegada" | "salida" | "estadia";
 const MOVE_META: Record<Move["kind"], { label: string; accent: Accent; icon: ReactNode }> = {
   llegada: { label: "Llegada", accent: "pink", icon: <LoginIcon size={17} /> },
@@ -812,11 +819,12 @@ function TodayBoard({ arr, bookingArr, dep }: { arr: Reservation[]; bookingArr: 
   const [stay, setStay] = useState<ChannelStay | null>(null);
   const showBooking = filter === "todo" || filter === "llegada";
   const staying = data.reservations.filter((r) => r.status === "checked_in" && r.checkIn < today && r.checkOut > today);
+  const turn = (m: Move) => (m.kind === "llegada" ? arrivalTurn(m.r, m.time, today) : m.time || "99");
   const moves: Move[] = [
     ...arr.map((r) => ({ r, kind: "llegada" as const, time: r.estimatedArrival || s.checkInStart })),
     ...dep.map((r) => ({ r, kind: "salida" as const, time: s.checkOutTime })),
     ...staying.map((r) => ({ r, kind: "estadia" as const, time: "" })),
-  ].sort((a, b) => ((a.time || "99") < (b.time || "99") ? -1 : 1));
+  ].sort((a, b) => (turn(a) < turn(b) ? -1 : 1));
   const list = moves.filter((m) => filter === "todo" || m.kind === filter);
   const sel = list.find((m) => `${m.kind}:${m.r.code}` === picked) ?? list[0];
   const count = (k: Move["kind"]) => moves.filter((m) => m.kind === k).length + (k === "llegada" ? bookingArr.length : 0);
@@ -901,7 +909,7 @@ function MoveDetail({ m }: { m: Move }) {
   const rows: { k: string; v: ReactNode }[] = [
     { k: "Estadía", v: `${fmtDate(r.checkIn)} → ${fmtDate(r.checkOut)} · ${plural(nightsBetween(r.checkIn, r.checkOut), "noche", "noches")}` },
     { k: "Huéspedes", v: `${plural(people, "persona", "personas")}${r.children ? ` (${plural(r.children, "niño", "niños")})` : ""}` },
-    { k: "Llegada", v: r.estimatedArrival ? `Hacia las ${r.estimatedArrival}` : "Sin hora estimada" },
+    { k: "Llegada", v: r.estimatedArrival ? `Hacia las ${fmtArrival(r.estimatedArrival)}` : "Sin hora estimada" },
     { k: "Pagos", v: `${cop(r.paid)} de ${cop(r.quote.total)}${due ? ` · faltan ${cop(due)}` : " · al día"}` },
   ];
   if (r.specialRequests) rows.push({ k: "Solicitudes", v: r.specialRequests });
@@ -1136,6 +1144,7 @@ function Agenda({ arr, dep, pend }: { arr: Reservation[]; dep: Reservation[]; pe
   const s = data.site.settings;
   const [filter, setFilter] = useState<AgendaFilter>("todo");
   const nowTime = hhmm(new Date(now).toISOString());
+  const turn = (x: AgendaItem) => (x.kind === "llegada" ? arrivalTurn(x.r, x.time, today) : x.time);
   const items: AgendaItem[] = [
     ...arr.map((r) => ({
       key: `a${r.code}`,
@@ -1173,8 +1182,8 @@ function Agenda({ arr, dep, pend }: { arr: Reservation[]; dep: Reservation[]; pe
       })),
   ]
     .filter((x) => filter === "todo" || x.kind === filter)
-    .sort((a, b) => (a.time < b.time ? -1 : 1));
-  const nowAt = items.findIndex((x) => x.time > nowTime);
+    .sort((a, b) => (turn(a) < turn(b) ? -1 : 1));
+  const nowAt = items.findIndex((x) => turn(x) > nowTime);
   const marker = (
     <li key="now" aria-label={`Hora actual: ${nowTime}`} className="flex items-center gap-2 py-1">
       <span className="w-[46px] flex-none">
@@ -1213,7 +1222,7 @@ function Agenda({ arr, dep, pend }: { arr: Reservation[]; dep: Reservation[]; pe
       {items.length ? (
         <ol className="flex flex-col gap-2">
           {items.map((x, i) => {
-            const past = x.time <= nowTime;
+            const past = turn(x) <= nowTime;
             return [
               i === nowAt ? marker : null,
               <li key={x.key} className={`flex items-start gap-2 transition-opacity ${past ? "opacity-55 hover:opacity-100" : ""}`}>
