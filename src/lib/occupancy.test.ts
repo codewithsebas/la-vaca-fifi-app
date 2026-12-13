@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { nightState, occupancyOf } from "@/lib/occupancy";
+import { channelStayIdOf } from "@/lib/booking";
+import { nightState, occupancyOf, withoutReservedNights } from "@/lib/occupancy";
 import type { ReservationStatus } from "@/lib/types";
 
 const U = { cabinTypeId: "doble", unit: 1 };
@@ -78,5 +79,29 @@ describe("occupancyOf", () => {
       channelStays: [{ ...U3, checkIn: "2026-12-11", checkOut: "2026-12-12", echo: false, removedAt: null, reservationCode: null }],
     });
     expect(occupancyOf(s, [U, U2, U3], ["2026-12-11"])).toEqual({ busy: 2, blocked: 1, capacity: 2, free: 0, pc: 100 });
+  });
+});
+
+describe("withoutReservedNights: Booking no se dibuja encima de una reserva", () => {
+  const bk = (from: string, to: string) => ({ id: "booking:s1", ...U, from, to });
+  it("recorta la noche que ya tiene reserva (Booking aún no lee el panel)", () => {
+    expect(withoutReservedNights([bk("2026-12-27", "2026-12-28")], [res("2026-12-26", "2026-12-28")])).toEqual([bk("2026-12-28", "2026-12-28")]);
+  });
+  it("parte en dos tramos con su propia clave", () => {
+    const out = withoutReservedNights([bk("2026-12-30", "2027-01-02")], [res("2026-12-31", "2027-01-01")]);
+    expect(out.map((b) => [b.id, b.from, b.to])).toEqual([
+      ["booking:s1", "2026-12-30", "2026-12-30"],
+      ["booking:s1#1", "2027-01-01", "2027-01-02"],
+    ]);
+    expect(out.map(channelStayIdOf)).toEqual(["s1", "s1"]);
+  });
+  it("desaparece si la reserva cubre todas sus noches", () => {
+    expect(withoutReservedNights([bk("2026-12-27", "2026-12-27")], [res("2026-12-27", "2026-12-28")])).toEqual([]);
+  });
+  it("no toca otras cabañas, canceladas ni bloqueos del panel", () => {
+    const other = { ...res("2026-12-27", "2026-12-29"), unit: 2 };
+    const cancelled = res("2026-12-27", "2026-12-29", "cancelled");
+    const panelBlock = { id: "b1", ...U, from: "2026-12-27", to: "2026-12-28" };
+    expect(withoutReservedNights([bk("2026-12-27", "2026-12-28"), panelBlock], [other, cancelled, res("2026-12-27", "2026-12-29")])).toEqual([panelBlock]);
   });
 });

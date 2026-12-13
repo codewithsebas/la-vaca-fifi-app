@@ -5,7 +5,8 @@
 //   ocupada: una reserva activa o ya finalizada, o una noche de Booking (aunque Booking ya la haya quitado de su calendario
 //            después de cumplirse: Booking quita las estadías pasadas).
 //   bloqueada: un bloqueo del panel (mantenimiento, uso propio); no se puede vender y no cuenta como capacidad.
-import { BLOCKING_STATUSES } from "@/lib/booking";
+import { BLOCKING_STATUSES, isChannelBlock } from "@/lib/booking";
+import { addDays } from "@/lib/format";
 import type { Block, ChannelStay, Reservation, ReservationStatus } from "@/lib/types";
 
 export const OCCUPYING: ReservationStatus[] = [...BLOCKING_STATUSES, "completed"];
@@ -46,4 +47,30 @@ export function occupancyOf(src: Src, units: UnitRef[], dates: string[]) {
     }
   const capacity = units.length * dates.length - blocked;
   return { busy, blocked, capacity, free: Math.max(0, capacity - busy), pc: capacity ? Math.round((busy / capacity) * 100) : 0 };
+}
+
+// Lo que el calendario dibuja de Booking: sus noches menos las que ya ocupa una reserva del panel en la misma cabaña (la
+// reserva manda, como en nightState). Pasa mientras Booking no ha vuelto a leer el calendario del panel: por ejemplo, al
+// mover una reserva a una noche que Booking aún publica. Una noche de Booking partida queda en tramos («#1», «#2»…).
+export function withoutReservedNights<B extends Pick<Block, "id" | "cabinTypeId" | "unit" | "from" | "to">>(
+  blocks: B[],
+  reservations: Src["reservations"],
+): B[] {
+  return blocks.flatMap((b) => {
+    if (!isChannelBlock(b)) return [b];
+    const held = (d: string) =>
+      reservations.some((r) => r.cabinTypeId === b.cabinTypeId && r.unit === b.unit && OCCUPYING.includes(r.status) && r.checkIn <= d && d < r.checkOut);
+    const parts: B[] = [];
+    let start: string | null = null;
+    for (let d = b.from; d <= addDays(b.to, 1); d = addDays(d, 1)) {
+      const free = d <= b.to && !held(d);
+      if (free && start === null) start = d;
+      if (!free && start !== null) {
+        parts.push({ ...b, from: start, to: addDays(d, -1) });
+        start = null;
+      }
+    }
+    if (parts.length === 1 && parts[0].from === b.from && parts[0].to === b.to) return [b];
+    return parts.map((p, i) => ({ ...p, id: i ? `${b.id}#${i}` : b.id }));
+  });
 }
