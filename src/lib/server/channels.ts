@@ -1,6 +1,6 @@
 import "server-only";
 import { BLOCKING_STATUSES } from "@/lib/booking";
-import { KEEP_REASON_TEXT, decideChannelCancellations } from "@/lib/channel-cancel";
+import { goneKind, linkFor } from "@/lib/channel-links";
 import { config } from "@/lib/config";
 import { addDays, fmtDate, nightsBetween, todayISO } from "@/lib/format";
 import { buildIcs, parseIcs, type IcsEvent } from "@/lib/server/ical";
@@ -15,7 +15,9 @@ import { env } from "@/lib/server/env";
 //   Booking → panel: se lee el enlace de exportación de cada cabaña y sus noches quedan en channel_stays, que ocupan esa
 //   cabaña como un bloqueo. Si caen sobre una reserva del panel que Booking aún no conocía, se avisa de una posible sobreventa.
 //   Panel → Booking: /api/ical/<token> publica las noches ocupadas de la cabaña (reservas activas y bloqueos); Booking lo
-//   importa a su ritmo y las cierra allá.
+//   importa a su ritmo y las cierra allá. Ojo: Booking deja de publicar en su calendario las noches que el panel le cierra,
+//   aunque sean reservas suyas. Por eso el panel no le publica las reservas que vienen de Booking (las enlazadas a una noche
+//   suya) y nunca cancela solo una reserva porque Booking dejó de publicarla (channel-links.ts).
 // Se lee cada 5 minutos (pg_cron → /api/channels/sync) y cuando el panel lo pide. sync_started_at hace de candado.
 
 type CalendarRow = Tables<"channel_calendars">;
@@ -137,8 +139,9 @@ async function panelBusy(sb: Db, cal: CalendarRow, first: string, last: string) 
 
 // Guarda las fechas de Booking de la cabaña. Lo nuevo se marca como eco si todas sus noches ya estaban ocupadas en el
 // panel antes de que Booking descargara el enlace del panel (Booking las cerró por eso); si no, ocupa la cabaña y, si cae
-// sobre una reserva del panel, se avisa de una posible sobreventa. Lo que ya no viene y aún no termina se canceló: si estaba
-// enlazada a una reserva, esa se cancela sola cuando no hay dudas (channel-cancel.ts).
+// sobre una reserva del panel, se avisa de una posible sobreventa. Una noche nueva con el UID de una enlazada (Booking
+// recorta cada día las noches pasadas o cambió las fechas) hereda el enlace. Lo que ya no viene y aún no termina se quita;
+// si estaba enlazada a una reserva, se avisa al equipo, que la revisa en el extranet (channel-links.ts).
 async function applyStays(sb: Db, cal: CalendarRow, events: IcsEvent[], label: string, result: ChannelSyncResult) {
   const today = todayISO();
   const { data: existing } = await sb.from("channel_stays").select("*").eq("calendar_id", cal.id).throwOnError();
@@ -169,11 +172,15 @@ async function applyStays(sb: Db, cal: CalendarRow, events: IcsEvent[], label: s
       for (let d = e.checkIn; d < e.checkOut; d = addDays(d, 1)) if (!busy.some((b) => b.from <= d && d < b.to && Date.parse(b.at) < fetched)) return false;
       return true;
     };
-    const rows = [...fresh.map(([k, e]) => ({ k, e, echo: isEcho(e) })), ...renamed.map(([k, e]) => ({ k, e, echo: byKey.get(k)!.echo }))];
+    const known = existing.map((s) => ({ externalUid: s.external_uid, checkIn: s.check_in, checkOut: s.check_out, reservationCode: s.reservation_code }));
+    const rows = [
+      ...fresh.map(([k, e]) => ({ k, e, echo: isEcho(e), link: linkFor(k, e, known, today) })),
+      ...renamed.map(([k, e]) => ({ k, e, echo: byKey.get(k)!.echo, link: byKey.get(k)!.reservation_code })),
+    ];
     await sb
       .from("channel_stays")
       .upsert(
-        rows.map(({ k, e, echo }) => ({
+        rows.map(({ k, e, echo, link }) => ({
           calendar_id: cal.id,
           cabin_type_id: cal.cabin_type_id,
           unit: cal.unit,
@@ -182,6 +189,7 @@ async function applyStays(sb: Db, cal: CalendarRow, events: IcsEvent[], label: s
           check_out: e.checkOut,
           summary: e.summary,
           echo,
+          reservation_code: link,
           removed_at: null,
         })),
         { onConflict: "calendar_id,external_uid" },
@@ -190,7 +198,7 @@ async function applyStays(sb: Db, cal: CalendarRow, events: IcsEvent[], label: s
 
     // Posibles sobreventas: fechas nuevas de Booking (no ecos, aún sin terminar) sobre reservas del panel. Las enlazadas a
     // una noche de Booking son esa misma estadía.
-    const linked = new Set(existing.flatMap((s) => s.reservation_code ?? []));
+    const linked = new Set([...existing.flatMap((s) => s.reservation_code ?? []), ...rows.flatMap((r) => r.link ?? [])]);
     const warned = new Set<string>();
     for (const { e, echo } of rows.slice(0, fresh.length)) {
       if (echo || e.checkOut <= today) continue;
@@ -219,63 +227,31 @@ async function applyStays(sb: Db, cal: CalendarRow, events: IcsEvent[], label: s
         gone.map((s) => s.id),
       )
       .throwOnError();
-  // La reserva enlazada se cancela sola si no hay dudas (channel-cancel.ts). Si las hay, se avisa y lo decide el equipo.
-  const goneLinked = gone.flatMap((s) => (s.reservation_code ? [{ ...s, reservation_code: s.reservation_code }] : []));
-  if (goneLinked.length) {
-    const { data: linkedRows } = await sb
-      .from("reservations")
-      .select("code, status, check_in, paid_amount, group_code, channel")
-      .in(
-        "code",
-        goneLinked.map((s) => s.reservation_code),
-      )
-      .throwOnError();
-    const decisions = decideChannelCancellations(
-      goneLinked.map((s) => ({ externalUid: s.external_uid, reservationCode: s.reservation_code })),
-      new Set(events.map((e) => e.uid)),
-      linkedRows.map((r) => ({ code: r.code, status: r.status, checkIn: r.check_in, paid: r.paid_amount, groupCode: r.group_code, channel: r.channel })),
-      today,
-      fresh.some(([, e]) => e.checkOut > today),
-    );
-    for (const s of goneLinked) {
-      const code = s.reservation_code;
-      const nights = `la ${label} del ${fmtDate(s.check_in)} al ${fmtDate(s.check_out)}`;
-      const d = decisions.find((x) => x.code === code)!;
-      if (d.cancel) {
-        // La noche ya quedó quitada (removed_at), así que el disparador no pide cancelarla también en el extranet. Solo
-        // cambia si sigue en un estado cancelable: si alguien la tocó mientras tanto, no se pisa.
-        const { data: done } = await sb
-          .from("reservations")
-          .update({ status: "cancelled" })
-          .eq("code", code)
-          .in("status", ["pending_deposit", "confirmed", "rescheduled"])
-          .select("code")
-          .throwOnError();
-        if (done.length) {
-          await sb
-            .from("reservation_notes")
-            .insert({ reservation_code: code, text: `Cancelada automáticamente: Booking dejó de ocupar ${nights}.` })
-            .throwOnError();
-          result.cancelled.push(code);
-          await notify(
-            sb,
-            "channel_cancelled",
-            `Booking canceló la reserva · ${code}`,
-            `Booking dejó de ocupar ${nights} y el panel canceló la reserva ${code}. Si fue un error, revisa el extranet y vuelve a crearla.`,
-            code,
-          );
-          continue;
-        }
-      }
-      const why = d.cancel ? "" : KEEP_REASON_TEXT[d.reason];
+  // Noches enlazadas que ya no vienen: si Booking solo recortó las pasadas, nada; si cambió las fechas o ya no la publica,
+  // se avisa. Nunca se cancela sola: el iCal no distingue una cancelación de una noche que Booking esconde.
+  const incomingEvents = [...incoming.values()];
+  for (const s of gone) {
+    const code = s.reservation_code;
+    if (!code) continue;
+    const g = goneKind({ externalUid: s.external_uid, checkIn: s.check_in, checkOut: s.check_out, reservationCode: code }, incomingEvents, today);
+    if (g.kind === "trimmed") continue;
+    const nights = `la ${label} del ${fmtDate(s.check_in)} al ${fmtDate(s.check_out)}`;
+    if (g.kind === "changed")
       await notify(
         sb,
         "channel_cancelled",
-        `Booking ya no tiene la reserva · ${code}`,
-        `Booking dejó de ocupar ${nights}. ${why ? `${why} ` : ""}Revisa en el extranet si se canceló y, si es así, cancela la reserva ${code} en el panel.`,
+        `Booking cambió las fechas · ${code}`,
+        `La reserva de Booking enlazada a ${code} pasó de ${nights} al ${fmtDate(g.checkIn)} – ${fmtDate(g.checkOut)}. Revisa el extranet y ajusta la reserva en el panel.`,
         code,
       );
-    }
+    else
+      await notify(
+        sb,
+        "channel_cancelled",
+        `Booking ya no publica la reserva · ${code}`,
+        `Booking dejó de ocupar ${nights}. Revisa en el extranet si se canceló y, si es así, cancélala en el panel (Booking → «Booking ya no las publica»).`,
+        code,
+      );
   }
 
   result.added += fresh.length;
@@ -333,8 +309,8 @@ export async function syncCalendars(opts: { minAgeMs: number; notifyErrors: bool
 
 /* ───────────── Calendario que importa Booking ───────────── */
 
-// Noches ocupadas de la cabaña desde ayer: reservas activas (también las retenidas mientras se paga el abono) y bloqueos.
-// Nunca las que vienen de Booking (no se le devuelve su propio calendario). Sin datos personales.
+// Noches ocupadas de la cabaña desde ayer: reservas activas y bloqueos. Nunca las que vienen de Booking: ni sus noches sin
+// datos ni las reservas enlazadas a ellas (no se le devuelve su propio calendario). Sin datos personales.
 export async function exportCalendar(token: string, base: string): Promise<string | null> {
   if (!/^[0-9a-f]{48}$/.test(token)) return null;
   const sb = createServiceClient();
@@ -347,17 +323,21 @@ export async function exportCalendar(token: string, base: string): Promise<strin
   const since = addDays(todayISO(), -1);
   // La hora se toma antes de leer: todo lo ocupado hasta ese momento va en este calendario (así se reconocen los ecos).
   const fetchedAt = new Date().toISOString();
-  const [{ data: rs }, { data: bs }] = await Promise.all([
+  const [{ data: rs }, { data: bs }, { data: own }] = await Promise.all([
     sb
       .from("reservations")
-      .select("check_in, check_out")
+      .select("code, check_in, check_out")
       .eq("cabin_type_id", cal.cabin_type_id)
       .eq("unit", cal.unit)
       .in("status", BLOCKING_STATUSES)
       .gt("check_out", since)
       .throwOnError(),
     sb.from("blocks").select("from_date, to_date").eq("cabin_type_id", cal.cabin_type_id).eq("unit", cal.unit).gte("to_date", since).throwOnError(),
+    // Reservas que vienen de este mismo calendario de Booking: Booking ya las tiene y, si el panel se las cerrara, dejaría
+    // de publicarlas (y el panel no sabría si se cancelaron).
+    sb.from("channel_stays").select("reservation_code").eq("calendar_id", cal.id).not("reservation_code", "is", null).throwOnError(),
   ]);
+  const fromBooking = new Set(own.map((s) => s.reservation_code));
   // Se anota la descarga (el panel muestra cuándo Booking leyó el panel por última vez); si falla, igual se sirve.
   await sb.from("channel_calendars").update({ last_fetched_at: fetchedAt }).eq("id", cal.id);
 
@@ -365,7 +345,7 @@ export async function exportCalendar(token: string, base: string): Promise<strin
   const mark = (from: string, to: string) => {
     for (let d = from < since ? since : from; d < to; d = addDays(d, 1)) nights.add(d);
   };
-  for (const r of rs) mark(r.check_in, r.check_out);
+  for (const r of rs) if (!fromBooking.has(r.code)) mark(r.check_in, r.check_out);
   for (const b of bs) mark(b.from_date, addDays(b.to_date, 1));
   const host = new URL(base).host;
   const events: IcsEvent[] = [];
