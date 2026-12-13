@@ -122,13 +122,14 @@ export function bookingClashes(src: ClashSrc, cabins: { id: string; units: numbe
 export const BOOKING_RISK_DAYS = 7;
 
 // ¿Conviene cerrar a mano en Booking las noches de esta reserva? Si llega en los próximos días o cae en una temporada
-// (fechas de alta demanda): ahí una venta en Booking antes de que lea el panel es más probable.
+// activa de cualquier cabaña (la temporada marca fechas de alta demanda en toda la finca, aunque su tarifa sea de un
+// tipo): ahí una venta en Booking antes de que lea el panel es más probable.
 export function needsBookingClose(
   r: Pick<Reservation, "cabinTypeId" | "checkIn" | "checkOut" | "status" | "source">,
-  seasons: { cabinTypeId: string; from: string; to: string; activa: boolean }[],
+  seasons: { cabinTypeId?: string; from: string; to: string; activa: boolean }[],
   today: string,
 ) {
   if (r.source === "import" || !BLOCKING_STATUSES.includes(r.status) || r.checkOut <= today) return false;
   if (r.checkIn <= addDays(today, BOOKING_RISK_DAYS)) return true;
-  return seasons.some((s) => s.activa && s.cabinTypeId === r.cabinTypeId && s.from < r.checkOut && r.checkIn <= s.to);
+  return seasons.some((s) => s.activa && s.from < r.checkOut && r.checkIn <= s.to);
 }
