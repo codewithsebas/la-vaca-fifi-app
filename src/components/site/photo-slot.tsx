@@ -9,23 +9,24 @@ type Props = {
   eager?: boolean; // visible al cargar, pero sin competir con el LCP
   alt?: string;
   placeholder?: string;
+  quality?: 75 | 90; // 75 para listas de muchas fotos pequeñas
   zoom?: boolean; // al tocarla abre la galería de fotos de la portada (components/landing/photo-lightbox.tsx)
 };
 
 // Foto que llena su contenedor (posicionado). Sin foto cargada muestra un marcador con la indicación.
-export function PhotoSlot({ id, src, sizes, preload, eager, alt, placeholder, zoom }: Props) {
+export function PhotoSlot({ id, src, sizes, preload, eager, alt, placeholder, quality = 90, zoom }: Props) {
   const slot = id ? photoSlot(id) : undefined;
   const label = alt ?? slot?.alt ?? "";
   if (src)
     return (
       <>
-        <Image src={src} alt={label} fill sizes={sizes} quality={90} preload={preload} loading={eager ? "eager" : undefined} className="object-cover" />
+        <Image src={src} alt={label} fill sizes={sizes} quality={quality} preload={preload} loading={eager ? "eager" : undefined} className="object-cover" />
         {/* La galería escucha los clics en [data-gallery] (un solo oyente para toda la página). */}
         {zoom && (
           <button
             type="button"
             data-gallery={src}
-            aria-label="Abrir la galería de fotos"
+            aria-label={label ? `Ver la foto: ${label}` : "Abrir la galería de fotos"}
             aria-haspopup="dialog"
             className="absolute inset-0 z-1 cursor-zoom-in rounded-[inherit] outline-offset-[-4px]"
           />

@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
 import { config } from "@/lib/config";
+import { SHARE } from "@/lib/server/seo";
 import { wa } from "@/lib/format";
 import { getSite } from "@/lib/server/site";
 
 export const metadata: Metadata = {
   title: "Políticas de reserva",
   description: `Términos de reserva de ${config.name}: abono, horarios de check-in y check-out, cambios de fecha, mascotas y responsabilidades.`,
-  openGraph: { title: `Políticas de reserva · ${config.name}`, description: "Abono del 30 %, horarios, cambios de fecha y mascotas." },
+  alternates: { canonical: "/politicas" },
+  openGraph: {
+    ...SHARE,
+    title: `Políticas de reserva · ${config.name}`,
+    description: "Abono, horarios, cambios de fecha y mascotas.",
+  },
 };
 
 const h2 = "text-[1.15rem] font-extrabold";
@@ -22,7 +28,7 @@ export default async function PoliciesPage() {
       <section className="flex flex-col gap-[18px] rounded-ui bg-card p-[clamp(20px,4vw,36px)] text-on-light">
         <h2 className={h2}>Horarios</h2>
         <p>
-          Check-in: {c.checkIn}. Check-out: {c.checkOut}.
+          Check-in: {c.checkIn} · Check-out: {c.checkOut}
         </p>
         <h2 className={h2}>Abono, confirmación y saldo</h2>
         <p>

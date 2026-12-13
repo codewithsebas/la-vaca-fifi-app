@@ -16,6 +16,30 @@ export function manualPaymentNote(method: PayMethod | undefined, note: string | 
   return [label, text].filter(Boolean).join(" · ").slice(0, 300);
 }
 
+// Medio de un pago registrado. Los de antes de existir la columna lo llevan al comienzo del detalle («Transferencia · ref. 4521»);
+// null: no se sabe (pagos en línea anteriores, importaciones).
+export function payMethodOf(p: { method: string; detail: string }): PayMethod | null {
+  const own = PAY_METHODS.find((m) => m.value === p.method);
+  const old = PAY_METHODS.find((m) => p.detail === m.label || p.detail.startsWith(`${m.label} `));
+  return (own ?? old)?.value ?? null;
+}
+export const payMethodLabel = (m: PayMethod | null) => PAY_METHODS.find((x) => x.value === m)?.label ?? "Sin medio";
+
+// Lo recibido por cada medio, del que más al que menos (solo los pagos aprobados).
+export function paidByMethod(payments: { method: string; detail: string; amount: number; status: PaymentStatus }[]) {
+  const by = new Map<PayMethod | null, number>();
+  for (const p of payments) if (p.status === "approved") by.set(payMethodOf(p), (by.get(payMethodOf(p)) ?? 0) + p.amount);
+  return [...by].map(([method, amount]) => ({ method, label: payMethodLabel(method), amount })).sort((a, b) => b.amount - a.amount);
+}
+
+// La nota del equipo sin el medio por delante (el medio se muestra aparte).
+export function payNoteOf(p: { method: string; detail: string }) {
+  if (p.detail.startsWith("Registrado por el equipo")) return p.detail.slice("Registrado por el equipo".length).trim();
+  const m = payMethodOf(p);
+  const label = PAY_METHODS.find((x) => x.value === m)?.label ?? "";
+  return (label && p.detail.startsWith(label) ? p.detail.slice(label.length) : p.detail).replace(/^ · /, "").trim();
+}
+
 /* ───────────── Sin plazo para el abono ───────────── */
 
 // Una reserva sin abono no aparta fechas ni tiene plazo para pagar: sigue pendiente hasta el final de su día de llegada

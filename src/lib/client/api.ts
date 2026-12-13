@@ -49,6 +49,7 @@ import type {
 } from "@/lib/types";
 import type { NotificationGroup } from "@/lib/notification-groups";
 import type { SiteContent, SiteService } from "@/lib/site";
+import type { ListKind } from "@/lib/site-content";
 
 // Clave de idempotencia por intento de reserva (sobrevive a reintentos y recargas de la pestaña).
 function idemKey() {
@@ -141,6 +142,28 @@ export const api = {
       update: (b: SiteService) => mutate("service.update", b, () => request<SiteService[] | ValidationError>("PUT", "/admin/services", { body: b })),
       reorder: (order: string[]) => mutate("service.reorder", { order }, () => request<SiteService[]>("PATCH", "/admin/services", { body: { order } })),
       remove: (id: string) => mutate("service.delete", { id }, () => request<SiteService[]>("DELETE", "/admin/services", { query: { id } })),
+    },
+    // Elementos de la portada (lib/site-content.ts): responden con todo el contenido del sitio. Solo con conexión: se publican al instante.
+    content: {
+      // `item.id` lo genera el panel: crea el elemento o, si ya existe, lo edita.
+      save: (kind: ListKind, item: { id: string; [field: string]: unknown }, photo: { file?: Blob; fileName?: string; removePhoto?: boolean } = {}) =>
+        onlineOnly(() =>
+          upload<SiteContent>(
+            "/admin/content",
+            formOf(
+              {
+                kind,
+                id: item.id,
+                data: JSON.stringify(item),
+                ...(photo.file && { file: photo.file }),
+                ...(photo.removePhoto && { removePhoto: "1" }),
+              },
+              photo.fileName,
+            ),
+          ),
+        ),
+      reorder: (kind: ListKind, order: string[]) => onlineOnly(() => request<SiteContent>("PATCH", "/admin/content", { body: { kind, order } })),
+      remove: (kind: ListKind, id: string) => onlineOnly(() => request<SiteContent>("DELETE", "/admin/content", { query: { kind, id } })),
     },
     // Notificaciones push de este dispositivo (la suscripción la crea el navegador; aquí se registra en el servidor).
     push: {

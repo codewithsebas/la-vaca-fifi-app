@@ -57,6 +57,10 @@ export const env = {
   get appEnv() {
     return read("APP_ENV") ?? "qa";
   },
+  // Base de QA: el sitio de pruebas no debe salir en Google (src/lib/server/seo.ts).
+  get isQa() {
+    return !!read("NEXT_PUBLIC_SUPABASE_URL")?.includes(SUPABASE_PROJECTS.qa);
+  },
   get isProduction() {
     return process.env.NODE_ENV === "production";
   },

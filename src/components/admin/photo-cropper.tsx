@@ -36,12 +36,13 @@ type Props = {
   aspect: string; // proporción del espacio, como en PhotoSlotDef ("4/5")
   hint: string;
   min: readonly [number, number];
+  confirmLabel?: string;
   onCancel: () => void;
   onChooseOther: () => void;
   onConfirm: (crop: Crop, size: Size) => void;
 };
 
-export function PhotoCropper({ file, title, aspect, hint, min, onCancel, onChooseOther, onConfirm }: Props) {
+export function PhotoCropper({ file, title, aspect, hint, min, confirmLabel = "Recortar y publicar", onCancel, onChooseOther, onConfirm }: Props) {
   const ratio = ratioOf(aspect);
   const [img, setImg] = useState<(Size & { url: string }) | null>(null);
   const [failed, setFailed] = useState(false);
@@ -298,7 +299,7 @@ export function PhotoCropper({ file, title, aspect, hint, min, onCancel, onChoos
           icon={low ? <WarningIcon size={14} /> : <CheckIcon size={14} />}
           onClick={() => region && out && onConfirm({ x: region.x, y: region.y, width: region.width, height: region.height }, out)}
         >
-          {low ? "Subir de todas formas" : "Recortar y publicar"}
+          {low ? "Usar de todas formas" : confirmLabel}
         </Button>
       </div>
     </Modal>

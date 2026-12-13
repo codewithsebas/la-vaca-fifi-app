@@ -27,6 +27,8 @@ Cómo funciona, cómo se prueba y qué revisar en los celulares. El diagnóstico
 3. `api.admin.*` la envuelve con `mutate(...)`.
 4. Si la tabla es nueva, lleva disparador `log_sync_change` y una entrada en `LOAD` de `api/admin/sync/pull/route.ts`.
 
+Necesitan conexión (`onlineOnly`): reservas con varias cabañas, estadías de Booking y los elementos de la portada (`api.admin.content`).
+
 ## Pruebas
 
 Unitarias, en CI: `pnpm test`.

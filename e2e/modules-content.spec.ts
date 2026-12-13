@@ -180,9 +180,7 @@ test("contenido, condiciones, servicios y foto del sitio", async () => {
 
   // Foto del sitio, en un hueco que QA tenga libre.
   const { data: used } = await db.from("site_photos").select("slot");
-  const slot = ["hero-main", "exp-restaurante", "restaurante-2", "exp-desayuno", "exp-parque", "exp-jardines", "exp-finca", "contact"].find(
-    (s) => !used?.some((u) => u.slot === s),
-  );
+  const slot = ["hero-main", "exp-restaurante", "restaurante-2", "contact"].find((s) => !used?.some((u) => u.slot === s));
   test.skip(!slot, "QA no tiene un hueco de foto libre");
   await offline();
   await withBlob("sitePhoto.set", { slot });

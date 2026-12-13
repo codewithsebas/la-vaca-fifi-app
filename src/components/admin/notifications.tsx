@@ -23,6 +23,7 @@ import {
 import { api } from "@/lib/client/api";
 import { isMockApi } from "@/lib/config";
 import { NOTIFICATION_GROUPS, groupOf, type NotificationGroup } from "@/lib/notification-groups";
+import { fmtArrival } from "@/lib/site";
 import { addDays, dateOf, fmtClock, fmtFullDate, plural, timeAgo } from "@/lib/format";
 import type { AdminNotification, NotificationKind } from "@/lib/types";
 import { useAdmin, useParam } from "@/components/admin/context";
@@ -275,7 +276,7 @@ function useReminders(): Reminder[] {
         icon: LoginIcon,
         tone: "bg-success-soft text-success",
         title: `Llega mañana · ${r.guest.fullName}`,
-        body: `${r.code}${r.estimatedArrival ? ` · ${r.estimatedArrival}` : ""}`,
+        body: `${r.code}${r.estimatedArrival ? ` · ${fmtArrival(r.estimatedArrival)}` : ""}`,
         code: r.code,
       });
   }

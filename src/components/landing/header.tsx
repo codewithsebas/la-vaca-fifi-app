@@ -12,8 +12,11 @@ const SECTIONS = [
   ["cabanas", "Cabañas"],
   ["servicios", "Lo que ofrecemos"],
   ["restaurante", "Restaurante y café"],
-  ["finca", "La finca"],
+  ["menu", "Menú"],
+  ["finca", "Galería"],
+  ["que-hacer-en-murillo", "Qué hacer en Murillo"],
   ["ubicacion", "Cómo llegar"],
+  ["preguntas", "Preguntas frecuentes"],
   ["antes-de-venir", "Antes de venir"],
 ] as const;
 
@@ -22,7 +25,8 @@ const SECTIONS = [
 // píldora, que abre la lista de secciones y los contactos (Esc, un clic afuera o el mismo botón lo cierran). Se esconde
 // al bajar y vuelve al subir. Publica su alto en --header-offset para que los enlaces a una sección no la dejen debajo
 // (components/landing/centered-anchors.tsx).
-export function FifiHeader() {
+// `hidden`: secciones sin contenido publicado, que no salen en el menú.
+export function FifiHeader({ hidden: empty = [] }: { hidden?: string[] }) {
   const { c } = useSite();
   const [open, setOpen] = useState(false);
   const bar = useRef<HTMLElement>(null);
@@ -158,7 +162,7 @@ export function FifiHeader() {
             {open && (
               <div
                 id="menu-fifi"
-                className="absolute top-[calc(100%+8px)] right-0 z-50 flex w-[260px] flex-col overflow-hidden rounded-ui border border-(--line) bg-card py-2 shadow-[0_2px_16px_rgb(0_0_0/0.14)] motion-safe:animate-pop-in"
+                className="absolute top-[calc(100%+8px)] right-0 z-50 flex max-h-[calc(100svh-100px)] w-[260px] flex-col overflow-y-auto overscroll-contain rounded-ui border border-(--line) bg-card py-2 shadow-[0_2px_16px_rgb(0_0_0/0.14)] motion-safe:animate-pop-in"
               >
                 <a href="#reserva" onClick={() => setOpen(false)} className={`${item} font-extrabold`}>
                   Reservar cabaña
@@ -171,7 +175,7 @@ export function FifiHeader() {
                 </Link>
                 <span aria-hidden="true" className="my-2 h-px bg-(--line)" />
                 <nav aria-label="Secciones" className="flex flex-col">
-                  {SECTIONS.map(([id, label]) => (
+                  {SECTIONS.filter(([id]) => !empty.includes(id)).map(([id, label]) => (
                     <a key={id} href={`#${id}`} onClick={() => setOpen(false)} className={item}>
                       {label}
                     </a>

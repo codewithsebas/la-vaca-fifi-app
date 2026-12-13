@@ -5,9 +5,10 @@
 // cuenta regresiva usa su hora (serverNow); cuando llega a cero se vuelve a consultar la API, que es la que decide.
 import { useEffect, useRef, useState } from "react";
 import { cop, fmtDateTime, wa } from "@/lib/format";
-import { PAYMENT_STATUS, depositPctOf, kindLabel, moneyOf, stageOf, type Stage } from "@/lib/payments";
+import { PAYMENT_STATUS, depositPctOf, kindLabel, moneyOf, payMethodLabel, payMethodOf, stageOf, type Stage } from "@/lib/payments";
 import type { PublicPayment, PublicReservation } from "@/lib/types";
 import { CheckIcon, WhatsAppIcon } from "@/components/ui/icons";
+import { PaymentSteps } from "@/components/booking/payment-steps";
 import { useSite } from "@/components/site/site-provider";
 
 /* ───────────── Hora del servidor ───────────── */
@@ -99,10 +100,10 @@ export function PaymentStage({ r, onRefresh }: { r: PublicReservation; onRefresh
     onRefresh();
   }, [deadline, now, onRefresh]);
 
-  const whatsapp = (text: string) => (
+  const whatsapp = (text: string, label = "Escribir por WhatsApp") => (
     <a href={wa(c.whatsapp, text)} target="_blank" rel="noopener" className="btn btn-outline-light min-h-12 gap-2 self-start px-5">
       <WhatsAppIcon />
-      Escribir por WhatsApp
+      {label}
     </a>
   );
 
@@ -120,11 +121,7 @@ export function PaymentStage({ r, onRefresh }: { r: PublicReservation; onRefresh
               { k: `Abono para confirmar (${depositPctOf(r.quote)} %)`, v: m.deposit, strong: true },
             ]}
           />
-          <p className="text-[.92rem] font-semibold">
-            {transfer ? `Paga por transferencia: ${transfer}. ` : ""}Después envíanos el comprobante y confirmamos tu reserva. Lo pagado para confirmar no es
-            reembolsable.
-          </p>
-          {whatsapp(`Hola, quiero pagar el abono de mi reserva ${r.code}.`)}
+          <PaymentSteps deposit={m.deposit} total={m.total} pct={depositPctOf(r.quote)} code={r.code} />
         </Panel>
       );
     case "hold_expired":
@@ -166,11 +163,7 @@ export function PaymentStage({ r, onRefresh }: { r: PublicReservation; onRefresh
                 { k: `Abono (${depositPctOf(r.quote)} %)`, v: m.deposit, strong: true },
               ]}
             />
-            <p className="text-[.92rem] font-semibold">
-              {transfer ? `Paga por transferencia: ${transfer}. ` : ""}Después envíanos el comprobante. El abono no es reembolsable; el saldo lo pagas antes de
-              llegar o en recepción.
-            </p>
-            {whatsapp(`Hola, quiero pagar el abono de mi reserva ${r.code}.`)}
+            <PaymentSteps deposit={m.deposit} total={m.total} pct={depositPctOf(r.quote)} code={r.code} />
           </Panel>
         );
       return (
@@ -182,6 +175,8 @@ export function PaymentStage({ r, onRefresh }: { r: PublicReservation; onRefresh
               { k: "Saldo pendiente", v: m.due, strong: true, note: "Puedes pagarlo por transferencia antes de llegar o en recepción." },
             ]}
           />
+          {transfer && <p className="text-[.92rem] font-semibold whitespace-pre-line">{`Para pagar el saldo por transferencia: ${transfer}`}</p>}
+          {whatsapp(`Hola, quiero pagar el saldo de ${cop(m.due)} de mi reserva ${r.code}.`, "Pagar el saldo por WhatsApp")}
           <p className="text-[.9rem] font-semibold">Check-in de {c.checkIn.replace(/\.$/, "")}. Presenta tu documento de identidad físico al llegar.</p>
         </Panel>
       );
@@ -266,7 +261,9 @@ export function PaymentHistory({ payments }: { payments?: PublicPayment[] }) {
                   <span aria-hidden="true" className={`size-2.5 flex-none rounded-full ${dot[st.tone]}`} />
                   {kindLabel(p.kind)} · {st.label}
                 </span>
-                <span className="block text-[.82rem]">{fmtDateTime(p.approvedAt ?? p.createdAt)}</span>
+                <span className="block text-[.82rem]">
+                  {[payMethodOf(p) && payMethodLabel(payMethodOf(p)), fmtDateTime(p.approvedAt ?? p.createdAt)].filter(Boolean).join(" · ")}
+                </span>
               </span>
               <strong className="tabular-nums">{cop(p.amount)}</strong>
             </li>

@@ -31,6 +31,7 @@ import {
   phoneDigits,
   validate,
 } from "@/components/booking/wizard/form";
+import { PaymentSteps } from "@/components/booking/payment-steps";
 import { Counter, Field } from "@/components/booking/wizard/fields";
 import { GroupBuilder, groupProblem, rowQuote, suggestRows, sumQuotes, type GroupRow } from "@/components/booking/wizard/group";
 import { clearDraft, hasProgress, parseDraft, readDraftRaw, saveDraft } from "@/components/booking/wizard/draft";
@@ -1137,7 +1138,7 @@ export function ReservationWizard() {
                       />
                     </div>
                   </Field>
-                  <FormSection n={3} title="Tu llegada" hint={`Check-in: ${c.checkIn}.`} />
+                  <FormSection n={3} title="Tu llegada" hint={`Check-in: ${c.checkIn}`} />
                   <Field id="f-city" label="Ciudad de procedencia" errId="e-city" error={errors.city}>
                     <input
                       id="f-city"
@@ -1405,8 +1406,9 @@ export function ReservationWizard() {
                   </div>
                 )}
               </div>
+              {q && <PaymentSteps deposit={q.deposit} total={q.total} pct={c.depositPct} />}
               <p className="rounded-ui bg-surface px-5 py-4 text-[.92rem] font-semibold">
-                {`Al enviar, tu reserva queda confirmada y la cabaña es tuya para esas fechas. Después paga el abono por transferencia y envíanos el comprobante; el saldo, antes de llegar o en recepción.`}
+                Al confirmar, la cabaña queda a tu nombre para esas fechas y te damos el código de tu reserva, con estas mismas instrucciones para pagar.
               </p>
               <div className="flex flex-wrap justify-between gap-3">
                 <button type="button" onClick={back} disabled={submitting} className={backBtn}>

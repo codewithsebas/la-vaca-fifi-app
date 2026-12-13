@@ -4,6 +4,7 @@ import { BookingProvider, BookingWidget, CabinReserveButton } from "@/components
 import { CenteredAnchors } from "@/components/landing/centered-anchors";
 import { CopyButton } from "@/components/landing/copy-button";
 import { PhotoLightbox } from "@/components/landing/photo-lightbox";
+import { FaqSection, GallerySection, MenuSection, MurilloSection, NatureSection, SectionTitle as H2 } from "@/components/landing/sections";
 import { FifiHeader } from "@/components/landing/header";
 import { RotatingWords } from "@/components/landing/rotating-words";
 import { StickyAside } from "@/components/landing/sticky-aside";
@@ -15,23 +16,25 @@ import { CheckIcon, ChevronDownIcon, GridIcon, LoginIcon, LogoutIcon, PhoneIcon,
 import { highlightIcon, serviceIconPath } from "@/lib/service-icons";
 import { config, type Cabin } from "@/lib/config";
 import { lines, type SiteConfig, type SiteService, type SiteTexts } from "@/lib/site";
-import { EXPERIENCES } from "@/lib/content";
+import type { SiteLists } from "@/lib/site-content";
 import { cop, dirHref, tel, wa } from "@/lib/format";
 
 // La página de inicio, sin leer datos: la pinta app/page.tsx con lo publicado y app/vista-previa con el borrador del panel.
 // Cada zona editable lleva data-zone (lib/site-preview.ts): la vista previa la usa para ir a ella y para abrir su editor.
 
 // Todas las fotos del sitio para la galería (sin repetir ni vacías): primero las del mosaico de la portada.
-function galleryOf(photos: Record<string, string>, cabins: Cabin[]): string[] {
+function galleryOf(photos: Record<string, string>, cabins: Cabin[], lists: SiteLists): string[] {
   const all = [
     ...[1, 2, 3, 4, 5].map((n) => photos[`portada-${n}`]),
     ...cabins.flatMap((c) => c.photos),
     photos["exp-restaurante"],
     photos["restaurante-2"],
-    ...EXPERIENCES.map((e) => photos[`exp-${e.id}`]),
+    ...lists.highlights.map((h) => h.photo),
+    ...lists.gallery.map((g) => g.photo),
+    ...lists.menuItems.map((m) => m.photo),
     photos.contact,
   ];
-  return [...new Set(all.filter(Boolean))];
+  return [...new Set(all.filter((x): x is string => !!x))];
 }
 
 // Las cinco fotos del mosaico de arriba (huecos portada-1…5 del panel) con su etiqueta (Contenido del sitio → Portada).
@@ -102,15 +105,6 @@ function Block({ id, zone, labelledBy, children, last = false }: { id?: string; 
   );
 }
 
-function H2({ id, children, className = "" }: { id: string; children: ReactNode; className?: string }) {
-  return (
-    <h2 id={id} className={`h-pro text-[clamp(1.35rem,2vw,1.6rem)] leading-tight ${className}`}>
-      <span aria-hidden="true" className="railing mb-3 block h-1.5 w-14 rounded-full" />
-      {children}
-    </h2>
-  );
-}
-
 const muted = "text-on-light-muted";
 
 // Los colores de las cabañas (globals.css, .site-ui), en orden; se reparten entre íconos, etiquetas y viñetas.
@@ -171,18 +165,21 @@ export function LandingView({
   photos,
   texts,
   services: allServices,
+  lists,
 }: {
   cabins: Cabin[];
   site: SiteConfig;
   photos: Record<string, string>;
   texts: SiteTexts;
   services: SiteService[];
+  lists: SiteLists; // solo lo publicado (publicLists)
 }) {
+  const of = (section: SiteLists["highlights"][number]["section"]) => lists.highlights.filter((h) => h.section === section);
   const services = allServices.filter((s) => s.visible);
   const fromPrice = cabins.length ? Math.min(...cabins.map((c) => c.couple)) : 0;
   const fromGuests = cabins.find((c) => c.couple === fromPrice)?.fromGuests ?? 2;
   const maxGuests = cabins.length ? Math.max(...cabins.map((c) => c.max)) : 0;
-  const gallery = galleryOf(photos, cabins);
+  const gallery = galleryOf(photos, cabins, lists);
   const rating = ratingOf(texts);
   const mosaic = mosaicOf(photos, cabins, gallery, lines(texts.mosaic.labels));
   const highlights = lines(texts.stay.highlights);
@@ -190,7 +187,14 @@ export function LandingView({
 
   return (
     <div id="top" className="site-ui @container relative overflow-x-clip text-on-light max-lg:pb-[76px]">
-      <FifiHeader />
+      <FifiHeader
+        hidden={[
+          !lists.menuItems.length && "menu",
+          !lists.highlights.some((h) => h.section !== "natural") && "que-hacer-en-murillo",
+          !lists.gallery.length && "finca",
+          !lists.faqs.length && "preguntas",
+        ].filter((x) => x !== false)}
+      />
       <CenteredAnchors />
 
       <main className="gutter-1280">
@@ -207,6 +211,7 @@ export function LandingView({
           <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
             <div className="flex min-w-0 flex-col gap-2">
               <h1 id="hero-title" className="h-pro text-[clamp(1.75rem,3.2vw,2.6rem)] leading-[1.1] text-balance">
+                <span className="mb-1.5 block text-[.92rem] leading-snug font-extrabold tracking-normal text-cta">Hospedaje en Murillo, Tolima</span>{" "}
                 {texts.hero.title}{" "}
                 <RotatingWords words={[texts.hero.highlight, ...lines(texts.hero.words)].filter(Boolean)} className="text-[#1f6fc4] max-sm:block" />
               </h1>
@@ -454,48 +459,53 @@ export function LandingView({
                     </li>
                   ))}
                 </ul>
-                <a
-                  href={wa(site.whatsapp, "Hola, quiero información del restaurante.")}
-                  target="_blank"
-                  rel="noopener"
-                  className="btn btn-card mt-6 min-h-12 px-6 text-[.95rem]"
-                >
-                  <WhatsAppIcon size={17} />
-                  Pregunta por el menú del día
-                </a>
+                {lists.menuItems.length ? (
+                  <a href="#menu" className="btn btn-card mt-6 min-h-12 px-6 text-[.95rem]">
+                    Ver el menú
+                  </a>
+                ) : (
+                  <a
+                    href={wa(site.whatsapp, "Hola, quiero información del restaurante.")}
+                    target="_blank"
+                    rel="noopener"
+                    className="btn btn-card mt-6 min-h-12 px-6 text-[.95rem]"
+                  >
+                    <WhatsAppIcon size={17} />
+                    Pregunta por el menú del día
+                  </a>
+                )}
               </Block>
             </div>
           </div>
         </BookingProvider>
 
-        {/* La finca: fotos cuadradas con su pie debajo, en fila (deslizables en el celular). */}
-        <section id="finca" data-zone="finca" aria-labelledby="finca-title" className="scroll-mt-20 border-t border-(--line) py-12">
-          <H2 id="finca-title">Aquí se descansa en familia</H2>
-          <p className={`mt-1.5 max-w-[70ch] ${muted}`}>
-            Desayunos con vista a la montaña, un parque para que los niños jueguen, jardines llenos de flores y el ambiente de una finca de Murillo.
-          </p>
-          <ul className="-mx-4 mt-6 no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0">
-            {EXPERIENCES.map((e) => (
-              <li key={e.id} className="w-[72%] flex-none snap-start sm:w-[44%] md:w-auto">
-                <figure className="flex flex-col gap-2.5">
-                  <div className="relative aspect-square overflow-hidden rounded-ui bg-card-muted">
-                    <PhotoSlot id={`exp-${e.id}`} src={photos[`exp-${e.id}`]} sizes="(min-width: 768px) 270px, 72vw" zoom />
-                  </div>
-                  <figcaption className="font-bold">{e.label}</figcaption>
-                </figure>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <MenuSection categories={lists.menuCategories} items={lists.menuItems} whatsapp={site.whatsapp} />
+        <NatureSection items={of("natural")} />
+        <GallerySection photos={lists.gallery} />
+        <MurilloSection experiences={of("experience")} places={of("place")} canBook={cabins.length > 0} />
 
-        {/* Dónde vas a estar: el mapa a lo ancho; debajo, la dirección con sus botones y la foto de la entrada. */}
+        {/* Dónde vas a estar: la entrada en grande y el mapa a lo ancho; debajo, la dirección con sus botones. */}
         <section id="ubicacion" data-zone="ubicacion" aria-labelledby="ubicacion-title" className="scroll-mt-20 border-t border-(--line) py-12">
           <H2 id="ubicacion-title">Dónde vas a estar</H2>
           <p className={`mt-1.5 ${muted}`}>Vereda Pajonales · Murillo, Tolima</p>
+          {/* La entrada, en grande: es lo que el huésped busca al llegar. El nombre va sobre el cielo de la foto. */}
+          {photos.contact && (
+            <figure className="mt-6 flex flex-col gap-2.5">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-ui bg-card-muted md:aspect-[16/9]">
+                <div className="absolute inset-0 [&_img]:object-[50%_70%]">
+                  <PhotoSlot id="contact" src={photos.contact} sizes="(min-width: 1360px) 1280px, 100vw" zoom />
+                </div>
+                <div className="pointer-events-none absolute inset-x-0 top-0 z-2 bg-[linear-gradient(rgb(18_12_8/0.55),transparent)] px-[clamp(18px,4vw,48px)] pt-[clamp(16px,3.2vw,40px)] pb-[clamp(40px,8vw,110px)] text-white">
+                  <h3 className="font-wordmark text-[clamp(2.1rem,7vw,5.2rem)] leading-none [text-shadow:0_2px_14px_rgb(0_0_0/0.35)]">{config.name}</h3>
+                </div>
+              </div>
+              <figcaption className={`text-[.98rem] font-semibold ${muted}`}>Busca este letrero en la entrada</figcaption>
+            </figure>
+          )}
           <div className="relative mt-6 aspect-[4/3] overflow-hidden rounded-ui bg-card-muted md:aspect-[16/7]">
             <ConsentMap title={`Mapa de ubicación de ${config.name}`} src={`https://maps.google.com/maps?q=${config.lat},${config.lng}&z=14&output=embed`} />
           </div>
-          <div className="mt-6 grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_280px]">
+          <div className="mt-6">
             <div className="flex flex-col gap-3">
               <p className="font-extrabold">{config.address}</p>
               {texts.location.note && <p className={`leading-relaxed ${muted}`}>{texts.location.note}</p>}
@@ -519,14 +529,6 @@ export function LandingView({
                 <CopyButton text={config.address} label="Copiar dirección" className="btn btn-card min-h-11 gap-2 px-4 text-[.92rem]" />
               </div>
             </div>
-            {photos.contact && (
-              <figure className="flex flex-col gap-2">
-                <div className="relative aspect-[4/3] overflow-hidden rounded-ui bg-card-muted">
-                  <PhotoSlot id="contact" src={photos.contact} sizes="280px" zoom />
-                </div>
-                <figcaption className={`text-[.88rem] ${muted}`}>Busca este letrero en la entrada</figcaption>
-              </figure>
-            )}
           </div>
         </section>
 
@@ -584,6 +586,8 @@ export function LandingView({
             </div>
           </div>
         </section>
+
+        <FaqSection faqs={lists.faqs} whatsapp={site.whatsapp} />
 
         {/* Cosas que debes saber: los horarios y las reglas de la casa en columnas. */}
         <section id="antes-de-venir" aria-labelledby="pol-title" className="scroll-mt-20 border-t border-(--line) py-12">

@@ -24,6 +24,7 @@ export type Policy = { q: string; a: string };
 
 export const config = {
   name: "La Vaca Fifí",
+  url: "https://lavacafifi.com", // dirección oficial: canónicas, mapa del sitio y vista previa al compartir (NEXT_PUBLIC_SITE_URL la reemplaza)
   tagline: "Cabañas y restaurante de finca a 5 minutos de Murillo, Tolima",
   whatsapp: "573142374008",
   phones: ["314 237 4008"],
@@ -112,10 +113,10 @@ export const config = {
       photos: ["/fotos/balcon-vista-montanas.jpg", "/fotos/habitacion-camarote.jpg"],
     },
   } as Record<CabinTypeId, Cabin>,
-  checkIn: "2:00 p. m. a 10:00 p. m.",
+  checkIn: "2:00 p. m. a 1:00 a. m.",
   checkOut: "12:00 del mediodía",
   checkInStart: "14:00",
-  checkInEnd: "22:00",
+  checkInEnd: "01:00",
   checkOutTime: "12:00",
   depositPct: 30,
 

@@ -8,6 +8,8 @@ import { CookieConsent } from "@/components/site/cookie-consent";
 import { config } from "@/lib/config";
 import { getSiteCabins } from "@/lib/server/cabins";
 import { getSiteContent } from "@/lib/server/site";
+import { EMPTY_LISTS } from "@/lib/site-content";
+import { SHARE_IMAGE, baseUrl, indexable } from "@/lib/server/seo";
 import "@/app/globals.css";
 
 // Las letras de Fifí: Lilita One para títulos y nombre (redonda y gruesa, como las letras del letrero) y Nunito para
@@ -24,9 +26,13 @@ const landingFont = Plus_Jakarta_Sans({ variable: "--font-landing", subsets: ["l
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
+  metadataBase: baseUrl(),
+  // El sitio de pruebas (QA) repite el contenido del real: fuera de Google.
+  ...(!indexable() && { robots: { index: false, follow: false } }),
   title: { default: config.name, template: `%s | ${config.name}` },
   description: "Cabañas y restaurante de finca a 5 minutos de Murillo, Tolima: baño privado, balcón con vista a la montaña y desayuno incluido.",
-  openGraph: { locale: "es_CO", siteName: config.name, type: "website" },
+  openGraph: { locale: "es_CO", siteName: config.name, type: "website", images: [SHARE_IMAGE] },
+  twitter: { card: "summary_large_image", images: [SHARE_IMAGE.url] },
   // PWA: los íconos salen de app/favicon.ico, app/icon.tsx y app/apple-icon.tsx (el logo, lib/app-icon.tsx); el manifiesto, de app/manifest.webmanifest.
   manifest: "/manifest.webmanifest",
   applicationName: config.name,
@@ -41,7 +47,9 @@ export const viewport: Viewport = {
 const ADMIN_THEME = `try{if(location.pathname.startsWith("/admin")){var p=localStorage.getItem("vf-admin-theme");document.documentElement.dataset.adminTheme=p==="dark"||(p==="system"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}}catch(e){}`;
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const [content, cabins] = await Promise.all([getSiteContent(), getSiteCabins()]);
+  const [site, cabins] = await Promise.all([getSiteContent(), getSiteCabins()]);
+  // Las listas de la portada (galería, menú, lugares…) las pinta el servidor: no viajan otra vez al navegador en cada página.
+  const content = { ...site, ...EMPTY_LISTS };
   return (
     <html lang="es" data-scroll-behavior="smooth" className={`${lilita.variable} ${nunito.variable} ${landingFont.variable}`} suppressHydrationWarning>
       <body>

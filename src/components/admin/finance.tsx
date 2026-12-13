@@ -5,6 +5,7 @@ import { useMemo, type ReactNode } from "react";
 import { ArrowRightIcon, CalendarIcon, ClockIcon, HomeIcon, ListIcon, MoonIcon, ReceiptIcon, TrendIcon, UsersIcon, WalletIcon } from "@/components/ui/icons";
 import { delta, finance, pendingOf, previousRange, recordsByCode } from "@/lib/admin-metrics";
 import { cop, fmtDate, plural } from "@/lib/format";
+import { payMethodLabel } from "@/lib/payments";
 import { Combobox } from "@/components/ui/combobox";
 import { useAdmin, useParam } from "@/components/admin/context";
 import { useTip } from "@/components/ui/floating";
@@ -473,7 +474,7 @@ function LatestPayments({ payments, href }: { payments: Fin["payments"]; href: s
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13.5px] font-semibold text-ink">{p.r.guest.fullName}</span>
-                  <span className="block truncate text-[12px] text-ink-muted">{`${p.kind === "deposit" ? "Abono" : "Saldo"} · ${cabinLabel(p.r.cabinTypeId, p.r.unit)} · ${fmtDate(p.date)}`}</span>
+                  <span className="block truncate text-[12px] text-ink-muted">{`${p.kind === "deposit" ? "Abono" : "Saldo"}${p.method ? ` · ${payMethodLabel(p.method)}` : ""} · ${cabinLabel(p.r.cabinTypeId, p.r.unit)} · ${fmtDate(p.date)}`}</span>
                 </span>
                 <span className="flex-none rounded-ui bg-panel px-3 py-1 text-[13px] font-bold text-ink tabular-nums">{cop(p.amount)}</span>
               </Link>

@@ -38,8 +38,8 @@ import { can } from "@/lib/permissions";
 import { groupMoney, groupOf } from "@/lib/groups";
 import { addDays, cop, dateOf, fmtClock, fmtDate, fmtDateTime, nightsBetween, plural, timeAgo, waTo } from "@/lib/format";
 import { PaymentFields, type PayChoice, type PayOption } from "@/components/admin/payment-fields";
-import { PAYMENT_STATUS, depositPctOf, kindLabel, unpaidUntil } from "@/lib/payments";
-import { fmtTime } from "@/lib/site";
+import { PAYMENT_STATUS, depositPctOf, kindLabel, paidByMethod, payMethodLabel, payMethodOf, payNoteOf, unpaidUntil } from "@/lib/payments";
+import { fmtArrival, fmtTime } from "@/lib/site";
 import type { Companion, DocType, EmailRecord, Guest, PayMethod, PaymentRecord, Reservation } from "@/lib/types";
 import { Combobox } from "@/components/ui/combobox";
 import { CompanionFields } from "@/components/admin/companions";
@@ -184,7 +184,7 @@ function ReservationView({ r, modal = false }: { r: Reservation; modal?: boolean
         ? { value: "Reactivar o liberar", hint: "La retención venció sin abono" }
         : r.status === "confirmed" || r.status === "rescheduled"
           ? days === 0
-            ? { value: "Check-in hoy", hint: r.estimatedArrival ? `Llegada estimada ${r.estimatedArrival}` : "Llega hoy" }
+            ? { value: "Check-in hoy", hint: r.estimatedArrival ? `Llegada estimada ${fmtArrival(r.estimatedArrival)}` : "Llega hoy" }
             : days > 0
               ? { value: days === 1 ? "Llega mañana" : `Llega en ${days} días`, hint: earlyDue ? `Saldo por cobrar ${cop(earlyDue)}` : "Pagada por completo" }
               : { value: "Check-in pendiente", hint: `Debía llegar el ${fmtDate(r.checkIn)}` }
@@ -423,7 +423,13 @@ function StayCard({ r, cabin }: { r: Reservation; cabin: string }) {
           label="Llegada"
           day={fmtDate(r.checkIn, true)}
           text={arrived ? `Check-in registrado el ${fmtDate(dateOf(r.checkedInAt!))}` : `Check-in de ${clock(s.checkInStart)} a ${clock(s.checkInEnd)}`}
-          time={arrived ? fmtClock(r.checkedInAt!) : clock(r.estimatedArrival || s.checkInStart)}
+          time={
+            arrived
+              ? fmtClock(r.checkedInAt!)
+              : r.estimatedArrival
+                ? fmtArrival(r.estimatedArrival).replace("12:00 del mediodía", "12:00 m.")
+                : clock(s.checkInStart)
+          }
           timeLabel={arrived ? "Hora del check-in" : r.estimatedArrival ? "Llegada estimada" : "Inicio del check-in"}
         />
         <li
@@ -1080,7 +1086,10 @@ export function useReservationActions(r: Reservation) {
 }
 
 function PaymentDialog({ r, title, group = false, onClose }: { r: Reservation; title: string; group?: boolean; onClose: () => void }) {
-  const { reload, toast, onAuthError } = useAdmin();
+  const { data, reload, toast, onAuthError } = useAdmin();
+  // Los pagos anteriores de la reserva (o del grupo): cada uno conserva su medio.
+  const codes = group ? data.reservations.filter((x) => x.groupCode === r.groupCode).map((x) => x.code) : [r.code];
+  const previous = data.payments.filter((p) => p.status === "approved" && codes.includes(p.reservationCode));
   const owed = Math.max(0, r.quote.total - r.paid);
   const deposit = Math.min(r.quote.deposit, owed);
   const pending = r.status === "pending_deposit" || r.status === "expired";
@@ -1175,6 +1184,23 @@ function PaymentDialog({ r, title, group = false, onClose }: { r: Reservation; t
               </div>
             ))}
           </dl>
+
+          {previous.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <h3 className="text-[13px] font-semibold text-ink">Ya registrado</h3>
+              <ul className="flex flex-col gap-1">
+                {previous.map((p) => (
+                  <li key={p.id} className="flex items-baseline justify-between gap-3 text-[13px] text-ink-muted">
+                    <span className="min-w-0 truncate">{`${payMethodLabel(payMethodOf(p))} · ${fmtDate(dateOf(p.approvedAt ?? p.createdAt))}`}</span>
+                    <strong className="font-semibold text-ink tabular-nums">{cop(p.amount)}</strong>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-[12.5px] text-ink-muted">
+                Este pago se suma a los anteriores con su propio medio. Si pagó con los dos, registra uno por cada uno.
+              </p>
+            </div>
+          )}
 
           <PaymentFields
             options={options}
@@ -1305,7 +1331,17 @@ function PaymentHistory({ payments }: { payments: PaymentRecord[] }) {
   const list = all ? payments : payments.slice(0, 4);
   return (
     <div className="mt-4 border-t border-line pt-4">
-      <h3 className="mb-2 text-[13px] font-bold text-ink">Pagos registrados</h3>
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h3 className="text-[13px] font-bold text-ink">Pagos registrados</h3>
+        {/* Cuánto entró por cada medio: una reserva puede pagarse con los dos. */}
+        <p className="flex flex-wrap gap-x-3 text-[12.5px] text-ink-muted">
+          {paidByMethod(payments).map((x) => (
+            <span key={x.label}>
+              {x.label} <strong className="font-bold text-ink tabular-nums">{cop(x.amount)}</strong>
+            </span>
+          ))}
+        </p>
+      </div>
       <ul className="flex flex-col gap-1.5">
         {list.map((p) => {
           const st = PAYMENT_STATUS[p.status];
@@ -1314,14 +1350,19 @@ function PaymentHistory({ payments }: { payments: PaymentRecord[] }) {
               <span className="min-w-0">
                 <span className="flex flex-wrap items-center gap-1.5 text-[13.5px] font-semibold text-ink">
                   {kindLabel(p.kind)} · {cop(p.amount)}
+                  {payMethodOf(p) && <Badge tone="info">{payMethodLabel(payMethodOf(p))}</Badge>}
                   <Badge tone={st.tone}>{st.label}</Badge>
                 </span>
                 <span className="block text-[12px] text-ink-muted">
-                  {p.provider === "manual" ? "Registrado por el equipo" : "Pago en línea (anterior)"} · {timeAgo(p.approvedAt ?? p.createdAt, now)} ·{" "}
-                  {p.reference}
+                  {p.provider === "manual"
+                    ? fmtDateTime(p.approvedAt ?? p.createdAt)
+                    : `Pago en línea (anterior) · ${timeAgo(p.approvedAt ?? p.createdAt, now)}`}{" "}
+                  · {p.reference}
                 </span>
-                {p.detail && !(p.provider === "manual" && p.detail === "Registrado por el equipo") && (
-                  <span className={`block text-[12px] ${p.status === "declined" || p.status === "error" ? "text-error" : "text-ink-muted"}`}>{p.detail}</span>
+                {payNoteOf(p) && (
+                  <span className={`block text-[12px] ${p.status === "declined" || p.status === "error" ? "text-error" : "text-ink-muted"}`}>
+                    {payNoteOf(p)}
+                  </span>
                 )}
               </span>
             </li>

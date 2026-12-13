@@ -10,11 +10,14 @@ import {
   ChevronDownIcon,
   ClockIcon,
   CloseIcon,
+  CompassIcon,
   ExternalLinkIcon,
   EyeIcon,
   FileTextIcon,
   HomeIcon,
   ImageIcon,
+  InfoIcon,
+  ListIcon,
   PaletteIcon,
   PhoneIcon,
   PinIcon,
@@ -39,6 +42,8 @@ import {
   PHOTO_SLOTS,
   TEXT_LIMITS,
   fmtTime,
+  isCheckInWindow,
+  isTime,
   lines,
   listIssue,
   type PhotoSlotDef,
@@ -52,6 +57,7 @@ import { ContentPreview } from "@/components/admin/content-preview";
 import { useAdmin } from "@/components/admin/context";
 import { CONTENT_GROUPS, CONTENT_SECTIONS, MODULES, isContentSection, paths, type ContentSectionId } from "@/components/admin/routes";
 import { PhotoCropper } from "@/components/admin/photo-cropper";
+import { FaqManager, GalleryManager, HighlightsManager, MenuManager } from "@/components/admin/content-lists";
 import { ServicesManager } from "@/components/admin/services";
 import { adminInput } from "@/components/admin/shared";
 import { Button, Card, CardHeader, Field, FieldError, GroupedNavTabs, IconButton, ModalPresence, PageHeader, SaveBar, Spinner } from "@/components/admin/ui";
@@ -61,7 +67,10 @@ import { Button, Card, CardHeader, Field, FieldError, GroupedNavTabs, IconButton
 const ICONS: Record<ContentSectionId, ReactNode> = {
   portada: <HomeIcon size={15} />,
   restaurante: <FileTextIcon size={15} />,
-  experiencias: <ImageIcon size={15} />,
+  menu: <ListIcon size={15} />,
+  galeria: <ImageIcon size={15} />,
+  murillo: <CompassIcon size={15} />,
+  preguntas: <InfoIcon size={15} />,
   servicios: <CheckIcon size={15} />,
   horarios: <ClockIcon size={15} />,
   politicas: <FileTextIcon size={15} />,
@@ -69,13 +78,16 @@ const ICONS: Record<ContentSectionId, ReactNode> = {
   redes: <ShieldIcon size={15} />,
   colores: <PaletteIcon size={15} />,
 };
-// Zonas que se publican al instante (fotos y servicios): por sí solas no necesitan la barra de guardado.
-const PHOTOS_ONLY: ContentSectionId[] = ["experiencias", "servicios"];
+// Zonas que se publican al instante (listas y servicios): por sí solas no necesitan la barra de guardado.
+const PHOTOS_ONLY: ContentSectionId[] = ["menu", "galeria", "murillo", "servicios", "preguntas"];
 // Parte de la página que muestra la vista previa al abrir cada pestaña.
 const SECTION_ZONE: Record<ContentSectionId, PreviewZone> = {
   portada: "hero",
   restaurante: "restaurante",
-  experiencias: "finca",
+  menu: "menu",
+  galeria: "finca",
+  murillo: "naturaleza",
+  preguntas: "preguntas",
   servicios: "servicios",
   horarios: "horarios",
   politicas: "politicas",
@@ -83,9 +95,8 @@ const SECTION_ZONE: Record<ContentSectionId, PreviewZone> = {
   redes: "redes",
   colores: "hero",
 };
-const GROUP_ZONE: Record<string, PreviewZone> = { "Mosaico de la portada": "mosaico", Restaurante: "restaurante", "La finca": "finca", Contacto: "ubicacion" };
+const GROUP_ZONE: Record<string, PreviewZone> = { "Mosaico de la portada": "mosaico", Restaurante: "restaurante", Contacto: "ubicacion" };
 
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const URL_OK = /^https:\/\/[^\s]+$/;
 const LIST_KEYS = new Set(["words", "labels", "highlights", "items"]);
 
@@ -93,7 +104,7 @@ const LIST_KEYS = new Set(["words", "labels", "highlights", "items"]);
 function timeOptions(current: string) {
   const out: string[] = [];
   for (let h = 0; h < 24; h++) for (const m of ["00", "30"]) out.push(String(h).padStart(2, "0") + ":" + m);
-  if (TIME.test(current) && !out.includes(current)) out.push(current);
+  if (isTime(current) && !out.includes(current)) out.push(current);
   return out.sort().map((v) => ({ value: v, label: fmtTime(v), keywords: v }));
 }
 
@@ -139,9 +150,9 @@ function validate({ s, policies, t }: Form) {
   if (!t.restaurant.title.trim()) e.restaurantTitle = { msg: "Escribe el título de la sección.", tab: "restaurante" };
   const items = listIssue(t.restaurant.items, "items");
   if (items) e.restaurantItems = { msg: items, tab: "restaurante" };
-  if (!TIME.test(s.checkInStart) || !TIME.test(s.checkInEnd) || s.checkInEnd <= s.checkInStart)
-    e.checkIn = { msg: "La hora final del check-in debe ser posterior a la inicial.", tab: "horarios" };
-  if (!TIME.test(s.checkOutTime)) e.checkOut = { msg: "Elige la hora de check-out.", tab: "horarios" };
+  if (!isCheckInWindow(s.checkInStart, s.checkInEnd))
+    e.checkIn = { msg: "La hora final debe ser posterior a la inicial o de la madrugada siguiente (hasta las 6:00 a. m.).", tab: "horarios" };
+  if (!isTime(s.checkOutTime)) e.checkOut = { msg: "Elige la hora de check-out.", tab: "horarios" };
   const phones = s.phones.map((p) => p.trim()).filter(Boolean);
   if (!phones.length) e.phones = { msg: "Escribe al menos un teléfono.", tab: "contacto" };
   else if (phones.some((p) => !/^[\d\s()+-]{7,20}$/.test(p)))
@@ -518,7 +529,10 @@ export function ContentSection({ id }: { id: ContentSectionId }) {
         </>
       )}
 
-      {id === "experiencias" && <PhotoGroups groups={["La finca"]} />}
+      {id === "menu" && <MenuManager />}
+      {id === "galeria" && <GalleryManager />}
+      {id === "murillo" && <HighlightsManager />}
+      {id === "preguntas" && <FaqManager />}
 
       {id === "servicios" && <ServicesManager />}
 
@@ -528,7 +542,7 @@ export function ContentSection({ id }: { id: ContentSectionId }) {
             id="ct-hours"
             icon={<ClockIcon size={18} />}
             title="Horarios"
-            subtitle="Las horas de llegada que se pueden elegir al reservar siguen esta ventana."
+            subtitle="Las horas de llegada que se pueden elegir al reservar siguen esta ventana. Puede terminar después de medianoche: hasta la 1:00 a. m., por ejemplo."
           />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Field label="Check-in desde">

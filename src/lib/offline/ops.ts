@@ -170,7 +170,15 @@ function paymentOutcome(r: Reservation, kind: PaymentKind, amount: number | null
   return { amt, pending, covered: amt >= owed, kind: (r.depositPaidAt ? "balance" : amt >= owed ? "full" : "deposit") as PaymentKind };
 }
 
-function applyPayment(d: AdminData, code: string, kind: PaymentKind, amount: number | null, note: string, op: Pick<Op, "opId" | "occurredAt">): AdminData {
+function applyPayment(
+  d: AdminData,
+  code: string,
+  kind: PaymentKind,
+  amount: number | null,
+  note: string,
+  method: string,
+  op: Pick<Op, "opId" | "occurredAt">,
+): AdminData {
   const r = d.reservations.find((x) => x.code === code);
   if (!r) return d;
   const o = paymentOutcome(r, kind, amount);
@@ -184,7 +192,7 @@ function applyPayment(d: AdminData, code: string, kind: PaymentKind, amount: num
     status: "approved",
     amount: o.amt,
     provider: "manual",
-    method: "",
+    method,
     detail: note || "Registrado por el equipo",
     createdAt: at,
     expiresAt: null,
@@ -394,7 +402,15 @@ const reservationOps = {
       if (!r) return d;
       if (p.action === "confirm" || p.action === "balance") {
         const kind = p.full ? "full" : p.action === "balance" ? "balance" : "deposit";
-        return applyPayment(d, p.code, kind, p.full || p.amount === undefined ? null : Number(p.amount), manualPaymentNote(p.method, p.note), op);
+        return applyPayment(
+          d,
+          p.code,
+          kind,
+          p.full || p.amount === undefined ? null : Number(p.amount),
+          manualPaymentNote(p.method, p.note),
+          p.method ?? "",
+          op,
+        );
       }
       if (p.action === "note")
         return updateReservation(d, p.code, (x) => ({ ...x, notes: [...x.notes, { at: op.occurredAt, text: String(p.text).trim().slice(0, 2000) }] }));
@@ -475,7 +491,7 @@ const reservationOps = {
       };
       const r = reservationOf(d, proof.reservationCode);
       return approve && p.confirmReservation && r && (r.status === "pending_deposit" || r.status === "expired") && !r.depositPaidAt
-        ? applyPayment(next, r.code, "deposit", null, "Comprobante de pago aprobado", op)
+        ? applyPayment(next, r.code, "deposit", null, "Comprobante de pago aprobado", "transfer", op)
         : next;
     },
     result: (d, p) => d.proofs.find((x) => x.id === p.id) ?? null,

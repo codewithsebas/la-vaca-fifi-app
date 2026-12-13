@@ -33,8 +33,12 @@ export const POST = route(async (req: NextRequest) => {
   }
 
   await runDeadlines();
-  const { types, units, seasons, depositPct } = await loadPricing(sb);
-  const fields = { ...validateReservation(b, types, todayISO()), ...validateExtraCabins(b.more, types) };
+  const [{ types, units, seasons, depositPct }, { data: hours }] = await Promise.all([
+    loadPricing(sb),
+    sb.from("site_settings").select("check_in_start, check_in_end").maybeSingle().throwOnError(),
+  ]);
+  const window = hours ? { start: hours.check_in_start.slice(0, 5), end: hours.check_in_end.slice(0, 5) } : undefined;
+  const fields = { ...validateReservation(b, types, todayISO(), window), ...validateExtraCabins(b.more, types) };
   if (Object.keys(fields).length) return validation(fields);
 
   const type = types.find((t) => t.id === b.cabinTypeId)!;

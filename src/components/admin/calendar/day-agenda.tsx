@@ -5,7 +5,7 @@ import { BanIcon, BookingIcon, ClockIcon, LogoutIcon, PlusIcon } from "@/compone
 import { channelStayIdOf, isChannelBlock, isFromBooking, nightlyRate } from "@/lib/booking";
 import { addDays, cop, fmtDate, nightsBetween, plural, statusOf } from "@/lib/format";
 import { pendingOf } from "@/lib/admin-metrics";
-import { fmtTime } from "@/lib/site";
+import { fmtArrival, fmtTime } from "@/lib/site";
 import { useAdmin } from "@/components/admin/context";
 import { type NewReservationDraft } from "@/components/admin/new-reservation";
 import { paths } from "@/components/admin/routes";
@@ -78,7 +78,7 @@ export function DayAgenda({
                 </span>
                 <span className="text-[12.5px] font-medium text-ink">
                   {stay.code} · {plural(stay.adults + stay.children, "huésped", "huéspedes")}
-                  {arriving && stay.estimatedArrival ? ` · llega ${stay.estimatedArrival}` : ""}
+                  {arriving && stay.estimatedArrival ? ` · llega ${fmtArrival(stay.estimatedArrival)}` : ""}
                 </span>
                 <span className="flex items-center gap-2">
                   <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink/20">

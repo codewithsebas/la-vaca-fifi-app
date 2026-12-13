@@ -1,6 +1,7 @@
 // La copia base del panel: AdminData (lo último confirmado por el servidor) como filas por colección. Funciones puras.
 import type { AdminData, PanelUser } from "@/lib/types";
 import type { SiteContent } from "@/lib/site";
+import { withLists } from "@/lib/site-content";
 
 export type ListCollection =
   "reservations" | "blocks" | "cabinTypes" | "seasons" | "proofs" | "payments" | "emails" | "notifications" | "bathrooms" | "bathroomBlocks" | "channelStays";
@@ -61,7 +62,7 @@ export function dataOf(rows: Row[], me: PanelUser): AdminData | null {
     cabinTypes,
     seasons: list("seasons"),
     unidades: unitsOf(cabinTypes),
-    site,
+    site: withLists(site),
     proofs: list("proofs"),
     payments: list("payments"),
     emails: list("emails"),
