@@ -197,8 +197,8 @@ describe("needsBookingClose: cuándo cerrar a mano en Booking", () => {
   it("llegada en los próximos 7 días", () => expect(needsBookingClose({ ...base, checkIn: "2026-12-19", checkOut: "2026-12-20" }, [], today)).toBe(true));
   it("más adelante, sin temporada", () => expect(needsBookingClose({ ...base, checkIn: "2027-02-01", checkOut: "2027-02-02" }, [], today)).toBe(false));
   it("en temporada de esa cabaña", () => expect(needsBookingClose({ ...base, checkIn: "2027-01-10", checkOut: "2027-01-11" }, fin, today)).toBe(true));
-  it("temporada de otra cabaña o inactiva no cuenta", () => {
-    expect(needsBookingClose({ ...base, checkIn: "2027-01-05", checkOut: "2027-01-06" }, [{ ...fin[0], cabinTypeId: "familiar" }], today)).toBe(false);
+  it("la temporada de otra cabaña también cuenta (alta demanda en toda la finca); una inactiva no", () => {
+    expect(needsBookingClose({ ...base, checkIn: "2027-01-05", checkOut: "2027-01-06" }, [{ ...fin[0], cabinTypeId: "familiar" }], today)).toBe(true);
     expect(needsBookingClose({ ...base, checkIn: "2027-01-05", checkOut: "2027-01-06" }, [{ ...fin[0], activa: false }], today)).toBe(false);
   });
   it("sale justo el primer día de la temporada: no cuenta", () =>
