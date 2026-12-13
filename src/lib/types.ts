@@ -280,6 +280,10 @@ export type ClientProfile = {
 
 export type ClientProfileInput = Pick<ClientProfile, "rating" | "trust" | "tags" | "preferences" | "summary">;
 
+// Reserva del panel o de la web que Booking aún no ha visto (se creó o cambió después de que Booking leyó el calendario
+// de su cabaña): mientras tanto Booking puede vender esas noches.
+export type BookingPending = { code: string; changedAt: string; bookingReadAt: string | null };
+
 export type NotificationKind =
   | "reservation_created"
   | "reservation_confirmed"

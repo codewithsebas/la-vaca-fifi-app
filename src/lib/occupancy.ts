@@ -74,3 +74,61 @@ export function withoutReservedNights<B extends Pick<Block, "id" | "cabinTypeId"
     return parts.map((p, i) => ({ ...p, id: i ? `${b.id}#${i}` : b.id }));
   });
 }
+
+// ── Sobreventas con Booking ──────────────────────────────────────────────────────────────────────────────────────────
+// Booking lee el calendario del panel cada cierto tiempo (a veces horas). Entre una lectura y otra puede vender una
+// cabaña que el panel o la web ya vendieron. Estas reglas sirven para verlo enseguida y para prevenirlo.
+
+type ClashSrc = {
+  reservations: (Src["reservations"][number] & Pick<Reservation, "code" | "source" | "adults" | "children">)[];
+  blocks: Src["blocks"];
+  channelStays?: (NonNullable<Src["channelStays"]>[number] & Pick<ChannelStay, "id">)[];
+};
+export type BookingClash = {
+  stayId: string;
+  code: string; // la reserva del panel o de la web
+  cabinTypeId: string;
+  unit: number;
+  from: string; // primera noche en choque
+  to: string; // salida (exclusiva)
+  free: UnitRef[]; // cabañas libres todas esas noches donde cabe el grupo (para reubicar)
+};
+
+// Noches futuras en que Booking ocupa una cabaña que ya tiene una reserva del panel o de la web. Las importadas (de
+// Booking o de Ayenda) no cuentan: casi siempre son la misma reserva, y desaparecen cuando Booking lee el panel.
+export function bookingClashes(src: ClashSrc, cabins: { id: string; units: number; maxPersonas: number; activa?: boolean }[], today: string): BookingClash[] {
+  const out: BookingClash[] = [];
+  for (const s of src.channelStays ?? []) {
+    if (s.echo || s.reservationCode || s.removedAt || s.checkOut <= today) continue;
+    for (const r of src.reservations) {
+      if (r.source === "import" || r.cabinTypeId !== s.cabinTypeId || r.unit !== s.unit || !BLOCKING_STATUSES.includes(r.status)) continue;
+      const from = [r.checkIn, s.checkIn, today].reduce((a, b) => (a > b ? a : b));
+      const to = r.checkOut < s.checkOut ? r.checkOut : s.checkOut;
+      if (from >= to) continue;
+      const nights: string[] = [];
+      for (let d = from; d < to; d = addDays(d, 1)) nights.push(d);
+      const people = r.adults + r.children;
+      const free = cabins
+        .filter((c) => c.activa !== false && c.maxPersonas >= people)
+        .flatMap((c) => Array.from({ length: c.units }, (_, i) => ({ cabinTypeId: c.id, unit: i + 1 })))
+        .filter((u) => nights.every((d) => nightState(src, u, d) === "free"));
+      out.push({ stayId: s.id, code: r.code, cabinTypeId: r.cabinTypeId, unit: r.unit, from, to, free });
+    }
+  }
+  return out.sort((a, b) => a.from.localeCompare(b.from));
+}
+
+// Días hacia adelante en que una venta del panel o la web corre riesgo de sobreventa mientras Booking no lea el panel.
+export const BOOKING_RISK_DAYS = 7;
+
+// ¿Conviene cerrar a mano en Booking las noches de esta reserva? Si llega en los próximos días o cae en una temporada
+// (fechas de alta demanda): ahí una venta en Booking antes de que lea el panel es más probable.
+export function needsBookingClose(
+  r: Pick<Reservation, "cabinTypeId" | "checkIn" | "checkOut" | "status" | "source">,
+  seasons: { cabinTypeId: string; from: string; to: string; activa: boolean }[],
+  today: string,
+) {
+  if (r.source === "import" || !BLOCKING_STATUSES.includes(r.status) || r.checkOut <= today) return false;
+  if (r.checkIn <= addDays(today, BOOKING_RISK_DAYS)) return true;
+  return seasons.some((s) => s.activa && s.cabinTypeId === r.cabinTypeId && s.from < r.checkOut && r.checkIn <= s.to);
+}

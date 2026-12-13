@@ -231,7 +231,7 @@ async function applyStays(sb: Db, cal: CalendarRow, events: IcsEvent[], label: s
           sb,
           "channel_conflict",
           `Posible sobreventa con Booking.com · ${b.code}`,
-          `Booking ocupó la ${label} del ${fmtDate(e.checkIn)} al ${fmtDate(e.checkOut)}, donde está la reserva ${b.code}. Revisa en el extranet si es una reserva nueva y mueve una de las dos.`,
+          `Booking ocupó la ${label} del ${fmtDate(e.checkIn)} al ${fmtDate(e.checkOut)}, donde está la reserva ${b.code}. Revisa en el extranet si es una reserva nueva y mueve una de las dos: en Inicio están las cabañas libres para reubicar.`,
           b.code,
         );
       }

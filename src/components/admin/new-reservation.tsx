@@ -30,6 +30,7 @@ import type { Companion, DocType, ManualReservationInput, ManualReservationResul
 import { Combobox } from "@/components/ui/combobox";
 import { typeMarks, unitMarks } from "@/lib/admin-metrics";
 import { useAdmin } from "@/components/admin/context";
+import { BookingCloseHint } from "@/components/admin/booking-alerts";
 import { DateRangePicker } from "@/components/admin/date-picker";
 import { PaymentFields, type PayChoice, type PayOption } from "@/components/admin/payment-fields";
 import { paths } from "@/components/admin/routes";
@@ -689,6 +690,7 @@ function Created({ result, payFailed, onClose, onOpen }: { result: ManualReserva
             </p>
           </div>
         </div>
+        <BookingCloseHint reservations={group} />
         {payFailed && !paid && (
           <Callout tone="warning" role="alert">
             La reserva quedó creada, pero <strong>el pago no se pudo registrar</strong>. Ábrela y regístralo desde su ficha.

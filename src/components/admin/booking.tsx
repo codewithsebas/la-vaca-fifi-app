@@ -19,6 +19,7 @@ import type { BookingInboxItem } from "@/lib/types";
 import { useAdmin } from "@/components/admin/context";
 import { useSyncStatus } from "@/components/admin/sync";
 import { BookingCalendars } from "@/components/admin/booking-calendars";
+import { BookingAlerts } from "@/components/admin/booking-alerts";
 import { MODULES, paths } from "@/components/admin/routes";
 import { Badge, Button, Callout, Card, CardHeader, EmptyState, ErrorState, Field, PageHeader, Skeleton, StatCard, type Tone } from "@/components/admin/ui";
 
@@ -71,6 +72,8 @@ export function BookingView() {
       <PageHeader title={MODULES.booking.label} description="Conexión con Booking.com: el calendario de cada cabaña y las reservas que llegan por correo." />
 
       <BookingFigures inbox={list} />
+
+      <BookingAlerts />
 
       <BookingGoneCard />
 
