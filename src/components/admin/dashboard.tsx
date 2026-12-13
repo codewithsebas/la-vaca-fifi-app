@@ -28,7 +28,8 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { Combobox } from "@/components/ui/combobox";
 import { awaitingDeposit, balanceDue, delta, paymentsOf, pendingOf, recordsByCode, valueOf } from "@/lib/admin-metrics";
 import { can } from "@/lib/permissions";
-import { BLOCKING_STATUSES, CHANNEL_NAME, bookingOnlyStays, busyBlocks, isFromBooking, staysWithoutData } from "@/lib/booking";
+import { CHANNEL_NAME, bookingOnlyStays, isFromBooking, staysWithoutData } from "@/lib/booking";
+import { occupancyOf } from "@/lib/occupancy";
 import { MONTHS, MS, addDays, cop, countdown, fmtDate, fmtFullDate, nightsBetween, parseISO, plural, waTo } from "@/lib/format";
 import type { ChannelStay, Reservation } from "@/lib/types";
 import { BookingStayDialog } from "@/components/admin/booking-stay";
@@ -61,34 +62,13 @@ import {
 
 type Data = ReturnType<typeof useAdmin>["data"];
 
-// Ocupación de una noche. Para que los días pasados digan cómo nos fue de verdad, cuenta también las estadías ya
-// finalizadas y las noches de Booking que el calendario de Booking dejó de enviar después de pasar (Booking quita del iCal
-// las estadías ya cumplidas; si la quitó antes de la noche, fue una cancelación y no cuenta).
-const OCCUPYING = [...BLOCKING_STATUSES, "completed"];
-const bogotaDay = (iso: string) => new Date(Date.parse(iso) - 5 * 3600e3).toISOString().slice(0, 10);
+// Ocupación de una noche en las cabañas activas (o con reservas): la misma regla del calendario (lib/occupancy.ts).
 function occupancy(d: Data, date: string) {
-  let busy = 0;
-  let total = 0;
-  for (const c of d.cabinTypes) {
-    if (!c.activa && !d.reservations.some((r) => r.cabinTypeId === c.id)) continue;
-    total += c.units;
-    const set = new Set<number>();
-    d.reservations.forEach((r) => r.cabinTypeId === c.id && OCCUPYING.includes(r.status) && r.checkIn <= date && date < r.checkOut && set.add(r.unit));
-    busyBlocks(d).forEach((b) => b.cabinTypeId === c.id && b.from <= date && date <= b.to && set.add(b.unit));
-    (d.channelStays ?? []).forEach(
-      (s) =>
-        s.cabinTypeId === c.id &&
-        s.removedAt &&
-        !s.echo &&
-        !s.reservationCode &&
-        s.checkIn <= date &&
-        date < s.checkOut &&
-        date < bogotaDay(s.removedAt) &&
-        set.add(s.unit),
-    );
-    busy += set.size;
-  }
-  return { busy, total, pc: total ? Math.round((busy / total) * 100) : 0 };
+  const units = d.cabinTypes
+    .filter((c) => c.activa || d.reservations.some((r) => r.cabinTypeId === c.id))
+    .flatMap((c) => Array.from({ length: c.units }, (_, i) => ({ cabinTypeId: c.id, unit: i + 1 })));
+  const o = occupancyOf(d, units, [date]);
+  return { busy: o.busy, total: o.capacity, pc: o.pc };
 }
 
 const greeting = (now: number) => {

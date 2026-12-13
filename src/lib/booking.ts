@@ -580,7 +580,8 @@ export function channelBlocks(stays: ChannelStay[]): Block[] {
     }));
 }
 export const isChannelBlock = (b: Pick<Block, "id">) => b.id.startsWith(CHANNEL_ID);
-export const channelStayIdOf = (b: Pick<Block, "id">) => b.id.slice(CHANNEL_ID.length);
+// Un tramo recortado (ver withoutReservedNights) lleva «#n» al final para tener su propia clave; el id de la noche es lo de antes.
+export const channelStayIdOf = (b: Pick<Block, "id">) => b.id.slice(CHANNEL_ID.length).split("#")[0];
 
 // Noches de Booking que aún no tienen los datos del huésped. Los cierres largos del extranet no cuentan (el iCal no los
 // distingue de una reserva): una estadía normal no pasa de 30 noches.

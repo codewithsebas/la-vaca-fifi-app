@@ -3,6 +3,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { MONTHS, WD, WD_FULL, WD_MIN, addDays, cop, fmtDate, nightsBetween, parseISO, plural, statusOf } from "@/lib/format";
 import { CHANNEL_NAME, cabinName, channelBlocks, isChannelBlock, isFromBooking } from "@/lib/booking";
+import { withoutReservedNights } from "@/lib/occupancy";
 import { BookingIcon } from "@/components/ui/icons";
 import { pendingOf } from "@/lib/admin-metrics";
 import type { Block, CabinType, Reservation } from "@/lib/types";
@@ -71,7 +72,10 @@ export const blockHref = (b: Block) => (isChannelBlock(b) ? paths.booking : path
 // Bloqueos del panel y noches de Booking.com juntos: el calendario los dibuja igual (Booking con su color y sin editar).
 export function useCalBlocks() {
   const { data } = useAdmin();
-  return useMemo(() => [...data.blocks, ...channelBlocks(data.channelStays ?? [])], [data.blocks, data.channelStays]);
+  return useMemo(
+    () => [...data.blocks, ...withoutReservedNights(channelBlocks(data.channelStays ?? []), data.reservations)],
+    [data.blocks, data.channelStays, data.reservations],
+  );
 }
 
 // Color de la barra de cada estado (app/globals.css: el pastel pleno en claro y su tono profundo en oscuro, para que la
