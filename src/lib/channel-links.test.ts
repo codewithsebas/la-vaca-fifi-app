@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { goneKind, linkFor, uidOf } from "@/lib/channel-links";
+import { goneKind, linkFor, trimmedFrom, uidOf } from "@/lib/channel-links";
 
 const stay = (uid: string, checkIn: string, checkOut: string, code: string | null = "VF-A") => ({
   externalUid: `${uid}|${checkIn}|${checkOut}`,
@@ -44,4 +44,14 @@ describe("goneKind", () => {
     expect(goneKind(stay("abc", "2026-12-20", "2026-12-23"), [{ uid: "otro", checkIn: "2026-12-21", checkOut: "2026-12-23" }], TODAY).kind).toBe("missing"));
   it("sin el UID: Booking ya no la publica", () =>
     expect(goneKind(s, [{ uid: "otro", checkIn: "2026-12-11", checkOut: "2026-12-13" }], TODAY)).toEqual({ kind: "missing" }));
+});
+
+describe("trimmedFrom", () => {
+  const s = stay("abc", "2026-12-11", "2026-12-13", null);
+  it("la noche recortada de una estadía en curso es la misma estadía", () =>
+    expect(trimmedFrom({ uid: "otro", checkIn: "2026-12-12", checkOut: "2026-12-13" }, [s], "2026-12-12")).toBe(s));
+  it("otra salida no es un recorte", () =>
+    expect(trimmedFrom({ uid: "otro", checkIn: "2026-12-12", checkOut: "2026-12-14" }, [s], "2026-12-12")).toBeUndefined());
+  it("una entrada que aún no llega no es un recorte", () =>
+    expect(trimmedFrom({ uid: "otro", checkIn: "2026-12-12", checkOut: "2026-12-13" }, [s], "2026-12-11")).toBeUndefined());
 });

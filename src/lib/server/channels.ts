@@ -1,6 +1,6 @@
 import "server-only";
 import { BLOCKING_STATUSES } from "@/lib/booking";
-import { goneKind, linkFor } from "@/lib/channel-links";
+import { goneKind, linkFor, trimmedFrom } from "@/lib/channel-links";
 import { config } from "@/lib/config";
 import { addDays, fmtDate, nightsBetween, todayISO } from "@/lib/format";
 import { buildIcs, parseIcs, type IcsEvent } from "@/lib/server/ical";
@@ -145,8 +145,29 @@ async function panelBusy(sb: Db, cal: CalendarRow, first: string, last: string) 
 async function applyStays(sb: Db, cal: CalendarRow, events: IcsEvent[], label: string, result: ChannelSyncResult) {
   const today = todayISO();
   const { data: existing } = await sb.from("channel_stays").select("*").eq("calendar_id", cal.id).throwOnError();
-  const byKey = new Map<string, StayRow>(existing.map((s) => [s.external_uid, s]));
   const incoming = new Map(events.map((e) => [keyOf(e), e]));
+  // Booking recorta cada día las noches que ya pasaron de una estadía en curso (y le cambia el UID): la estadía guardada
+  // conserva su entrada original y su enlace, y solo toma la clave nueva. Así el calendario la sigue mostrando completa.
+  const keys = new Set(existing.map((s) => s.external_uid));
+  const adopt = (s: StayRow) => !s.removed_at && !incoming.has(s.external_uid);
+  for (const [k, e] of incoming) {
+    if (keys.has(k)) continue;
+    const s = trimmedFrom(
+      e,
+      existing
+        .filter(adopt)
+        .map((x) => ({ ...x, externalUid: x.external_uid, checkIn: x.check_in, checkOut: x.check_out, reservationCode: x.reservation_code })),
+      today,
+    );
+    if (!s) continue;
+    await sb.from("channel_stays").update({ external_uid: k }).eq("id", s.id).throwOnError();
+    const row = existing.find((x) => x.id === s.id)!;
+    keys.delete(row.external_uid);
+    row.external_uid = k;
+    keys.add(k);
+    incoming.set(k, { ...e, checkIn: row.check_in, summary: row.summary });
+  }
+  const byKey = new Map<string, StayRow>(existing.map((s) => [s.external_uid, s]));
 
   const fresh = [...incoming].filter(([k]) => {
     const prev = byKey.get(k);
