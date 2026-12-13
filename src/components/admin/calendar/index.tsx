@@ -14,7 +14,8 @@ import {
   PlusIcon,
   WalletIcon,
 } from "@/components/ui/icons";
-import { BLOCKING_STATUSES } from "@/lib/booking";
+import { bookingOnlyStays } from "@/lib/booking";
+import { occupancyOf } from "@/lib/occupancy";
 import { awaitingDeposit } from "@/lib/admin-metrics";
 import { MONTHS, MS, addDays, fmtDate, fmtFullDate, isISO, monthStart, parseISO, plural } from "@/lib/format";
 import { Combobox } from "@/components/ui/combobox";
@@ -30,14 +31,12 @@ import {
   type CalView,
   MONTH_TIMELINE_MIN,
   autoView,
-  blocks,
   lastOfMonth,
   fridayOf,
   mondayOf,
   monthOptions,
   occupies,
   units,
-  useCalBlocks,
   useWidth,
 } from "@/components/admin/calendar/shared";
 import { Timeline } from "@/components/admin/calendar/timeline";
@@ -46,7 +45,6 @@ import { DayAgenda } from "@/components/admin/calendar/day-agenda";
 
 export function CalendarView() {
   const { data, today } = useAdmin();
-  const calBlocks = useCalBlocks();
   const [wrap, width] = useWidth();
   const pref = usePref(PREF.calendarView, "auto");
   const [viewParam, setViewParam] = useParam<CalView | "">("vista", "");
@@ -119,23 +117,23 @@ export function CalendarView() {
           : fmtFullDate(anchor)
         : range(from, to);
 
-  // Resumen del periodo visible.
+  // Resumen del periodo visible: llegadas y salidas (también las de Booking sin datos) y ocupación con la misma regla del
+  // inicio (lib/occupancy.ts).
   const inView = data.reservations.filter((r) => rows.some((u) => occupies(r, u)) && r.checkIn <= to && r.checkOut > from);
-  const arrivals = inView.filter((r) => r.checkIn >= from && r.checkIn <= to).length;
-  const departures = inView.filter((r) => r.checkOut >= from && r.checkOut <= to).length;
+  const bookingInView = bookingOnlyStays(data.channelStays ?? []).filter(
+    (s) => rows.some((u) => u.cabin.id === s.cabinTypeId && u.unit === s.unit) && s.checkIn <= to && s.checkOut > from,
+  );
+  const arrivals = [...inView, ...bookingInView].filter((r) => r.checkIn >= from && r.checkIn <= to).length;
+  const departures = [...inView, ...bookingInView].filter((r) => r.checkOut >= from && r.checkOut <= to).length;
   // Sin abono: las que esperan el abono, retenidas o ya confirmadas (las de la web nacen confirmadas).
   const unpaid = inView.filter((r) => r.status === "pending_deposit" || awaitingDeposit(r)).length;
-  let busyNights = 0;
-  let blockedNights = 0;
-  for (const d of days)
-    for (const u of rows) {
-      const b = calBlocks.find((x) => blocks(x, u) && x.from <= d && d <= x.to);
-      if (data.reservations.some((r) => occupies(r, u) && BLOCKING_STATUSES.concat(["completed"]).includes(r.status) && r.checkIn <= d && d < r.checkOut))
-        busyNights++;
-      else if (b) blockedNights++;
-    }
-  const capacity = rows.length * days.length - blockedNights;
-  const occupancy = capacity ? Math.round((busyNights / capacity) * 100) : 0;
+  const occ = occupancyOf(
+    data,
+    rows.map((u) => ({ cabinTypeId: u.cabin.id, unit: u.unit })),
+    days,
+  );
+  const occupancy = occ.pc;
+  const blockedNights = occ.blocked;
 
   const cabinOptions = [
     { value: "", label: "Todas las cabañas" },
@@ -238,7 +236,7 @@ export function CalendarView() {
               <Chip label={view === "dia" ? "Llegan" : "Llegadas"} value={arrivals} icon={<LoginIcon size={13} />} />
               <Chip label={view === "dia" ? "Salen" : "Salidas"} value={departures} icon={<LogoutIcon size={13} />} />
               <Chip label="Por cobrar" value={unpaid} icon={<WalletIcon size={13} />} tone={unpaid ? "warning" : undefined} />
-              <Chip label="Noches libres" value={Math.max(0, capacity - busyNights)} icon={<MoonIcon size={13} />} />
+              <Chip label="Noches libres" value={occ.free} icon={<MoonIcon size={13} />} />
               {blockedNights > 0 && <Chip label="Bloqueadas" value={blockedNights} icon={<BanIcon size={13} />} />}
             </ul>
             {splitMonth && <HalfSwitch days={days} active={half} onChange={setHalf} />}
