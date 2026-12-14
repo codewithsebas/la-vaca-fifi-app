@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookingIcon, CalendarIcon, CheckIcon, CloseIcon, ExternalLinkIcon, MailIcon, PhoneIcon, UserIcon } from "@/components/ui/icons";
 import { Combobox } from "@/components/ui/combobox";
-import { bookingGone, busyBlocks, findUnit, isFromBooking, staysWithoutData, unitFree, unitLabel, type Occupancy } from "@/lib/booking";
+import { bookingGone, bookingOnlyStays, busyBlocks, findUnit, isFromBooking, staysWithoutData, unitFree, unitLabel, type Occupancy } from "@/lib/booking";
 import { api } from "@/lib/client/api";
 import { can, isAdminRole } from "@/lib/permissions";
 import { addDays, cop, fmtDate, nightsBetween, plural, timeAgo } from "@/lib/format";
@@ -20,6 +20,7 @@ import { useAdmin } from "@/components/admin/context";
 import { useSyncStatus } from "@/components/admin/sync";
 import { BookingCalendars } from "@/components/admin/booking-calendars";
 import { BookingAlerts } from "@/components/admin/booking-alerts";
+import { BookingReviewCard, BookingUnverifiedCard } from "@/components/admin/booking-review";
 import { MODULES, paths } from "@/components/admin/routes";
 import { Badge, Button, Callout, Card, CardHeader, EmptyState, ErrorState, Field, PageHeader, Skeleton, StatCard, type Tone } from "@/components/admin/ui";
 
@@ -75,7 +76,11 @@ export function BookingView() {
 
       <BookingAlerts />
 
+      <BookingReviewCard />
+
       <BookingGoneCard />
+
+      <BookingUnverifiedCard />
 
       {isAdminRole(data.me.role) && <BookingCalendars offline={offline} />}
 
@@ -362,8 +367,9 @@ function BookingFigures({ inbox }: { inbox: BookingInboxItem[] | null }) {
     // Por llegar: reservas de Booking que aún no salen, correos por asignar y noches del calendario sin reserva.
     const resUpcoming = res.filter((r) => r.checkOut > today && ACTIVE.includes(r.status));
     const inboxUpcoming = (inbox ?? []).filter((i) => i.status === "pending" && i.checkOut > today);
-    const stays = data.channelStays.filter((s) => !s.echo);
-    const staysUpcoming = stays.filter((s) => !s.removedAt && !s.reservationCode && s.checkOut > today);
+    // Sin los cierres largos del extranet: no son estadías.
+    const stays = data.channelStays.filter((s) => !s.echo && nightsBetween(s.checkIn, s.checkOut) <= 30);
+    const staysUpcoming = bookingOnlyStays(stays).filter((s) => s.checkOut > today);
     const nightsFrom = (ci: string, co: string) => nightsBetween(ci < today ? today : ci, co);
     const upcomingNights =
       resUpcoming.reduce((n, r) => n + nightsFrom(r.checkIn, r.checkOut), 0) +
@@ -375,7 +381,8 @@ function BookingFigures({ inbox }: { inbox: BookingInboxItem[] | null }) {
     const since = addDays(today, -30);
     const cancelled =
       (inbox ?? []).filter((i) => i.status === "cancelled" && i.lastEmailAt.slice(0, 10) >= since).length +
-      stays.filter((s) => s.removedAt && s.removedAt.slice(0, 10) >= since).length;
+      // Las que Booking solo unió, partió o escondió no son cancelaciones.
+      stays.filter((s) => s.removedAt && s.removedAt.slice(0, 10) >= since && s.reviewKind === "vanished").length;
     return {
       upcoming: resUpcoming.length + inboxUpcoming.length + staysUpcoming.length,
       upcomingNights,

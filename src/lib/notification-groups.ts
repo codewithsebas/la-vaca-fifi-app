@@ -32,6 +32,7 @@ export const NOTIFICATION_GROUPS: { id: NotificationGroup; label: string; descri
       "channel_conflict",
       "channel_moved",
       "channel_cancelled",
+      "channel_review",
       "channel_sync_failed",
     ],
   },

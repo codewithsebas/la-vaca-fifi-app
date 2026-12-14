@@ -72,8 +72,9 @@ export function parseIcs(text: string): IcsEvent[] {
       if (p && ["UID", "DTSTART", "DTEND", "SUMMARY", "STATUS"].includes(p.name)) ev[p.name] = p.value.trim();
     }
   }
-  // Un UID repetido (eventos recurrentes o calendarios mal formados): gana el último.
-  return [...new Map(out.map((e) => [e.uid, e])).values()];
+  // Un mismo UID con fechas distintas son estadías distintas (la clave de cada una lleva sus fechas): solo se quitan las
+  // repetidas exactas.
+  return [...new Map(out.map((e) => [`${e.uid}|${e.checkIn}|${e.checkOut}`, e])).values()];
 }
 
 // Líneas de máximo 75 octetos (RFC 5545 §3.1): las largas siguen en la siguiente línea con un espacio al inicio.

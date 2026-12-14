@@ -443,6 +443,7 @@ export type Database = {
           label: string
           last_error: string
           last_event_count: number
+          last_events_key: string | null
           last_fetched_at: string | null
           last_status: string | null
           last_synced_at: string | null
@@ -460,6 +461,7 @@ export type Database = {
           label?: string
           last_error?: string
           last_event_count?: number
+          last_events_key?: string | null
           last_fetched_at?: string | null
           last_status?: string | null
           last_synced_at?: string | null
@@ -476,6 +478,7 @@ export type Database = {
           label?: string
           last_error?: string
           last_event_count?: number
+          last_events_key?: string | null
           last_fetched_at?: string | null
           last_status?: string | null
           last_synced_at?: string | null
@@ -505,6 +508,9 @@ export type Database = {
           id: string
           removed_at: string | null
           reservation_code: string | null
+          review_kind: string | null
+          review_note: string
+          reviewed_at: string | null
           summary: string
           unit: number
         }
@@ -520,6 +526,9 @@ export type Database = {
           id?: string
           removed_at?: string | null
           reservation_code?: string | null
+          review_kind?: string | null
+          review_note?: string
+          reviewed_at?: string | null
           summary?: string
           unit: number
         }
@@ -534,6 +543,9 @@ export type Database = {
           id?: string
           removed_at?: string | null
           reservation_code?: string | null
+          review_kind?: string | null
+          review_note?: string
+          reviewed_at?: string | null
           summary?: string
           unit?: number
         }
@@ -558,6 +570,60 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "reservations"
             referencedColumns: ["code"]
+          },
+        ]
+      }
+      channel_sync_runs: {
+        Row: {
+          added: number
+          calendar_id: string
+          discarded: number
+          error: string
+          events: NonNullable<Json>
+          id: number
+          linked: number
+          ok: boolean
+          ran_at: string
+          received: number
+          removed: number
+          reviews: number
+        }
+        ComputedFields: never
+        Insert: {
+          added?: number
+          calendar_id: string
+          discarded?: number
+          error?: string
+          events?: NonNullable<Json>
+          id?: never
+          linked?: number
+          ok: boolean
+          ran_at?: string
+          received?: number
+          removed?: number
+          reviews?: number
+        }
+        Update: {
+          added?: number
+          calendar_id?: string
+          discarded?: number
+          error?: string
+          events?: NonNullable<Json>
+          id?: never
+          linked?: number
+          ok?: boolean
+          ran_at?: string
+          received?: number
+          removed?: number
+          reviews?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "channel_sync_runs_calendar_id_fkey"
+            columns: ["calendar_id"]
+            isOneToOne: false
+            referencedRelation: "channel_calendars"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1541,6 +1607,10 @@ export type Database = {
           p_shift: number
         }
         Returns: number[]
+      }
+      purge_channel_sync_runs: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       purge_sync_log: { Args: Record<PropertyKey, never>; Returns: undefined }
       register_manual_payment: {

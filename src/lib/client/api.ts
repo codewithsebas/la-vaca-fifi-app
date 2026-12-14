@@ -30,6 +30,7 @@ import type {
   ChannelStay,
   ChannelStayCompletion,
   ChannelSyncResult,
+  ChannelSyncRun,
   ClientProfile,
   ClientProfileInput,
   EmailRecord,
@@ -68,7 +69,7 @@ export type ApiError = { error: string; fields?: FieldErrors };
 export type PushDevice = { groups: NotificationGroup[]; device: string; lastSuccessAt: string | null };
 
 // Calendarios de Booking.com y sus noches (con el resultado de la lectura, si se leyó en esa solicitud).
-export type Channels = { calendars: ChannelCalendar[]; stays: ChannelStay[]; results?: ChannelSyncResult[] };
+export type Channels = { calendars: ChannelCalendar[]; stays: ChannelStay[]; runs?: ChannelSyncRun[]; results?: ChannelSyncResult[] };
 
 export const api = {
   cabinTypes: () => request<CabinType[]>("GET", "/cabin-types"),
@@ -212,6 +213,7 @@ export const api = {
       pending: () => request<BookingPending[]>("GET", "/admin/channels/pending"),
       setUrl: (id: string, importUrl: string | null) => request<Channels | ApiError>("PATCH", "/admin/channels", { body: { id, importUrl } }),
       sync: (id?: string) => request<Channels | ApiError>("POST", "/admin/channels", { body: { id } }),
+      review: (stayId: string) => request<ChannelStay | ApiError>("POST", "/admin/channels/review", { body: { stayId } }),
       // Depende de lo que Booking tenga ahora: siempre con conexión.
       completeStay: (b: ChannelStayCompletion) =>
         onlineOnly(() => request<Reservation | ValidationError | ApiError>("POST", "/admin/channels/complete", { body: b })),

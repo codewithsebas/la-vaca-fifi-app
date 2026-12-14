@@ -1395,8 +1395,9 @@ async function handle(method: string, path: string, opts: MockRequest): Promise<
           }),
         ),
       stays: [],
+      runs: [],
     });
-    const result = (id: string) => ({ calendarId: id, ok: true, events: 0, added: 0, removed: 0, conflicts: [], cancelled: [] });
+    const result = (id: string) => ({ calendarId: id, ok: true, events: 0, added: 0, removed: 0, linked: 0, reviews: 0, conflicts: [], cancelled: [] });
     if (method === "GET") return ok(list());
     if (method === "PATCH") {
       const b = (opts.body ?? {}) as { id?: string; importUrl?: string | null };

@@ -209,11 +209,12 @@ const KIND: Record<NotificationKind, { icon: typeof BellIcon; tone: string; grou
   channel_conflict: { icon: AlertIcon, tone: "bg-error-soft text-error", group: "cambios" },
   channel_moved: { icon: AlertIcon, tone: "bg-warning-soft text-warning", group: "cambios" },
   channel_cancelled: { icon: AlertIcon, tone: "bg-error-soft text-error", group: "cambios" },
+  channel_review: { icon: AlertIcon, tone: "bg-warning-soft text-warning", group: "cambios" },
   channel_sync_failed: { icon: AlertIcon, tone: "bg-warning-soft text-warning", group: "cambios" },
   reservation_moved: { icon: ClockIcon, tone: "bg-warning-soft text-warning", group: "cambios" },
 };
-// Los avisos de Booking sin reserva (aún por asignar) llevan a la bandeja de Booking.
-const toBooking = (n: AdminNotification) => !n.reservationCode && n.kind.startsWith("booking_");
+// Los avisos de Booking sin reserva (por asignar o por revisar en el extranet) llevan a la página de Booking.
+const toBooking = (n: AdminNotification) => !n.reservationCode && (n.kind.startsWith("booking_") || n.kind === "channel_review");
 // Un tipo que ya no existe (avisos antiguos de pagos en línea o de Booking.com) se muestra como aviso general,
 // en el mismo grupo que le dan las notificaciones push.
 const OTHER = { icon: BellIcon, tone: "bg-panel text-ink-muted", group: groupOf("") };

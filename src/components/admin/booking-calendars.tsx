@@ -8,7 +8,7 @@ import { RefreshIcon } from "@/components/ui/icons";
 import { useSyncStatus } from "@/components/admin/sync";
 import { api, type Channels } from "@/lib/client/api";
 import { fmtDate, plural, timeAgo, todayISO } from "@/lib/format";
-import type { ChannelCalendar, ChannelStay } from "@/lib/types";
+import type { ChannelCalendar, ChannelStay, ChannelSyncRun } from "@/lib/types";
 import { useAdmin } from "@/components/admin/context";
 import { adminInput } from "@/components/admin/shared";
 import { Badge, Button, Card, CardHeader, CopyButton, ErrorState, Field, IconButton, Skeleton } from "@/components/admin/ui";
@@ -169,7 +169,39 @@ export function BookingCalendars({ offline }: { offline: boolean }) {
           ))}
         </ul>
       )}
+      {!!state?.runs?.length && <RunHistory runs={state.runs} calendars={state.calendars} />}
     </Card>
+  );
+}
+
+// Qué trajo cada lectura: solo las que cambiaron algo, fallaron o se recuperaron. Las demás se ven en «Leído hace…».
+function RunHistory({ runs, calendars }: { runs: ChannelSyncRun[]; calendars: ChannelCalendar[] }) {
+  const { now } = useAdmin();
+  const labelOf = new Map(calendars.map((c) => [c.id, c.label]));
+  return (
+    <details className="text-[13px]">
+      <summary className="cursor-pointer font-semibold text-ink">Historial de lecturas con novedades</summary>
+      <ul className="mt-2 divide-y divide-line">
+        {runs.map((r) => {
+          const parts = [
+            r.added && plural(r.added, "nueva", "nuevas"),
+            r.removed && plural(r.removed, "quitada", "quitadas"),
+            r.linked && plural(r.linked, "enlazada", "enlazadas"),
+            r.reviews && `${r.reviews} por revisar`,
+            r.discarded && `${r.discarded} fuera de rango`,
+          ].filter(Boolean);
+          return (
+            <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2">
+              <span className="font-semibold text-ink">{labelOf.get(r.calendarId) ?? "Calendario"}</span>
+              <span className={`flex-1 basis-56 ${r.ok ? "text-ink-muted" : "text-error"}`}>
+                {r.ok ? [plural(r.received, "evento recibido", "eventos recibidos"), ...parts].join(" · ") : `Falló: ${r.error}`}
+              </span>
+              <span className="text-ink-muted">{timeAgo(r.at, now)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
   );
 }
 

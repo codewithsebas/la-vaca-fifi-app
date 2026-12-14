@@ -4,7 +4,7 @@
 // cambió— y los inicios de sesión. Los filtros van en la URL; la paginación la hace el servidor (api/admin/activity).
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { AlertIcon, LoginIcon, LogoutIcon, PencilIcon, PlusIcon, RefreshIcon, ShieldIcon, TrashIcon, UserIcon } from "@/components/ui/icons";
+import { AlertIcon, LoginIcon, LogoutIcon, PencilIcon, PlusIcon, RefreshIcon, ShieldIcon, TrashIcon, UserIcon, CheckIcon } from "@/components/ui/icons";
 import { Combobox } from "@/components/ui/combobox";
 import { api } from "@/lib/client/api";
 import { addDays, dateOf, fmtClock, fmtFullDate, isISO, plural, timeAgo } from "@/lib/format";
@@ -116,6 +116,7 @@ function verbOf(e: ActivityEntry): { text: string; tone: Tone; icon: typeof Plus
   if (e.entity === "reservations" && to("status") === "cancelled") return { text: "Canceló", tone: "danger", icon: TrashIcon };
   if (e.entity === "channel_calendars" && e.changes && "import_url" in e.changes && to("import_url") === null)
     return { text: "Desconectó", tone: "warning", icon: TrashIcon };
+  if (e.entity === "channel_stays" && to("reviewed_at")) return { text: "Revisó", tone: "success", icon: CheckIcon };
   if (e.entity === "channel_stays" && to("reservation_code")) return { text: "Completó", tone: "success", icon: PencilIcon };
   if (to("activa") === false || to("active") === false) return { text: "Desactivó", tone: "warning", icon: PencilIcon };
   if (to("activa") === true || to("active") === true) return { text: "Activó", tone: "success", icon: PencilIcon };
