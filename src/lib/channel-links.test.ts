@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { expandParts, goneKind, linkFor, trimmedFrom, uidOf, withinStay } from "@/lib/channel-links";
+import {
+  addedNights,
+  expandParts,
+  goneKind,
+  linkFor,
+  lostNights,
+  ownedByBooking,
+  reservationOf,
+  subtractNights,
+  trimmedFrom,
+  uidOf,
+  withinStay,
+} from "@/lib/channel-links";
 
 const stay = (uid: string, checkIn: string, checkOut: string, code: string | null = "VF-A") => ({
   externalUid: `${uid}|${checkIn}|${checkOut}`,
@@ -69,11 +81,21 @@ describe("expandParts: estadías que Booking une y el equipo dividió", () => {
   const A = part("2026-12-30", "2027-01-01", "VF-A");
   const B = part("2027-01-01", "2027-01-02", null);
 
-  it("sin partes guardadas no cambia nada", () => {
-    const plain = { ...A, externalUid: "abc|2026-12-30|2027-01-01" };
+  it("sin partes ni reservas enlazadas no cambia nada", () => {
+    const plain = { ...A, externalUid: "abc|2026-12-30|2027-01-01", reservationCode: null };
     const events = [ev("abc", "2026-12-30", "2027-01-02")];
     expect(expandParts(events, [plain], T)).toBe(events);
   });
+  it("una estadía enlazada conserva sus noches y las que Booking le suma llegan aparte, también antes de la entrada", () => {
+    const plain = { ...A, externalUid: "abc|2026-12-30|2027-01-01" };
+    const keys = (e: ReturnType<typeof ev>[]) => e.map((x) => `${x.uid}|${x.checkIn}|${x.checkOut}`);
+    expect(keys(expandParts([ev("abc", "2026-12-30", "2027-01-02")], [plain], T))).toEqual([plain.externalUid, "abc#2027-01-01|2027-01-01|2027-01-02"]);
+    expect(keys(expandParts([ev("xyz", "2026-12-29", "2027-01-01")], [plain], T))).toEqual(["xyz#2026-12-29|2026-12-29|2026-12-30", plain.externalUid]);
+  });
+  it("una estadía enlazada que Booking acorta no se conserva entera", () =>
+    expect(expandParts([ev("abc", "2026-12-30", "2026-12-31")], [{ ...A, externalUid: "abc|2026-12-30|2027-01-01" }], T)).toEqual([
+      ev("abc", "2026-12-30", "2026-12-31"),
+    ]));
   it("la estadía unida se compara con sus partes, con la misma clave", () => {
     const out = expandParts([ev("abc", "2026-12-30", "2027-01-02"), ev("otro", "2027-01-05", "2027-01-06")], [A, B], T);
     expect(out).toEqual([
@@ -120,5 +142,55 @@ describe("withinStay", () => {
     expect(withinStay(s, "2026-12-29", "2027-01-01")).toBe(false);
     expect(withinStay(s, "2026-12-30", "2027-01-03")).toBe(false);
     expect(withinStay(s, "2026-12-31", "2026-12-31")).toBe(false);
+  });
+});
+
+const nights = (checkIn: string, checkOut: string) => ({ checkIn, checkOut });
+
+describe("noches perdidas y sumadas", () => {
+  const T = "2026-12-03";
+  it("subtractNights devuelve los huecos", () =>
+    expect(
+      subtractNights({ from: "2026-12-01", to: "2026-12-10" }, [
+        { from: "2026-12-07", to: "2026-12-20" },
+        { from: "2026-12-02", to: "2026-12-04" },
+      ]),
+    ).toEqual([
+      { from: "2026-12-01", to: "2026-12-02" },
+      { from: "2026-12-04", to: "2026-12-07" },
+    ]));
+  it("una estadía que Booking quitó del todo se pierde entera", () =>
+    expect(lostNights(nights("2026-12-26", "2026-12-27"), [nights("2026-12-28", "2026-12-30")], T)).toEqual([{ from: "2026-12-26", to: "2026-12-27" }]));
+  it("si Booking la unió con otra, no se pierde nada", () =>
+    expect(lostNights(nights("2026-12-27", "2026-12-28"), [nights("2026-12-27", "2026-12-29")], T)).toEqual([]));
+  it("si Booking la acortó, se pierden solo las noches que faltan, y las pasadas no cuentan", () => {
+    expect(lostNights(nights("2027-01-05", "2027-01-11"), [nights("2027-01-08", "2027-01-11")], T)).toEqual([{ from: "2027-01-05", to: "2027-01-08" }]);
+    expect(lostNights(nights("2026-12-01", "2026-12-04"), [], T)).toEqual([{ from: "2026-12-03", to: "2026-12-04" }]);
+  });
+  it("addedNights dice qué noches se sumaron por cualquiera de los dos lados", () => {
+    expect(addedNights(nights("2026-12-30", "2027-01-02"), [nights("2026-12-30", "2027-01-01")], T)).toEqual([{ from: "2027-01-01", to: "2027-01-02" }]);
+    expect(addedNights(nights("2027-01-07", "2027-01-11"), [nights("2027-01-08", "2027-01-11")], T)).toEqual([{ from: "2027-01-07", to: "2027-01-08" }]);
+    expect(addedNights(nights("2027-01-07", "2027-01-11"), [], T)).toEqual([]);
+    expect(addedNights(nights("2027-01-08", "2027-01-11"), [nights("2027-01-05", "2027-01-11")], T)).toEqual([]);
+  });
+});
+
+describe("ownedByBooking: lo que el panel no le cierra a Booking", () => {
+  const r = { code: "VF-X", ...nights("2026-12-12", "2026-12-14"), createdAt: "2026-12-12T23:53:00Z" };
+  const s = { ...nights("2026-12-12", "2026-12-14"), reservationCode: null, removedAt: null as string | null };
+  it("las enlazadas y las que Booking publica con las mismas fechas", () => {
+    expect([...ownedByBooking([{ ...s, reservationCode: "VF-A" }], [])]).toEqual(["VF-A"]);
+    expect([...ownedByBooking([s], [r])]).toEqual(["VF-X"]);
+  });
+  it("las que Booking escondió cuando el panel ya las tenía", () =>
+    expect([...ownedByBooking([{ ...s, removedAt: "2026-12-13T00:00:00Z" }], [r])]).toEqual(["VF-X"]));
+  it("sin prueba se siguen cerrando: otras fechas, o quitada antes de que existiera la reserva", () => {
+    expect(ownedByBooking([{ ...s, removedAt: "2026-12-01T00:00:00Z" }], [r]).size).toBe(0);
+    expect(ownedByBooking([{ ...s, checkOut: "2026-12-13" }], [r]).size).toBe(0);
+    expect(ownedByBooking([], [r]).size).toBe(0);
+  });
+  it("reservationOf exige las mismas fechas", () => {
+    expect(reservationOf(s, [r])?.code).toBe("VF-X");
+    expect(reservationOf(nights("2026-12-12", "2026-12-13"), [r])).toBeUndefined();
   });
 });

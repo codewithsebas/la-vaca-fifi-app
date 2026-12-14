@@ -156,6 +156,9 @@ export function channelStayOf(s: Tables<"channel_stays">): ChannelStay {
     firstSeenAt: s.first_seen_at,
     removedAt: s.removed_at,
     reservationCode: s.reservation_code,
+    reviewKind: (s.review_kind as ChannelStay["reviewKind"]) ?? null,
+    reviewNote: s.review_note ?? "",
+    reviewedAt: s.reviewed_at ?? null,
   };
 }
 

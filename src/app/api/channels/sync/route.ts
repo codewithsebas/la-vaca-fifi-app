@@ -11,8 +11,8 @@ export function POST() {
       console.error("Calendarios de Booking:", e);
       return [];
     });
-    // Posibles sobreventas, reservas que Booking canceló o calendarios que dejaron de leerse: salen como notificación push.
-    if (results.some((r) => r.conflicts.length || r.cancelled.length || !r.ok)) await dispatchPush();
+    // Posibles sobreventas, estadías por revisar, reservas enlazadas o calendarios que dejaron de leerse: salen como push.
+    if (results.some((r) => r.conflicts.length || r.added || r.removed || r.linked || !r.ok)) await dispatchPush();
   });
   return Response.json({ ok: true }, { status: 202, headers: { "Cache-Control": "no-store" } });
 }

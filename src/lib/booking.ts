@@ -611,6 +611,26 @@ export const bookingGone = (reservations: Reservation[], stays: ChannelStay[], t
     })
     .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
 
+// Estadías de Booking que alguien debe mirar en el extranet (channels.ts → review_kind): sin terminar, sin revisar y sin
+// reserva. Las que Booking escondió o publica sobre algo del panel van primero: pueden ser huéspedes que el panel no tiene.
+export const staysToReview = (stays: ChannelStay[], today: string) =>
+  stays
+    .filter((s) => s.reviewKind && !s.reviewedAt && !s.reservationCode && s.checkOut > today)
+    .sort(
+      (a, b) =>
+        Number(b.reviewKind === "hidden" || b.reviewKind === "overlap") - Number(a.reviewKind === "hidden" || a.reviewKind === "overlap") ||
+        a.checkIn.localeCompare(b.checkIn),
+    );
+
+// Reservas de Booking del panel sin ninguna estadía del calendario enlazada (las de Ayenda, las creadas a mano o las que se
+// movieron): Booking no las muestra, así que el panel no sabría si se cancelan.
+export const bookingUnverified = (reservations: Reservation[], stays: ChannelStay[], today: string) => {
+  const linked = new Set(stays.flatMap((s) => s.reservationCode ?? []));
+  return reservations
+    .filter((r) => isFromBooking(r) && ["pending_deposit", "confirmed", "rescheduled"].includes(r.status) && r.checkOut > today && !linked.has(r.code))
+    .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+};
+
 // Datos para completar una noche de Booking: nombre y celular obligatorios; documento y correo, si los hay.
 export function validateStayCompletion(b: ChannelStayCompletion, type: Pick<CabinType, "maxPersonas"> | undefined): FieldErrors {
   const g = b.guest ?? ({} as ChannelStayCompletion["guest"]);

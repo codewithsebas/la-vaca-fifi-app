@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { calendarOf, syncCalendars, validImportUrl } from "@/lib/server/channels";
+import { calendarOf, recentRuns, syncCalendars, validImportUrl } from "@/lib/server/channels";
 import { channelStayOf, isMissingTable } from "@/lib/server/db";
 import { logActivity } from "@/lib/server/activity";
 import { fail, json, readJson, requireAdmin, route } from "@/lib/server/http";
@@ -8,15 +8,16 @@ import { createActorClient, createServiceClient } from "@/lib/supabase/server";
 import { addDays, todayISO } from "@/lib/format";
 
 // Calendarios de Booking.com, uno por cabaña (solo administradores: el enlace de Booking es secreto).
-// GET → calendarios y sus noches de Booking.
+// GET → calendarios, sus noches de Booking y las últimas lecturas con novedades.
 // PATCH { id, importUrl } → guarda (o quita, con null) el enlace de exportación de Booking y lo lee enseguida.
 // POST { id? } → lee ahora uno o todos.
 
 async function load(base: string) {
   const sb = createServiceClient();
-  const [c, s] = await Promise.all([
+  const [c, s, runs] = await Promise.all([
     sb.from("channel_calendars").select("*"),
     sb.from("channel_stays").select("*").gte("check_out", addDays(todayISO(), -400)).order("check_in"),
+    recentRuns(),
   ]);
   const error = c.error ?? s.error;
   if (error) {
@@ -25,7 +26,7 @@ async function load(base: string) {
   }
   const num = (label: string) => Number(label.replace(/\D/g, "")) || 0;
   const calendars = c.data!.map((x) => calendarOf(x, base)).sort((a, b) => num(a.label) - num(b.label) || a.label.localeCompare(b.label));
-  return { calendars, stays: s.data!.map(channelStayOf) };
+  return { calendars, stays: s.data!.map(channelStayOf), runs };
 }
 
 export const GET = route(async (req: NextRequest) => {

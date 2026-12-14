@@ -301,6 +301,7 @@ export type NotificationKind =
   | "booking_failed"
   | "channel_conflict"
   | "channel_moved" // cambió en el panel una reserva enlazada: falta hacer lo mismo en el extranet
+  | "channel_review" // algo de Booking que hay que mirar en el extranet
   | "channel_cancelled" // Booking ya no tiene una noche enlazada a una reserva
   | "channel_sync_failed"
   | "reservation_moved"; // sin abono: otra reserva pagó sus fechas y se corrió a las próximas libres
@@ -405,7 +406,14 @@ export type ChannelStay = {
   firstSeenAt: string;
   removedAt: string | null;
   reservationCode: string | null; // ya tiene los datos del huésped: es esa reserva la que ocupa la cabaña
+  // Por qué hay que mirarla en el extranet (channels.ts) y cuándo alguien lo hizo. Una copia sin conexión antigua no los trae.
+  reviewKind?: ChannelReview | null;
+  reviewNote?: string;
+  reviewedAt?: string | null;
 };
+// hidden: Booking la quitó y el panel cierra esas noches. vanished: la quitó y quedaron libres. grown: se le sumaron noches.
+// overlap: Booking la publica sobre algo que el panel ya tenía.
+export type ChannelReview = "hidden" | "vanished" | "grown" | "overlap";
 
 // Datos del huésped copiados del extranet para convertir una noche de Booking en una reserva del panel.
 export type ChannelStayCompletion = {
@@ -443,8 +451,25 @@ export type ChannelSyncResult = {
   events: number;
   added: number;
   removed: number;
+  linked: number; // estadías enlazadas solas a su reserva de Booking
+  reviews: number; // estadías que quedaron por revisar en el extranet
   conflicts: string[];
   cancelled: string[];
+};
+
+// Una lectura con novedades (channel_sync_runs). discarded: eventos fuera de las fechas que se guardan.
+export type ChannelSyncRun = {
+  id: number;
+  calendarId: string;
+  at: string;
+  ok: boolean;
+  error: string;
+  received: number;
+  discarded: number;
+  added: number;
+  removed: number;
+  linked: number;
+  reviews: number;
 };
 
 /* ───────────── Importación ───────────── */
