@@ -159,7 +159,7 @@ async function panelBusy(sb: Db, cal: CalendarRow, first: string, last: string) 
 async function unlinkedBookingReservations(sb: Db, cal: CalendarRow) {
   const { data: rs } = await sb
     .from("reservations")
-    .select("code, check_in, check_out, created_at")
+    .select("code, check_in, check_out")
     .eq("cabin_type_id", cal.cabin_type_id)
     .eq("unit", cal.unit)
     .eq("source", "import")
@@ -177,7 +177,7 @@ async function unlinkedBookingReservations(sb: Db, cal: CalendarRow) {
     )
     .throwOnError();
   const taken = new Set(linked.map((s) => s.reservation_code));
-  return rs.filter((r) => !taken.has(r.code)).map((r) => ({ code: r.code, checkIn: r.check_in, checkOut: r.check_out, createdAt: r.created_at }));
+  return rs.filter((r) => !taken.has(r.code)).map((r) => ({ code: r.code, checkIn: r.check_in, checkOut: r.check_out }));
 }
 
 type Busy = Awaited<ReturnType<typeof panelBusy>>[number];

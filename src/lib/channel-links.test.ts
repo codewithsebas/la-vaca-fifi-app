@@ -176,16 +176,17 @@ describe("noches perdidas y sumadas", () => {
 });
 
 describe("ownedByBooking: lo que el panel no le cierra a Booking", () => {
-  const r = { code: "VF-X", ...nights("2026-12-12", "2026-12-14"), createdAt: "2026-12-12T23:53:00Z" };
+  const r = { code: "VF-X", ...nights("2026-12-12", "2026-12-14") };
   const s = { ...nights("2026-12-12", "2026-12-14"), reservationCode: null, removedAt: null as string | null };
   it("las enlazadas y las que Booking publica con las mismas fechas", () => {
     expect([...ownedByBooking([{ ...s, reservationCode: "VF-A" }], [])]).toEqual(["VF-A"]);
     expect([...ownedByBooking([s], [r])]).toEqual(["VF-X"]);
   });
-  it("las que Booking escondió cuando el panel ya las tenía", () =>
-    expect([...ownedByBooking([{ ...s, removedAt: "2026-12-13T00:00:00Z" }], [r])]).toEqual(["VF-X"]));
-  it("sin prueba se siguen cerrando: otras fechas, o quitada antes de que existiera la reserva", () => {
-    expect(ownedByBooking([{ ...s, removedAt: "2026-12-01T00:00:00Z" }], [r]).size).toBe(0);
+  // VF-K23J3: Booking publicó 15 minutos esas fechas en la Cabaña 9 cuando la reserva aún estaba en otra; al moverla, el
+  // panel le abrió las noches a Booking.
+  it("una estadía sin enlace que Booking ya quitó no es prueba: se sigue cerrando", () =>
+    expect(ownedByBooking([{ ...s, removedAt: "2026-12-13T00:00:00Z" }], [r]).size).toBe(0));
+  it("sin prueba se siguen cerrando: otras fechas, o ninguna estadía", () => {
     expect(ownedByBooking([{ ...s, checkOut: "2026-12-13" }], [r]).size).toBe(0);
     expect(ownedByBooking([], [r]).size).toBe(0);
   });
