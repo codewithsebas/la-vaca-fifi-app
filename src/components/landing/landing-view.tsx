@@ -1,8 +1,9 @@
 import { personRatesText } from "@/lib/booking";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { BookingProvider, BookingWidget, CabinReserveButton } from "@/components/landing/booking-widget";
 import { CenteredAnchors } from "@/components/landing/centered-anchors";
-import { CopyButton } from "@/components/landing/copy-button";
+import { LocationDetails } from "@/components/landing/location";
 import { PhotoLightbox } from "@/components/landing/photo-lightbox";
 import { FaqSection, GallerySection, MenuSection, MurilloSection, NatureSection, SectionTitle as H2 } from "@/components/landing/sections";
 import { FifiHeader } from "@/components/landing/header";
@@ -11,13 +12,14 @@ import { StickyAside } from "@/components/landing/sticky-aside";
 import { Logo } from "@/components/brand/logo";
 import { PhotoSlot } from "@/components/site/photo-slot";
 import { SiteFooterView } from "@/components/site/footer-view";
-import { ConsentMap } from "@/components/site/consent-map";
+import { MoreLink } from "@/components/site/page-parts";
 import { CheckIcon, ChevronDownIcon, GridIcon, LoginIcon, LogoutIcon, PhoneIcon, PinIcon, WhatsAppFabIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { highlightIcon, serviceIconPath } from "@/lib/service-icons";
 import { config, type Cabin } from "@/lib/config";
 import { lines, type SiteConfig, type SiteService, type SiteTexts } from "@/lib/site";
 import type { SiteLists } from "@/lib/site-content";
-import { cop, dirHref, tel, wa } from "@/lib/format";
+import { PAGES, emptySections, explorePages } from "@/lib/site-pages";
+import { cop, tel, wa } from "@/lib/format";
 
 // La página de inicio, sin leer datos: la pinta app/page.tsx con lo publicado y app/vista-previa con el borrador del panel.
 // Cada zona editable lleva data-zone (lib/site-preview.ts): la vista previa la usa para ir a ella y para abrir su editor.
@@ -50,28 +52,6 @@ function mosaicOf(photos: Record<string, string>, cabins: Cabin[], gallery: stri
   ].filter((t) => t.src);
   const seen = new Set(pick.map((t) => t.src));
   return [...pick, ...gallery.filter((g) => !seen.has(g)).map((src) => ({ src }))].slice(0, 5);
-}
-
-// Waze (trazo simple, mismo estilo de los demás íconos).
-function WazeIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M7 17.2c-1.8-.2-3.4-.9-4.4-2.2 1.4-.7 2-1.9 2-3.5a7.5 7.5 0 0 1 15 0c0 3.4-3 5.5-6 6h-3.4" />
-      <circle cx="8.6" cy="19" r="1.6" />
-      <circle cx="15.6" cy="19" r="1.6" />
-      <path d="M9.5 10h.01M14.5 10h.01M10 13c1 .8 3 .8 4 0" />
-    </svg>
-  );
 }
 
 // Ícono de servicio (lib/service-icons.ts) a trazo.
@@ -184,17 +164,11 @@ export function LandingView({
   const mosaic = mosaicOf(photos, cabins, gallery, lines(texts.mosaic.labels));
   const highlights = lines(texts.stay.highlights);
   const half = Math.ceil(site.policies.length / 2);
+  const pages = explorePages(lists);
 
   return (
     <div id="top" className="site-ui @container relative overflow-x-clip text-on-light max-lg:pb-[76px]">
-      <FifiHeader
-        hidden={[
-          !lists.menuItems.length && "menu",
-          !lists.highlights.some((h) => h.section !== "natural") && "que-hacer-en-murillo",
-          !lists.gallery.length && "finca",
-          !lists.faqs.length && "preguntas",
-        ].filter((x) => x !== false)}
-      />
+      <FifiHeader pages={pages} hidden={emptySections(lists)} />
       <CenteredAnchors />
 
       <main className="gutter-1280">
@@ -415,6 +389,7 @@ export function LandingView({
                 ) : (
                   <p className="mt-6 font-bold">Muy pronto publicaremos las cabañas. Escríbenos por WhatsApp para reservar.</p>
                 )}
+                {cabins.length > 0 && <MoreLink page={PAGES.cabins}>Ver las cabañas en detalle</MoreLink>}
               </Block>
 
               {/* Servicios incluidos (los del panel). */}
@@ -460,9 +435,9 @@ export function LandingView({
                   ))}
                 </ul>
                 {lists.menuItems.length ? (
-                  <a href="#menu" className="btn btn-card mt-6 min-h-12 px-6 text-[.95rem]">
+                  <Link href={PAGES.menu.path} className="btn btn-card mt-6 min-h-12 px-6 text-[.95rem]">
                     Ver el menú
-                  </a>
+                  </Link>
                 ) : (
                   <a
                     href={wa(site.whatsapp, "Hola, quiero información del restaurante.")}
@@ -474,6 +449,7 @@ export function LandingView({
                     Pregunta por el menú del día
                   </a>
                 )}
+                <MoreLink page={PAGES.restaurant}>Conoce el restaurante y café</MoreLink>
               </Block>
             </div>
           </div>
@@ -488,48 +464,8 @@ export function LandingView({
         <section id="ubicacion" data-zone="ubicacion" aria-labelledby="ubicacion-title" className="scroll-mt-20 border-t border-(--line) py-12">
           <H2 id="ubicacion-title">Dónde vas a estar</H2>
           <p className={`mt-1.5 ${muted}`}>Vereda Pajonales · Murillo, Tolima</p>
-          {/* La entrada, en grande: es lo que el huésped busca al llegar. El nombre va sobre el cielo de la foto. */}
-          {photos.contact && (
-            <figure className="mt-6 flex flex-col gap-2.5">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-ui bg-card-muted md:aspect-[16/9]">
-                <div className="absolute inset-0 [&_img]:object-[50%_70%]">
-                  <PhotoSlot id="contact" src={photos.contact} sizes="(min-width: 1360px) 1280px, 100vw" zoom />
-                </div>
-                <div className="pointer-events-none absolute inset-x-0 top-0 z-2 bg-[linear-gradient(rgb(18_12_8/0.55),transparent)] px-[clamp(18px,4vw,48px)] pt-[clamp(16px,3.2vw,40px)] pb-[clamp(40px,8vw,110px)] text-white">
-                  <h3 className="font-wordmark text-[clamp(2.1rem,7vw,5.2rem)] leading-none [text-shadow:0_2px_14px_rgb(0_0_0/0.35)]">{config.name}</h3>
-                </div>
-              </div>
-              <figcaption className={`text-[.98rem] font-semibold ${muted}`}>Busca este letrero en la entrada</figcaption>
-            </figure>
-          )}
-          <div className="relative mt-6 aspect-[4/3] overflow-hidden rounded-ui bg-card-muted md:aspect-[16/7]">
-            <ConsentMap title={`Mapa de ubicación de ${config.name}`} src={`https://maps.google.com/maps?q=${config.lat},${config.lng}&z=14&output=embed`} />
-          </div>
-          <div className="mt-6">
-            <div className="flex flex-col gap-3">
-              <p className="font-extrabold">{config.address}</p>
-              {texts.location.note && <p className={`leading-relaxed ${muted}`}>{texts.location.note}</p>}
-              <p className={`text-[.86rem] tabular-nums ${muted}`}>
-                {Math.abs(config.lat).toFixed(4)}° {config.lat >= 0 ? "N" : "S"} · {Math.abs(config.lng).toFixed(4)}° {config.lng >= 0 ? "E" : "O"}
-              </p>
-              <div className="mt-1 flex flex-wrap gap-2.5">
-                <a href={dirHref()} target="_blank" rel="noopener" className="btn btn-card min-h-11 px-4 text-[.92rem]">
-                  <PinIcon size={17} />
-                  Google Maps
-                </a>
-                <a
-                  href={`https://waze.com/ul?ll=${config.lat},${config.lng}&navigate=yes`}
-                  target="_blank"
-                  rel="noopener"
-                  className="btn btn-card min-h-11 px-4 text-[.92rem]"
-                >
-                  <WazeIcon />
-                  Waze
-                </a>
-                <CopyButton text={config.address} label="Copiar dirección" className="btn btn-card min-h-11 gap-2 px-4 text-[.92rem]" />
-              </div>
-            </div>
-          </div>
+          <LocationDetails photo={photos.contact} note={texts.location.note} />
+          <MoreLink page={PAGES.directions}>Cómo llegar a La Vaca Fifí</MoreLink>
         </section>
 
         {/* Conoce a tus anfitriones: la tarjeta con Fifí y los números; al lado, la atención directa. */}
@@ -630,7 +566,7 @@ export function LandingView({
       <PhotoLightbox photos={gallery} />
 
       <div data-zone="redes">
-        <SiteFooterView c={site} texts={texts} tall />
+        <SiteFooterView c={site} texts={texts} pages={pages} tall />
       </div>
 
       {/* Celular: barra fija abajo con el precio y «Reservar». */}

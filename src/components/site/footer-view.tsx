@@ -4,10 +4,11 @@ import { BrandName, Logo } from "@/components/brand/logo";
 import { CabinRow } from "@/components/brand/cabin-row";
 import { ArrowRightIcon, ArrowUpIcon, WhatsAppIcon } from "@/components/ui/icons";
 import type { SiteConfig, SiteTexts } from "@/lib/site";
+import type { SitePage } from "@/lib/site-pages";
 import { CookieSettingsLink } from "@/components/site/consent-map";
 
 // Pie de página claro. Arriba, la marca con su descripción y, a la derecha, el atajo para reservar por WhatsApp; luego
-// cuatro columnas (reservas, visítanos, escríbenos y redes); el año, el RNT y «Volver arriba»; y al pie, la fila de
+// cinco columnas (conoce la finca, reservas, visítanos, horarios y escríbenos); el año, el RNT y «Volver arriba»; y al pie, la fila de
 // cabañas de colores dibujada como las de la finca (components/brand/cabin-row.tsx). En todas las páginas públicas.
 
 const heading = "mb-2 text-[1rem] font-black text-on-light";
@@ -55,7 +56,7 @@ const SOCIAL_ICONS = {
 } as const;
 
 // tall: ocupa toda la pantalla (portada): el contenido arriba y las cabañas, más grandes, al pie (el espacio que sobra queda entre los dos).
-export function SiteFooterView({ c, texts, tall = false }: { c: SiteConfig; texts: SiteTexts; tall?: boolean }) {
+export function SiteFooterView({ c, texts, pages, tall = false }: { c: SiteConfig; texts: SiteTexts; pages: SitePage[]; tall?: boolean }) {
   const social = (
     [
       ["Instagram", texts.social.instagram],
@@ -104,7 +105,15 @@ export function SiteFooterView({ c, texts, tall = false }: { c: SiteConfig; text
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-6 gap-y-5 py-[clamp(14px,min(3.5vw,4svh),40px)] sm:gap-y-8 lg:grid-cols-4 [@media(max-height:760px)]:gap-y-4">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-5 py-[clamp(14px,min(3.5vw,4svh),40px)] sm:gap-y-8 md:grid-cols-3 lg:grid-cols-5 [@media(max-height:760px)]:gap-y-4">
+          <nav aria-label="Conoce la finca" className="flex flex-col text-[.86rem] sm:text-[.92rem]">
+            <h2 className={heading}>Conoce la finca</h2>
+            {pages.map((p) => (
+              <Link key={p.path} href={p.path} className={`${row} ${link}`}>
+                {p.label}
+              </Link>
+            ))}
+          </nav>
           <nav aria-label="Enlaces de reservas" className="flex flex-col text-[.86rem] sm:text-[.92rem]">
             <h2 className={heading}>Reservas</h2>
             {[
@@ -123,7 +132,7 @@ export function SiteFooterView({ c, texts, tall = false }: { c: SiteConfig; text
             <h2 className={heading}>Visítanos</h2>
             <span className="py-1 text-on-light-muted sm:py-1.5">{c.address}</span>
             <a href={dirHref()} target="_blank" rel="noopener" className={`${row} font-bold text-cta hover:underline`}>
-              Cómo llegar →
+              Google Maps →
             </a>
           </div>
           <div className="flex flex-col text-[.86rem] sm:text-[.92rem]">

@@ -63,6 +63,18 @@ const stepTitle = "display text-[clamp(1.4rem,3vw,1.8rem)] leading-tight";
 const backBtn = "btn btn-outline-dark min-h-[52px] px-[22px] font-bold";
 const nextBtn = "btn btn-card min-h-14 px-[30px] disabled:opacity-50";
 
+// También lo pinta el servidor mientras carga el asistente (app/(site)/reservar/page.tsx).
+export function WizardTitle() {
+  return (
+    <div className="min-w-0">
+      <h1 className="display text-[clamp(1.9rem,4vw,2.6rem)] leading-[1.1]">
+        <span>Reserva tu cabaña</span> <span className="text-accent">en 4 pasos</span>
+      </h1>
+      <p className="mt-1 text-[.95rem] font-semibold opacity-85">Sin pagos en línea: confirmas ahora y pagas el abono por transferencia.</p>
+    </div>
+  );
+}
+
 export function ReservationWizard() {
   const router = useRouter();
   const { c, cabins, cabinName } = useSite();
@@ -607,12 +619,7 @@ export function ReservationWizard() {
   return (
     <main className="gutter-1240 pt-4 pb-16">
       <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div className="min-w-0">
-          <h1 className="display text-[clamp(1.9rem,4vw,2.6rem)] leading-[1.1]">
-            <span>Reserva tu cabaña</span> <span className="text-accent">en 4 pasos</span>
-          </h1>
-          <p className="mt-1 text-[.95rem] font-semibold opacity-85">Sin pagos en línea: confirmas ahora y pagas el abono por transferencia.</p>
-        </div>
+        <WizardTitle />
         {restored === "yes" && (
           <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-ui bg-card px-4 py-2.5 text-[.9rem] text-on-light">
             <span className="font-semibold">Retomamos tu reserva donde la dejaste.</span>
