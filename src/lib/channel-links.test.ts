@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { goneKind, linkFor, trimmedFrom, uidOf } from "@/lib/channel-links";
+import { expandParts, goneKind, linkFor, trimmedFrom, uidOf, withinStay } from "@/lib/channel-links";
 
 const stay = (uid: string, checkIn: string, checkOut: string, code: string | null = "VF-A") => ({
   externalUid: `${uid}|${checkIn}|${checkOut}`,
@@ -54,4 +54,71 @@ describe("trimmedFrom", () => {
     expect(trimmedFrom({ uid: "otro", checkIn: "2026-12-12", checkOut: "2026-12-14" }, [s], "2026-12-12")).toBeUndefined());
   it("una entrada que aún no llega no es un recorte", () =>
     expect(trimmedFrom({ uid: "otro", checkIn: "2026-12-12", checkOut: "2026-12-13" }, [s], "2026-12-11")).toBeUndefined());
+});
+
+describe("expandParts: estadías que Booking une y el equipo dividió", () => {
+  const T = "2026-12-14";
+  const part = (from: string, to: string, code: string | null, removedAt: string | null = null) => ({
+    externalUid: `abc#${from}|${from}|${to}`,
+    checkIn: from,
+    checkOut: to,
+    reservationCode: code,
+    removedAt,
+  });
+  const ev = (uid: string, checkIn: string, checkOut: string) => ({ uid, checkIn, checkOut });
+  const A = part("2026-12-30", "2027-01-01", "VF-A");
+  const B = part("2027-01-01", "2027-01-02", null);
+
+  it("sin partes guardadas no cambia nada", () => {
+    const plain = { ...A, externalUid: "abc|2026-12-30|2027-01-01" };
+    const events = [ev("abc", "2026-12-30", "2027-01-02")];
+    expect(expandParts(events, [plain], T)).toBe(events);
+  });
+  it("la estadía unida se compara con sus partes, con la misma clave", () => {
+    const out = expandParts([ev("abc", "2026-12-30", "2027-01-02"), ev("otro", "2027-01-05", "2027-01-06")], [A, B], T);
+    expect(out).toEqual([
+      ev("abc#2026-12-30", "2026-12-30", "2027-01-01"),
+      ev("abc#2027-01-01", "2027-01-01", "2027-01-02"),
+      ev("otro", "2027-01-05", "2027-01-06"),
+    ]);
+    expect(out.slice(0, 2).map((e) => `${e.uid}|${e.checkIn}|${e.checkOut}`)).toEqual([A.externalUid, B.externalUid]);
+  });
+  it("si se cancela una de las dos, la otra se conserva y la cancelada deja de venir", () => {
+    const out = expandParts([ev("abc", "2026-12-30", "2027-01-01")], [A, B], T);
+    expect(out).toEqual([ev("abc#2026-12-30", "2026-12-30", "2027-01-01")]);
+    expect(goneKind({ ...B, reservationCode: "VF-B" }, out, T)).toEqual({ kind: "missing" });
+  });
+  it("si Booking las manda por separado, cada una sigue siendo su parte", () =>
+    expect(expandParts([ev("abc", "2026-12-30", "2027-01-01"), ev("xyz", "2027-01-01", "2027-01-02")], [A, B], T).map((e) => e.uid)).toEqual([
+      "abc#2026-12-30",
+      "abc#2027-01-01",
+    ]));
+  it("las noches que Booking agrega llegan como una parte nueva", () =>
+    expect(expandParts([ev("abc", "2026-12-30", "2027-01-03")], [A, B], T)[2]).toEqual(ev("abc#2027-01-02", "2027-01-02", "2027-01-03")));
+  it("con la primera parte en curso, Booking recorta las noches pasadas y las partes no cambian", () =>
+    expect(expandParts([ev("nuevo", "2026-12-31", "2027-01-02")], [A, B], "2026-12-31").map((e) => `${e.uid}|${e.checkIn}|${e.checkOut}`)).toEqual([
+      A.externalUid,
+      B.externalUid,
+    ]));
+  it("terminada la primera parte, la segunda sigue igual", () =>
+    expect(expandParts([ev("nuevo", "2027-01-01", "2027-01-02")], [A, B], "2027-01-01").map((e) => e.uid)).toEqual(["abc#2027-01-01"]));
+  it("una parte quitada vuelve solo si conserva su reserva", () => {
+    const gone = "2026-12-20T00:00:00Z";
+    const e = [ev("abc", "2026-12-30", "2027-01-01")];
+    expect(expandParts(e, [{ ...A, removedAt: gone }], T)[0].uid).toBe("abc#2026-12-30");
+    expect(expandParts(e, [{ ...A, reservationCode: null, removedAt: gone }], T)).toBe(e);
+  });
+});
+
+describe("withinStay", () => {
+  const s = { checkIn: "2026-12-30", checkOut: "2027-01-02" };
+  it("acepta la estadía completa o una parte", () => {
+    expect(withinStay(s, "2026-12-30", "2027-01-02")).toBe(true);
+    expect(withinStay(s, "2026-12-31", "2027-01-01")).toBe(true);
+  });
+  it("rechaza noches fuera de la estadía o sin ninguna noche", () => {
+    expect(withinStay(s, "2026-12-29", "2027-01-01")).toBe(false);
+    expect(withinStay(s, "2026-12-30", "2027-01-03")).toBe(false);
+    expect(withinStay(s, "2026-12-31", "2026-12-31")).toBe(false);
+  });
 });

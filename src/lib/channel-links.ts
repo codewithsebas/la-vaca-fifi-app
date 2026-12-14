@@ -45,3 +45,44 @@ export function goneKind(stay: Stay, incoming: Nights[], today: string): GoneKin
   if (next.checkOut === stay.checkOut && next.checkIn > stay.checkIn) return { kind: "trimmed" };
   return { kind: "changed", checkIn: next.checkIn, checkOut: next.checkOut };
 }
+
+// ── Estadías divididas ───────────────────────────────────────────────────────────────────────────────────────────────
+// Booking une en su calendario las reservas seguidas de una cabaña. Cuando el equipo completa solo unas noches, la estadía
+// queda guardada en partes (complete_channel_stay), con «UID#primera noche» en lugar del UID. Booking la sigue mandando
+// unida: antes de comparar, cada evento se cambia por sus partes guardadas, y lo que sobre llega como una parte nueva.
+
+const PART = /#\d{4}-\d{2}-\d{2}$/;
+export const isPart = (externalUid: string) => PART.test(uidOf(externalUid));
+
+/** Los eventos de Booking con las estadías divididas en sus partes. Un evento sin partes guardadas queda igual. */
+export function expandParts<E extends Nights>(events: E[], existing: (Stay & { removedAt: string | null })[], today: string): E[] {
+  // Una parte que Booking quitó solo cuenta si sigue enlazada: si vuelve, recupera su reserva.
+  const parts = existing.filter((s) => isPart(s.externalUid) && (!s.removedAt || s.reservationCode));
+  if (!parts.length) return events;
+  return events.flatMap((e) => {
+    const own = parts
+      .filter((p) => {
+        // Booking recorta cada día las noches que ya pasaron: la parte en curso se busca por las que le quedan.
+        const from = p.checkIn < e.checkIn && e.checkIn <= today ? e.checkIn : p.checkIn;
+        return from >= e.checkIn && from < p.checkOut && p.checkOut <= e.checkOut;
+      })
+      .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+    if (!own.length) return [e];
+    const out: E[] = [];
+    const rest = (from: string, to: string) => {
+      if (from < to) out.push({ ...e, uid: `${e.uid.replace(PART, "")}#${from}`, checkIn: from, checkOut: to });
+    };
+    let at = e.checkIn;
+    for (const p of own) {
+      rest(at, p.checkIn);
+      out.push({ ...e, uid: uidOf(p.externalUid), checkIn: p.checkIn, checkOut: p.checkOut });
+      if (p.checkOut > at) at = p.checkOut;
+    }
+    rest(at, e.checkOut);
+    return out;
+  });
+}
+
+/** ¿Esas noches son una parte válida (o toda) de la estadía? */
+export const withinStay = (stay: Pick<Nights, "checkIn" | "checkOut">, checkIn: string, checkOut: string) =>
+  checkIn >= stay.checkIn && checkOut <= stay.checkOut && checkIn < checkOut;

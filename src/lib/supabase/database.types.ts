@@ -1504,6 +1504,8 @@ export type Database = {
         Args: {
           p_adults: number
           p_arrival: string
+          p_check_in?: string
+          p_check_out?: string
           p_children: number
           p_code: string
           p_guest: Json

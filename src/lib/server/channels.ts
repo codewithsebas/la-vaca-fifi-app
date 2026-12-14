@@ -1,6 +1,6 @@
 import "server-only";
 import { BLOCKING_STATUSES } from "@/lib/booking";
-import { goneKind, linkFor, trimmedFrom } from "@/lib/channel-links";
+import { expandParts, goneKind, linkFor, trimmedFrom } from "@/lib/channel-links";
 import { config } from "@/lib/config";
 import { addDays, fmtDate, nightsBetween, todayISO } from "@/lib/format";
 import { buildIcs, parseIcs, type IcsEvent } from "@/lib/server/ical";
@@ -145,7 +145,15 @@ async function panelBusy(sb: Db, cal: CalendarRow, first: string, last: string) 
 async function applyStays(sb: Db, cal: CalendarRow, events: IcsEvent[], label: string, result: ChannelSyncResult) {
   const today = todayISO();
   const { data: existing } = await sb.from("channel_stays").select("*").eq("calendar_id", cal.id).throwOnError();
-  const incoming = new Map(events.map((e) => [keyOf(e), e]));
+  const stored = existing.map((s) => ({
+    externalUid: s.external_uid,
+    checkIn: s.check_in,
+    checkOut: s.check_out,
+    reservationCode: s.reservation_code,
+    removedAt: s.removed_at,
+  }));
+  // Una estadía que el equipo dividió sigue llegando unida: se compara por partes (channel-links.ts).
+  const incoming = new Map(expandParts(events, stored, today).map((e) => [keyOf(e), e]));
   // Booking recorta cada día las noches que ya pasaron de una estadía en curso (y le cambia el UID): la estadía guardada
   // conserva su entrada original y su enlace, y solo toma la clave nueva. Así el calendario la sigue mostrando completa.
   const keys = new Set(existing.map((s) => s.external_uid));
