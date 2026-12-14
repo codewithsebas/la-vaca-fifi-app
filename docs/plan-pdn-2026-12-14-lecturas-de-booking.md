@@ -7,7 +7,11 @@ Estado: **hecho el 13 de diciembre (hora de Colombia), con autorización del res
 - Migración `20261214010000` aplicada en una transacción, con su fila en el historial. Reservas, pagos y estadías iguales después.
 - Código: merge `032e1cc` en `main`, publicado a las 20:03. Sitio y panel en 200.
 - Primera lectura automática (20:05): 12 de 12 calendarios sin errores, sin avisos, y la Cabaña 7 sigue dividida.
-- Por comprobar: que VF-K23J3 vuelva a publicarse en la Cabaña 9 y se enlace, y la página de Booking con sesión.
+- Por comprobar: la página de Booking con sesión.
+- **VF-K23J3 no volvió (14 de diciembre).** Booking leyó el panel a las 3:44 y a las 6:19 a. m. y no la publicó. El código le abrió a Booking
+  la Cabaña 9 el 21 y el 22 sin prueba suficiente: la estadía del 5 de diciembre duró 15 minutos, cuando la reserva aún estaba en otra cabaña.
+  Corregido en `develop` (`ownedByBooking` ya no cuenta las estadías sin enlace que Booking quitó); **falta publicarlo en PDN**. Mientras
+  tanto, revisar la 6858100539 en el extranet y, si esas noches están a la venta, cerrarlas allá.
 
 Corrige la lectura de Booking (`cb37bc5`). Lo más urgente: si Booking cambia las fechas de una estadía ya completada, el código actual
 choca con `channel_stays_reservation_code_key` y la lectura de esa cabaña falla.

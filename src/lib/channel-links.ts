@@ -125,7 +125,7 @@ export function addedNights(e: Dates, replaced: Dates[], today: string): NightRa
 }
 
 // Reserva del panel que vino de Booking (canal Booking.com), activa y sin estadía enlazada.
-type BookingReservation = Dates & { code: string; createdAt: string };
+type BookingReservation = Dates & { code: string };
 type SavedStay = Dates & { reservationCode: string | null; removedAt: string | null };
 
 /** La reserva de Booking que es esta estadía: misma cabaña (quien llama ya filtró) y las mismas fechas. */
@@ -134,15 +134,16 @@ export const reservationOf = (stay: Dates, reservations: BookingReservation[]) =
 
 /**
  * Reservas que Booking ya tiene en esta cabaña, así que el panel no se las cierra (Booking las escondería). Solo con
- * prueba: están enlazadas a una estadía de este calendario, o Booking publicó aquí esas mismas fechas y aún las publica o
- * las quitó cuando la reserva ya estaba en el panel. Sin prueba se siguen cerrando: es peor una sobreventa.
+ * prueba: están enlazadas a una estadía de este calendario, o Booking publica aquí ahora mismo esas fechas. Una estadía
+ * sin enlace que Booking ya quitó no prueba nada: pudo ser de otro huésped, o la reserva estar entonces en otra cabaña.
+ * Sin prueba se siguen cerrando: es peor una sobreventa.
  */
 export function ownedByBooking(stays: SavedStay[], reservations: BookingReservation[]): Set<string> {
   const own = new Set(stays.flatMap((s) => s.reservationCode ?? []));
   for (const s of stays) {
-    if (s.reservationCode) continue;
+    if (s.reservationCode || s.removedAt) continue;
     const r = reservationOf(s, reservations);
-    if (r && (!s.removedAt || Date.parse(s.removedAt) >= Date.parse(r.createdAt))) own.add(r.code);
+    if (r) own.add(r.code);
   }
   return own;
 }
