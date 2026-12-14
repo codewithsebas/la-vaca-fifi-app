@@ -410,6 +410,9 @@ export type ChannelStay = {
 // Datos del huésped copiados del extranet para convertir una noche de Booking en una reserva del panel.
 export type ChannelStayCompletion = {
   stayId: string;
+  // Noches de este huésped, si la estadía une dos reservas. Sin ellas, la estadía completa.
+  checkIn?: string;
+  checkOut?: string;
   guest: Guest;
   adults: number;
   children: number;

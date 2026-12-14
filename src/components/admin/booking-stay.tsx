@@ -11,6 +11,7 @@ import { fmtDate, nightsBetween, plural } from "@/lib/format";
 import type { ChannelStay, DocType, Reservation } from "@/lib/types";
 import { useBookingSync } from "@/components/admin/booking-calendars";
 import { useAdmin } from "@/components/admin/context";
+import { DateRangePicker } from "@/components/admin/date-picker";
 import { adminInput } from "@/components/admin/shared";
 import { Button, Callout, Card, EmptyState, Field, FieldError, IconButton, Modal, MoneyInput, Stepper } from "@/components/admin/ui";
 
@@ -27,6 +28,7 @@ const ERRORS: Record<string, string> = {
   DATES_UNAVAILABLE: "Ya hay una reserva confirmada en esa cabaña y esas fechas. Revísala antes de completar esta.",
   DUPLICATE: "Ya existe una reserva con ese número de Booking.",
   NEEDS_CONNECTION: "Necesitas conexión para enlazar con Booking.",
+  INVALID_DATES: "Esas noches ya no coinciden con la estadía de Booking. Actualiza el calendario.",
   NOT_FOUND: "Esa noche de Booking ya no existe. Actualiza el calendario.",
 };
 
@@ -54,6 +56,13 @@ export function BookingStayDialog({ stay, onClose }: { stay: ChannelStay; onClos
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const nights = nightsBetween(stay.checkIn, stay.checkOut);
+  // Noches de este huésped: todas, salvo que Booking haya unido dos reservas seguidas.
+  const [range, setRange] = useState({ from: stay.checkIn, to: stay.checkOut });
+  const part = range.from !== stay.checkIn || range.to !== stay.checkOut;
+  const rest = [
+    { from: stay.checkIn, to: range.from },
+    { from: range.to, to: stay.checkOut },
+  ].filter((x) => x.from < x.to);
 
   async function save() {
     if (busy || offline) return;
@@ -69,12 +78,13 @@ export function BookingStayDialog({ stay, onClose }: { stay: ChannelStay; onClos
         total: f.total,
         ref: f.ref,
         notes: f.notes,
+        ...(part && { checkIn: range.from, checkOut: range.to }),
       });
       if (res.status === 401 || res.status === 403) return onAuthError();
       if (res.status === 422) return setFields((res.data as ValidationError).fields ?? {});
       if (res.status !== 201) return setError(ERRORS[(res.data as { error?: string } | null)?.error ?? ""] ?? "No se pudo guardar. Inténtalo de nuevo.");
       await reload();
-      toast("Reserva de Booking completada", "ok");
+      toast(part ? "Reserva completada. Las otras noches quedan por completar." : "Reserva de Booking completada", "ok");
       onClose();
       openReservation((res.data as Reservation).code);
     } catch {
@@ -178,6 +188,31 @@ export function BookingStayDialog({ stay, onClose }: { stay: ChannelStay; onClos
                 <HomeIcon size={14} />
                 Reserva
               </h3>
+              {nights > 1 && (
+                <Field
+                  label="Noches de este huésped"
+                  className="col-span-2"
+                  hint={
+                    part
+                      ? `Quedan ocupadas y por completar: ${rest.map((x) => `${fmtDate(x.from)} → ${fmtDate(x.to)}`).join(" y ")}.`
+                      : "Booking une las reservas seguidas. Si aquí hay más de una, elige solo las noches de este huésped."
+                  }
+                >
+                  {(p) => (
+                    <DateRangePicker
+                      id={p.id}
+                      describedBy={p["aria-describedby"]}
+                      mode="nights"
+                      from={range.from}
+                      to={range.to}
+                      min={stay.checkIn}
+                      max={stay.checkOut}
+                      clearable={false}
+                      onChange={(from, to) => from && to && setRange({ from, to })}
+                    />
+                  )}
+                </Field>
+              )}
               <Field label="Adultos" error={fields.adults}>
                 {(p) => <Stepper id={p.id} value={f.adults} onChange={(v) => set({ adults: v })} min={1} max={type?.maxPersonas ?? 20} />}
               </Field>
