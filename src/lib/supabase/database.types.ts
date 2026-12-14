@@ -579,7 +579,7 @@ export type Database = {
           calendar_id: string
           discarded: number
           error: string
-          events: Json
+          events: NonNullable<Json>
           id: number
           linked: number
           ok: boolean
@@ -588,12 +588,13 @@ export type Database = {
           removed: number
           reviews: number
         }
+        ComputedFields: never
         Insert: {
           added?: number
           calendar_id: string
           discarded?: number
           error?: string
-          events?: Json
+          events?: NonNullable<Json>
           id?: never
           linked?: number
           ok: boolean
@@ -607,7 +608,7 @@ export type Database = {
           calendar_id?: string
           discarded?: number
           error?: string
-          events?: Json
+          events?: NonNullable<Json>
           id?: never
           linked?: number
           ok?: boolean
@@ -1606,6 +1607,10 @@ export type Database = {
           p_shift: number
         }
         Returns: number[]
+      }
+      purge_channel_sync_runs: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       purge_sync_log: { Args: Record<PropertyKey, never>; Returns: undefined }
       register_manual_payment: {
