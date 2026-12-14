@@ -145,6 +145,27 @@ export const DEFAULT_LISTS: SiteLists = {
       photoAlt: "Paisaje de montañas desde el balcón de una cabaña de La Vaca Fifí en Murillo, Tolima",
       visible: true,
     },
+    // Con estos dos, la guía /que-hacer-en-murillo no pasa a 404 si la base de datos falla justo al regenerarla.
+    {
+      id: id(2),
+      section: "place",
+      title: "Murillo",
+      description:
+        "El pueblo queda a 5 minutos de las cabañas. Recorre sus calles de casas de colores con balcones, siéntate en el parque y prueba la comida de tierra fría.",
+      photo: null,
+      photoAlt: "Casas de colores en el pueblo de Murillo, Tolima",
+      visible: true,
+    },
+    {
+      id: id(3),
+      section: "place",
+      title: "Nevado del Ruiz",
+      description:
+        "La vía que sube desde Murillo lleva al páramo y al volcán nevado más famoso de Colombia, a cerca de una hora en carro de las cabañas. El ingreso depende de la actividad volcánica y del clima: pregunta por el estado de la vía antes de subir.",
+      photo: null,
+      photoAlt: "Nevado del Ruiz visto desde la vía de Murillo, Tolima",
+      visible: true,
+    },
   ],
   gallery: [
     ["/fotos/balcon-vista-montanas.jpg", "Balcón con vista a las montañas de Murillo, Tolima"],

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { config } from "@/lib/config";
-import { SHARE } from "@/lib/server/seo";
+import { SHARE, privacyIsDraft } from "@/lib/server/seo";
 import { getSite } from "@/lib/server/site";
 
 export const metadata: Metadata = {
   title: "Política de privacidad",
   description: `Política de tratamiento de datos personales de ${config.name}, conforme a la Ley 1581 de 2012.`,
   alternates: { canonical: "/privacidad" },
+  ...(privacyIsDraft && { robots: { index: false, follow: true } }),
   openGraph: {
     ...SHARE,
     title: `Política de privacidad · ${config.name}`,

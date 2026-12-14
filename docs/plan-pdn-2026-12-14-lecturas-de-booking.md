@@ -10,8 +10,9 @@ Estado: **hecho el 13 de diciembre (hora de Colombia), con autorización del res
 - Por comprobar: la página de Booking con sesión.
 - **VF-K23J3 no volvió (14 de diciembre).** Booking leyó el panel a las 3:44 y a las 6:19 a. m. y no la publicó. El código le abrió a Booking
   la Cabaña 9 el 21 y el 22 sin prueba suficiente: la estadía del 5 de diciembre duró 15 minutos, cuando la reserva aún estaba en otra cabaña.
-  Corregido en `develop` (`ownedByBooking` ya no cuenta las estadías sin enlace que Booking quitó); **falta publicarlo en PDN**. Mientras
-  tanto, revisar la 6858100539 en el extranet y, si esas noches están a la venta, cerrarlas allá.
+  Corregido en `f2cdf3d`: `ownedByBooking` ya no cuenta las estadías sin enlace que Booking quitó. **Publicado en PDN el 14 de diciembre a
+  las 8:34 a. m.** (merge `8cc8d43`, sin migración); 12 de 12 calendarios sin errores después.
+- Por comprobar: que Booking vuelva a leer la Cabaña 9 y, en el extranet, que la 6858100539 siga activa y el 21 y el 22 no estén a la venta.
 
 Corrige la lectura de Booking (`cb37bc5`). Lo más urgente: si Booking cambia las fechas de una estadía ya completada, el código actual
 choca con `channel_stays_reservation_code_key` y la lectura de esa cabaña falla.

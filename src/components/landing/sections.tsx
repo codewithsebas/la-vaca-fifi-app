@@ -1,11 +1,14 @@
 // Secciones de la portada que se administran desde el panel (lib/site-content.ts): naturaleza, galería, experiencias y lugares de
 // Murillo, menú del restaurante y preguntas frecuentes. Reciben solo lo publicado; sin contenido, la sección no aparece.
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { Carousel } from "@/components/landing/carousel";
+import { MoreLink } from "@/components/site/page-parts";
 import { PhotoSlot } from "@/components/site/photo-slot";
 import { ArrowRightIcon, ChevronDownIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { slugify } from "@/lib/booking";
 import { cop, wa } from "@/lib/format";
+import { PAGES } from "@/lib/site-pages";
 import { menuOf, type GalleryPhoto, type MenuCategory, type MenuItem, type SiteFaq, type SiteHighlight } from "@/lib/site-content";
 
 const muted = "text-on-light-muted";
@@ -115,6 +118,54 @@ export function GallerySection({ photos }: { photos: GalleryPhoto[] }) {
 
 /* ───────────── Qué hacer en Murillo ───────────── */
 
+export function ExperienceGrid({ items }: { items: SiteHighlight[] }) {
+  return (
+    <ul className="mt-6 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+      {items.map((h, i) => (
+        <li key={h.id} className="reveal-on-scroll flex gap-4 max-sm:items-start sm:flex-col sm:gap-3">
+          <div className="group relative aspect-square w-[112px] flex-none overflow-hidden rounded-ui bg-card-muted sm:aspect-[4/3] sm:w-full">
+            <CardPhoto h={h} tone={TONES[i % TONES.length]} sizes="(min-width: 1360px) 302px, (min-width: 1024px) 24vw, (min-width: 640px) 48vw, 112px" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-[1.04rem] leading-snug font-extrabold text-balance">{h.title}</h3>
+            {h.description && <p className={`mt-1 text-[.92rem] leading-relaxed text-pretty ${muted}`}>{h.description}</p>}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Un lugar de Murillo: en el carrusel de la portada y en la guía (/que-hacer-en-murillo).
+export function PlaceCard({ h, i }: { h: SiteHighlight; i: number }) {
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-ui border border-(--line) bg-card">
+      <div className="group relative aspect-[4/3] overflow-hidden bg-card-muted">
+        <CardPhoto h={h} tone={TONES[(i + 1) % TONES.length]} sizes="(min-width: 1360px) 416px, (min-width: 1024px) 32vw, (min-width: 640px) 48vw, 82vw" />
+      </div>
+      <div className="flex flex-1 flex-col gap-1.5 p-5">
+        <h3 className="h-pro text-[1.15rem] leading-tight">{h.title}</h3>
+        {h.description && <p className={`text-[.93rem] leading-relaxed text-pretty ${muted}`}>{h.description}</p>}
+      </div>
+    </article>
+  );
+}
+
+export const placeAnchor = (h: SiteHighlight) => `lugar-${slugify(h.title)}`;
+
+// `children`: los enlaces a las cabañas y a la reserva.
+export function StayBanner({ children }: { children: ReactNode }) {
+  return (
+    <div className="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-ui bg-[color-mix(in_srgb,var(--c-green)_10%,var(--color-card))] px-6 py-5">
+      <p className="max-w-[60ch]">
+        <strong className="block font-extrabold">Quédate cerca de todo</strong>
+        <span className={muted}>Duerme en una cabaña con desayuno incluido y sal a recorrer Murillo sin afán.</span>
+      </p>
+      <span className="flex flex-wrap gap-2.5">{children}</span>
+    </div>
+  );
+}
+
 export function MurilloSection({ experiences, places, canBook }: { experiences: SiteHighlight[]; places: SiteHighlight[]; canBook: boolean }) {
   if (!experiences.length && !places.length) return null;
   return (
@@ -126,19 +177,8 @@ export function MurilloSection({ experiences, places, canBook }: { experiences: 
             ¿Qué hacer en Murillo, Tolima? Caminar, mirar aves, conocer el campo y bajar el ritmo. Te ayudamos a armar el plan según el clima y con quién
             vengas.
           </p>
-          <ul className="mt-6 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-            {experiences.map((h, i) => (
-              <li key={h.id} className="reveal-on-scroll flex gap-4 max-sm:items-start sm:flex-col sm:gap-3">
-                <div className="group relative aspect-square w-[112px] flex-none overflow-hidden rounded-ui bg-card-muted sm:aspect-[4/3] sm:w-full">
-                  <CardPhoto h={h} tone={TONES[i % TONES.length]} sizes="(min-width: 1360px) 302px, (min-width: 1024px) 24vw, (min-width: 640px) 48vw, 112px" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-[1.04rem] leading-snug font-extrabold text-balance">{h.title}</h3>
-                  {h.description && <p className={`mt-1 text-[.92rem] leading-relaxed text-pretty ${muted}`}>{h.description}</p>}
-                </div>
-              </li>
-            ))}
-          </ul>
+          <ExperienceGrid items={experiences} />
+          <MoreLink page={PAGES.murillo}>Qué hacer en Murillo</MoreLink>
         </section>
       )}
       {places.length > 0 && (
@@ -149,42 +189,21 @@ export function MurilloSection({ experiences, places, canBook }: { experiences: 
           </p>
           <Carousel label="Lugares para visitar en Murillo" className="mt-6">
             {places.map((h, i) => (
-              <li
-                key={h.id}
-                id={`lugar-${slugify(h.title)}`}
-                className="w-[82%] flex-none snap-start scroll-mt-24 sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)]"
-              >
-                <article className="flex h-full flex-col overflow-hidden rounded-ui border border-(--line) bg-card">
-                  <div className="group relative aspect-[4/3] overflow-hidden bg-card-muted">
-                    <CardPhoto
-                      h={h}
-                      tone={TONES[(i + 1) % TONES.length]}
-                      sizes="(min-width: 1360px) 416px, (min-width: 1024px) 32vw, (min-width: 640px) 48vw, 82vw"
-                    />
-                  </div>
-                  <div className="flex flex-1 flex-col gap-1.5 p-5">
-                    <h3 className="h-pro text-[1.15rem] leading-tight">{h.title}</h3>
-                    {h.description && <p className={`text-[.93rem] leading-relaxed text-pretty ${muted}`}>{h.description}</p>}
-                  </div>
-                </article>
+              <li key={h.id} id={placeAnchor(h)} className="w-[82%] flex-none snap-start scroll-mt-24 sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)]">
+                <PlaceCard h={h} i={i} />
               </li>
             ))}
           </Carousel>
+          <MoreLink page={PAGES.murillo}>Guía de lugares para visitar en Murillo</MoreLink>
           {canBook && (
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-ui bg-[color-mix(in_srgb,var(--c-green)_10%,var(--color-card))] px-6 py-5">
-              <p className="max-w-[60ch]">
-                <strong className="block font-extrabold">Quédate cerca de todo</strong>
-                <span className={muted}>Duerme en una cabaña con desayuno incluido y sal a recorrer Murillo sin afán.</span>
-              </p>
-              <span className="flex flex-wrap gap-2.5">
-                <a href="#cabanas" className="btn btn-card min-h-12 px-5">
-                  Ver las cabañas
-                </a>
-                <a href="#reserva" className="btn btn-cta min-h-12 px-6">
-                  Consultar fechas
-                </a>
-              </span>
-            </div>
+            <StayBanner>
+              <Link href={PAGES.cabins.path} className="btn btn-card min-h-12 px-5">
+                Ver las cabañas
+              </Link>
+              <a href="#reserva" className="btn btn-cta min-h-12 px-6">
+                Consultar fechas
+              </a>
+            </StayBanner>
           )}
         </section>
       )}
@@ -194,14 +213,26 @@ export function MurilloSection({ experiences, places, canBook }: { experiences: 
 
 /* ───────────── Menú ───────────── */
 
-export function MenuSection({ categories, items, whatsapp }: { categories: MenuCategory[]; items: MenuItem[]; whatsapp: string }) {
-  const menu = menuOf({ menuCategories: categories, menuItems: items }).filter((m) => m.items.length);
-  if (!menu.length) return null;
-  const anchor = (c: MenuCategory) => `menu-${slugify(c.name)}`;
+type MenuProps = { categories: MenuCategory[]; items: MenuItem[]; whatsapp: string };
+
+export function MenuSection(props: MenuProps) {
+  if (!props.items.length) return null;
   return (
     <section id="menu" data-zone="menu" aria-labelledby="menu-title" className={section}>
       <SectionTitle id="menu-title">El menú de la Mucura en la Vaca Fifí</SectionTitle>
       <p className={`mt-1.5 max-w-[70ch] ${muted}`}>Comida casera recién hecha, para huéspedes y para quienes pasan por la vía a Murillo.</p>
+      <MenuDishes {...props} />
+    </section>
+  );
+}
+
+// Los platos por categoría. `page`: en /menu, donde cada categoría es un título de segundo nivel.
+export function MenuDishes({ categories, items, whatsapp, page = false }: MenuProps & { page?: boolean }) {
+  const menu = menuOf({ menuCategories: categories, menuItems: items }).filter((m) => m.items.length);
+  const anchor = (c: MenuCategory) => `menu-${slugify(c.name)}`;
+  const [Category, Dish] = page ? (["h2", "h3"] as const) : (["h3", "h4"] as const);
+  return (
+    <>
       {menu.length > 1 && (
         <nav aria-label="Categorías del menú" className="-mx-4 mt-5 no-scrollbar flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
           {menu.map(({ category: c }) => (
@@ -214,15 +245,15 @@ export function MenuSection({ categories, items, whatsapp }: { categories: MenuC
       <div className="mt-8 flex flex-col gap-10">
         {menu.map(({ category: c, items: dishes }) => (
           <div key={c.id} id={anchor(c)} role="group" aria-labelledby={`${anchor(c)}-title`} className="scroll-mt-20">
-            <h3 id={`${anchor(c)}-title`} className="text-[1.15rem] font-extrabold">
+            <Category id={`${anchor(c)}-title`} className="text-[1.15rem] font-extrabold">
               {c.name}
-            </h3>
+            </Category>
             {c.description && <p className={`text-[.92rem] ${muted}`}>{c.description}</p>}
             <ul className="mt-3 grid gap-x-12 md:grid-cols-2">
               {dishes.map((d) => (
                 <li key={d.id} className="flex gap-4 border-t border-(--line) py-4">
                   <div className="min-w-0 flex-1">
-                    <h4 className="leading-snug font-bold">{d.name}</h4>
+                    <Dish className="leading-snug font-bold">{d.name}</Dish>
                     {d.description && <p className={`mt-1 text-[.92rem] leading-relaxed text-pretty whitespace-pre-line ${muted}`}>{d.description}</p>}
                     <p className="mt-1.5 font-extrabold tabular-nums">{cop(d.price)}</p>
                   </div>
@@ -246,7 +277,7 @@ export function MenuSection({ categories, items, whatsapp }: { categories: MenuC
         <WhatsAppIcon size={17} />
         Pregunta por el menú del día
       </a>
-    </section>
+    </>
   );
 }
 

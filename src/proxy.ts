@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { config as business } from "@/lib/config";
 
 // Modo «solo panel» (SOLO_PANEL=1): mientras el sitio público no esté contratado, solo se publica el panel.
 // Las páginas del sitio redirigen a /admin y su API responde 404. Siguen abiertas las rutas del panel, los despachadores de
@@ -23,7 +24,19 @@ const ABIERTAS = [
 
 const abierta = (path: string) => ABIERTAS.some((p) => path === p || path.startsWith(`${p}/`));
 
+// www.lavacafifi.com sirve el mismo sitio: sus páginas públicas pasan de forma permanente a la dirección oficial, para que Google
+// vea una sola. El panel y la API no se mueven: la sesión y los datos sin conexión del equipo son de la dirección donde se abrieron.
+const OFFICIAL = new URL(business.url);
+function officialUrl(req: NextRequest) {
+  const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").split(",")[0].trim().toLowerCase();
+  const { pathname, search } = req.nextUrl;
+  if (host !== `www.${OFFICIAL.host}` || pathname.startsWith("/api/") || abierta(pathname)) return null;
+  return new URL(pathname + search, OFFICIAL);
+}
+
 export function proxy(req: NextRequest) {
+  const official = officialUrl(req);
+  if (official) return NextResponse.redirect(official, 308);
   if (process.env.SOLO_PANEL !== "1") return NextResponse.next();
   const { pathname } = req.nextUrl;
   if (abierta(pathname)) return NextResponse.next();
