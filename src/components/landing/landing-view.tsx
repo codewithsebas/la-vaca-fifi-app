@@ -120,7 +120,6 @@ function CabinCard({ c, i }: { c: Cabin; i: number }) {
           <h3 className="text-[1.02rem] leading-snug font-extrabold">{c.full}</h3>
           <span className="flex-none text-[.9rem] font-semibold">{`Hasta ${c.max}`}</span>
         </div>
-        {c.description && <p className={`text-[.92rem] leading-snug ${muted}`}>{c.description}</p>}
         {c.features.length > 0 && (
           <p className={`text-[.86rem] ${muted}`}>
             <span className="sr-only">{`Lo que incluye la ${c.full}: `}</span>
