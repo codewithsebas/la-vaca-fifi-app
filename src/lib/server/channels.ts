@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { BLOCKING_STATUSES, isFromBooking } from "@/lib/booking";
 import {
   addedNights,
+  cancelledByBooking,
   expandParts,
   goneKind,
   isPart,
@@ -30,8 +31,8 @@ import { env } from "@/lib/server/env";
 //   cabaña como un bloqueo. Si caen sobre una reserva del panel que Booking aún no conocía, se avisa de una posible sobreventa.
 //   Panel → Booking: /api/ical/<token> publica las noches ocupadas de la cabaña (reservas activas y bloqueos); Booking lo
 //   importa a su ritmo y las cierra allá. Ojo: Booking deja de publicar en su calendario las noches que el panel le cierra,
-//   aunque sean reservas suyas. Por eso el panel no le publica las reservas que vienen de Booking (ownedByBooking) y nunca
-//   cancela solo una reserva porque Booking dejó de publicarla (channel-links.ts).
+//   aunque sean reservas suyas. Por eso el panel no le publica las reservas que vienen de Booking (ownedByBooking). Así,
+//   si Booking deja de publicar una reserva suya, se canceló: el panel la cancela solo y sin aviso (cancelledByBooking).
 //   Ninguna estadía desaparece sin aviso: si Booking quita noches, las une o las publica donde el panel ya tenía algo, la
 //   estadía queda «por revisar» con su explicación. Cada cambio queda en channel_sync_runs.
 // Se lee cada 5 minutos (pg_cron → /api/channels/sync) y cuando el panel lo pide. sync_started_at hace de candado.
@@ -215,7 +216,7 @@ function reviewGone(
 // panel antes de que Booking descargara el enlace del panel (Booking las cerró por eso); si no, ocupa la cabaña y, si cae
 // sobre una reserva del panel, se avisa de una posible sobreventa. Una noche nueva con el UID de una enlazada (Booking
 // recorta cada día las noches pasadas o cambió las fechas) hereda el enlace. Lo que ya no viene y aún no termina se quita;
-// si estaba enlazada a una reserva, se avisa al equipo, que la revisa en el extranet (channel-links.ts). Si no lo estaba,
+// si estaba enlazada a una reserva, esa reserva se cancela sola (cancelGoneBookingReservations). Si no lo estaba,
 // queda «por revisar» con su explicación (reviewGone), igual que las que crecen o llegan sobre algo del panel. Un eco deja
 // de serlo en cuanto el panel libera alguna de sus noches, y una estadía con las mismas fechas que una reserva de Booking del
 // panel se enlaza sola a ella.
@@ -430,7 +431,7 @@ async function applyStays(sb: Db, cal: CalendarRow, events: IcsEvent[], label: s
   await linkReservations(sb, cal, label, result);
 
   // Noches enlazadas que ya no vienen: si Booking solo recortó las pasadas, nada; si cambió las fechas o ya no la publica,
-  // se avisa. Nunca se cancela sola: el iCal no distingue una cancelación de una noche que Booking esconde.
+  // se avisa. Si ya no la publica, se cancela sola al terminar la lectura (cancelGoneBookingReservations).
   for (const s of gone) {
     const code = s.reservation_code;
     if (!code) continue;
@@ -445,14 +446,7 @@ async function applyStays(sb: Db, cal: CalendarRow, events: IcsEvent[], label: s
         `La reserva de Booking enlazada a ${code} pasó de ${nights} al ${fmtDate(g.checkIn)} – ${fmtDate(g.checkOut)}. Revisa el extranet y ajusta la reserva en el panel.`,
         code,
       );
-    else
-      await notify(
-        sb,
-        "channel_cancelled",
-        `Booking ya no publica la reserva · ${code}`,
-        `Booking dejó de ocupar ${nights}. Revisa en el extranet si se canceló y, si es así, cancélala en el panel (Booking → «Booking ya no las publica»).`,
-        code,
-      );
+    // missing: Booking la canceló. La cancela cancelGoneBookingReservations, sin aviso, al terminar la lectura.
   }
 
   result.added += fresh.length;
@@ -598,7 +592,70 @@ export async function syncCalendars(opts: { minAgeMs: number; notifyErrors: bool
   }
   const due = data.filter((c) => !c.sync_started_at || Date.parse(c.sync_started_at) < Date.now() - opts.minAgeMs);
   const mine = (await Promise.all(due.map(async (c) => ((await claim(sb, c, opts.minAgeMs)) ? c : null)))).filter((c) => c !== null);
-  return Promise.all(mine.map((c) => syncCalendar(sb, c, opts.notifyErrors)));
+  const results = await Promise.all(mine.map((c) => syncCalendar(sb, c, opts.notifyErrors)));
+  if (results.length) {
+    try {
+      const cancelled = await cancelGoneBookingReservations(sb);
+      if (cancelled.length && results[0]) results[0].cancelled.push(...cancelled);
+    } catch (e) {
+      console.error("Cancelar reservas que Booking ya no publica:", e);
+    }
+  }
+  return results;
+}
+
+const CANCELLABLE = ["pending_deposit", "confirmed", "rescheduled"] as const;
+
+// Reservas de Booking que Booking ya no publica (cancelledByBooking): se cancelan solas, sin aviso, y dejan de verse en
+// «Booking ya no las publica». Booking no recibe correo del panel (las importadas no escriben al huésped). Queda una nota
+// en la reserva y el aviso de «Reserva cancelada» que crea la base se marca como leído.
+async function cancelGoneBookingReservations(sb: Db): Promise<string[]> {
+  const today = todayISO();
+  const [{ data: rs }, { data: stays }, { data: cals }] = await Promise.all([
+    sb
+      .from("reservations")
+      .select("code, check_in, check_out, cabin_type_id, unit, external_ref, group_code")
+      .eq("channel", "Booking.com")
+      .is("group_code", null)
+      .in("status", CANCELLABLE)
+      .gte("check_in", today)
+      .throwOnError(),
+    sb.from("channel_stays").select("cabin_type_id, unit, check_in, check_out, reservation_code, removed_at").gt("check_out", today).throwOnError(),
+    sb.from("channel_calendars").select("cabin_type_id, unit, last_status").not("import_url", "is", null).throwOnError(),
+  ]);
+  const synced = new Set(cals.filter((c) => c.last_status === "ok").map((c) => `${c.cabin_type_id}|${c.unit}`));
+  const codes = cancelledByBooking(
+    rs.map((r) => ({ code: r.code, checkIn: r.check_in, checkOut: r.check_out, cabinTypeId: r.cabin_type_id, unit: r.unit, externalRef: r.external_ref })),
+    stays.map((s) => ({
+      cabinTypeId: s.cabin_type_id,
+      unit: s.unit,
+      checkIn: s.check_in,
+      checkOut: s.check_out,
+      reservationCode: s.reservation_code,
+      removedAt: s.removed_at,
+    })),
+    synced,
+    today,
+  );
+  const done: string[] = [];
+  for (const code of codes) {
+    // Solo si sigue en un estado cancelable: si alguien la tocó mientras tanto, no se pisa.
+    const { data } = await sb.from("reservations").update({ status: "cancelled" }).eq("code", code).in("status", CANCELLABLE).select("code").throwOnError();
+    if (!data.length) continue;
+    done.push(code);
+    await sb
+      .from("reservation_notes")
+      .insert({ reservation_code: code, text: "Cancelada automáticamente: Booking dejó de publicar sus noches (se canceló en Booking)." })
+      .throwOnError();
+    await sb
+      .from("admin_notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("reservation_code", code)
+      .in("kind", ["reservation_cancelled", "channel_cancelled"])
+      .is("read_at", null)
+      .throwOnError();
+  }
+  return done;
 }
 
 /* ───────────── Calendario que importa Booking ───────────── */

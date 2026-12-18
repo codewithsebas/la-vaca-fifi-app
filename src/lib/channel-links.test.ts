@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   addedNights,
+  bookingNumberOf,
+  cancelledByBooking,
   expandParts,
   goneKind,
   linkFor,
@@ -193,5 +195,63 @@ describe("ownedByBooking: lo que el panel no le cierra a Booking", () => {
   it("reservationOf exige las mismas fechas", () => {
     expect(reservationOf(s, [r])?.code).toBe("VF-X");
     expect(reservationOf(nights("2026-12-12", "2026-12-13"), [r])).toBeUndefined();
+  });
+});
+
+describe("cancelledByBooking", () => {
+  const today = "2026-12-18";
+  const res = (code: string, checkIn: string, checkOut: string, unit = 1, externalRef: string | null = null, cabinTypeId = "doble") => ({
+    code,
+    checkIn,
+    checkOut,
+    cabinTypeId,
+    unit,
+    externalRef,
+  });
+  const st = (checkIn: string, checkOut: string, reservationCode: string | null, removedAt: string | null, unit = 1, cabinTypeId = "doble") => ({
+    cabinTypeId,
+    unit,
+    checkIn,
+    checkOut,
+    reservationCode,
+    removedAt,
+  });
+  const synced = new Set(["doble|1", "doble|2", "dos-camas|1"]);
+  const gone = "2026-12-17T10:00:00Z";
+
+  it("cancela la reserva cuya estadía enlazada Booking quitó", () => {
+    expect(cancelledByBooking([res("VF-A", "2026-12-19", "2026-12-21")], [st("2026-12-19", "2026-12-21", "VF-A", gone)], synced, today)).toEqual(["VF-A"]);
+  });
+
+  it("no cancela si la reserva sigue enlazada a otra estadía activa (Booking recortó o cambió la salida)", () => {
+    const stays = [st("2026-12-19", "2026-12-21", "VF-A", gone), st("2026-12-19", "2026-12-22", "VF-A", null)];
+    expect(cancelledByBooking([res("VF-A", "2026-12-19", "2026-12-22")], stays, synced, today)).toEqual([]);
+  });
+
+  it("no cancela si una estadía activa de su cabaña cae sobre sus noches (la movieron de cabaña en Booking)", () => {
+    const stays = [st("2026-12-19", "2026-12-21", "VF-A", gone), st("2026-12-19", "2026-12-21", null, null)];
+    expect(cancelledByBooking([res("VF-A", "2026-12-19", "2026-12-21")], stays, synced, today)).toEqual([]);
+  });
+
+  it("no cancela si la cabaña no se leyó bien, si ya llegó o si nunca estuvo enlazada", () => {
+    expect(cancelledByBooking([res("VF-A", "2026-12-19", "2026-12-21", 3)], [st("2026-12-19", "2026-12-21", "VF-A", gone, 3)], synced, today)).toEqual([]);
+    expect(cancelledByBooking([res("VF-A", "2026-12-17", "2026-12-21")], [st("2026-12-17", "2026-12-21", "VF-A", gone)], synced, today)).toEqual([]);
+    expect(cancelledByBooking([res("VF-A", "2026-12-19", "2026-12-21")], [], synced, today)).toEqual([]);
+  });
+
+  it("cancela también las otras cabañas de la misma reserva de Booking que Booking ya no publica", () => {
+    const rs = [
+      res("VF-A", "2026-12-28", "2026-12-29", 2, "5769953545"),
+      res("VF-B", "2026-12-28", "2026-12-29", 1, "5769953545-2", "dos-camas"),
+      res("VF-C", "2026-12-28", "2026-12-29", 1, "5769953545-3"), // Booking aún ocupa sus noches: sigue
+    ];
+    const stays = [st("2026-12-28", "2026-12-29", "VF-A", gone, 2), st("2026-12-27", "2026-12-29", null, null)];
+    expect(cancelledByBooking(rs, stays, synced, today)).toEqual(["VF-A", "VF-B"]);
+  });
+
+  it("lee el número de Booking sin prefijo ni sufijo de cabaña", () => {
+    expect(bookingNumberOf("booking:5846705169")).toBe("5846705169");
+    expect(bookingNumberOf("6820752520-4")).toBe("6820752520");
+    expect(bookingNumberOf("")).toBeNull();
   });
 });

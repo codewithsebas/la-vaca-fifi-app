@@ -142,9 +142,9 @@ export function BookingView() {
   );
 }
 
-// Reservas que vinieron de Booking y que Booking ya no publica en su calendario: casi siempre canceladas allá. El panel no
-// las cancela solo (el iCal no distingue una cancelación de una noche escondida): se revisan en el extranet y se cancelan
-// desde el detalle.
+// Reservas que vinieron de Booking y que Booking ya no publica en su calendario. El panel las cancela solo en la siguiente
+// lectura (channels.ts → cancelGoneBookingReservations); aquí quedan solo las que no pudo cancelar con seguridad (ya
+// llegaron, son de un grupo o su cabaña no se leyó bien): se revisan en el extranet y se cancelan desde el detalle.
 function BookingGoneCard() {
   const { data, today, cabinLabel, openReservation } = useAdmin();
   const gone = bookingGone(data.reservations, data.channelStays ?? [], today);
