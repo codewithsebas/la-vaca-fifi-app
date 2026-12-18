@@ -2,9 +2,8 @@
 //
 // El calendario iCal de Booking no dice si una noche desapareció por una cancelación o porque Booking la esconde: cuando
 // el panel le cierra una noche (su propio calendario), Booking deja de publicar ahí sus reservas. Por eso el panel no le
-// publica a Booking las reservas enlazadas (channels.ts → exportCalendar) y nunca cancela solo una reserva: cuando Booking
-// deja de publicar una noche enlazada, avisa y la reserva aparece en «Booking ya no la publica» para que el equipo la
-// revise en el extranet y la cancele con un clic.
+// publica a Booking las reservas enlazadas (channels.ts → exportCalendar). Así, cuando Booking deja de publicar una noche
+// enlazada es porque se canceló, y la reserva se cancela sola (cancelledByBooking, al final de este archivo).
 
 // La clave de cada noche es «UID|entrada|salida» (channels.ts). Booking calcula el UID con la fecha de entrada: la misma
 // entrada con otra salida es la misma reserva con otras fechas, y cuando recorta las noches que ya pasaron (cada día, en
@@ -146,4 +145,39 @@ export function ownedByBooking(stays: SavedStay[], reservations: BookingReservat
     if (r) own.add(r.code);
   }
   return own;
+}
+
+// ── Cancelaciones de Booking ─────────────────────────────────────────────────────────────────────────────────────────
+// Una reserva de Booking del panel se cancela sola cuando Booking dejó de publicar sus noches. Desde que el panel no le
+// cierra a Booking sus propias reservas (ownedByBooking), Booking ya no las esconde: si desaparecen, se cancelaron.
+// Por seguridad solo se cancela con prueba: la cabaña se leyó bien en la última lectura, la reserva no ha llegado, no
+// tiene ninguna estadía de Booking activa enlazada y ninguna estadía activa de su cabaña cae sobre sus noches. Además:
+//   - estaba enlazada a una estadía que Booking quitó, o
+//   - es otra cabaña de la misma reserva de Booking (mismo número) que una de las anteriores.
+
+export type GoneCandidate = { code: string; checkIn: string; checkOut: string; cabinTypeId: string; unit: number | null; externalRef: string | null };
+export type GoneStay = { cabinTypeId: string; unit: number; checkIn: string; checkOut: string; reservationCode: string | null; removedAt: string | null };
+
+/** El número de la reserva de Booking sin prefijo ni el «-2», «-3» de sus otras cabañas. */
+export const bookingNumberOf = (ref: string | null) => {
+  const n = (ref ?? "")
+    .trim()
+    .replace(/^booking:/, "")
+    .replace(/-\d+$/, "");
+  return n || null;
+};
+
+/** Códigos de las reservas de Booking que Booking ya no publica y se cancelan solas. `synced`: «cabaña|unidad» leídas bien. */
+export function cancelledByBooking(reservations: GoneCandidate[], stays: GoneStay[], synced: Set<string>, today: string): string[] {
+  const lost = (r: GoneCandidate) =>
+    r.checkIn >= today &&
+    r.unit !== null &&
+    synced.has(`${r.cabinTypeId}|${r.unit}`) &&
+    !stays.some((s) => !s.removedAt && s.reservationCode === r.code) &&
+    !stays.some((s) => !s.removedAt && s.cabinTypeId === r.cabinTypeId && s.unit === r.unit && s.checkIn < r.checkOut && r.checkIn < s.checkOut);
+  const candidates = reservations.filter(lost);
+  const direct = candidates.filter((r) => stays.some((s) => s.removedAt && s.reservationCode === r.code));
+  const numbers = new Set(direct.flatMap((r) => bookingNumberOf(r.externalRef) ?? []));
+  const siblings = candidates.filter((r) => !direct.includes(r) && numbers.has(bookingNumberOf(r.externalRef) ?? ""));
+  return [...direct, ...siblings].map((r) => r.code);
 }
